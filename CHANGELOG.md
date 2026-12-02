@@ -1,0 +1,10 @@
+# Changelog
+
+Work log: what was added, changed or improved each day.
+
+## 2026-12-02
+
+- Added `.gitignore` for reports, logs, cache, local files and test output.
+- Added PSScriptAnalyzer settings: all default rules, comment-based help on every function, OTBS formatting.
+- Added README, architecture, design and references documents.
+- Added license (MIT), code of conduct and security policy.
