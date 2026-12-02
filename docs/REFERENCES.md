@@ -10,3 +10,4 @@ Every source that something in this project is based on; code adapted from a sou
 | R4 | [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) | 2026-12-02 | `CODE_OF_CONDUCT.md` |
 | R5 | [Privately reporting a security vulnerability](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability) (GitHub Docs) | 2026-12-02 | `SECURITY.md` |
 | R6 | [gitattributes documentation](https://git-scm.com/docs/gitattributes) (Git), section "End-of-line conversion" | 2026-12-02 | `.gitattributes` |
+| R7 | [UseCorrectCasing gets NullReferenceException from CommandInfo.get_Parameters](https://github.com/PowerShell/PSScriptAnalyzer/issues/1708) (PSScriptAnalyzer issue #1708) | 2026-12-02 | `PSScriptAnalyzerSettings.psd1`, `docs/DESIGN.md` (reason `PSUseCorrectCasing` is disabled) |

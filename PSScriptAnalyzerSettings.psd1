@@ -64,8 +64,9 @@
         }
 
         # Cmdlet names written with their real casing (Get-ChildItem, not get-childitem).
+        # Disabled: this rule crashes PSScriptAnalyzer 1.25.0 at random, see [R7] in docs/REFERENCES.md
         PSUseCorrectCasing         = @{
-            Enable = $true
+            Enable = $false
         }
     }
 }
