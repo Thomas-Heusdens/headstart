@@ -8,3 +8,4 @@ Work log: what was added, changed or improved each day.
 - Added PSScriptAnalyzer settings: all default rules, comment-based help on every function, OTBS formatting.
 - Added README, architecture, design and references documents.
 - Added license (MIT), code of conduct and security policy.
+- Added `.gitattributes`: LF line endings for every text file.

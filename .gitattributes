@@ -1,0 +1,4 @@
+# Every text file is stored and checked out with LF line endings, on every operating system.
+# Git detects binary files itself and leaves them unchanged.
+# Adapted from [R6], see docs/REFERENCES.md
+* text=auto eol=lf

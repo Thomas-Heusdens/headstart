@@ -9,6 +9,7 @@ HeadStart/
 │  ├─ DESIGN.md                    design choices: alternatives, choice, why
 │  └─ REFERENCES.md                every source used, and where
 ├─ PSScriptAnalyzerSettings.psd1   static-analysis rules for all PowerShell files
+├─ .gitattributes                  LF line endings for every text file
 ├─ .gitignore                      keeps reports/, logs/, cache/, *.local.* and test output out of Git
 ├─ README.md                       what HeadStart is, installation, links
 ├─ CHANGELOG.md                    work log per day

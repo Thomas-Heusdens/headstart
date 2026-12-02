@@ -9,3 +9,4 @@ Every source that something in this project is based on; code adapted from a sou
 | R3 | [MIT License](https://choosealicense.com/licenses/mit/) (Choose a License) | 2026-12-02 | `LICENSE` |
 | R4 | [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) | 2026-12-02 | `CODE_OF_CONDUCT.md` |
 | R5 | [Privately reporting a security vulnerability](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability) (GitHub Docs) | 2026-12-02 | `SECURITY.md` |
+| R6 | [gitattributes documentation](https://git-scm.com/docs/gitattributes) (Git), section "End-of-line conversion" | 2026-12-02 | `.gitattributes` |

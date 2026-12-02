@@ -6,8 +6,7 @@ cache/
 reports/
 logs/
 
-# Local overrides, e.g. HeadStart.Config.local.psd1 or hosts.local.csv.
-# Use this naming for anything with real host data.
+# Local files with real host data: name them *.local.* so they stay out of Git.
 *.local.*
 
 # Test output written by Pester (test results and code coverage).
