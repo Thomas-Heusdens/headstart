@@ -13,8 +13,8 @@
     Copyright            = '(c) 2026 Thomas Heusdens. MIT License.'
     Description          = 'Agentless vulnerability prioritization for Linux servers.'
 
-    # PowerShell 7 or later only (Core edition), not Windows PowerShell 5.1.
-    PowerShellVersion    = '7.0'
+    # PowerShell 7.6 or later only (Core edition), the version HeadStart is tested on.
+    PowerShellVersion    = '7.6'
     CompatiblePSEditions = @('Core')
 
     # Explicit lists, never wildcards. A function is only exported when it is listed

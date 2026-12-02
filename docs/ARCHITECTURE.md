@@ -13,6 +13,7 @@ HeadStart/
 │  ├─ ARCHITECTURE.md              this document
 │  ├─ DESIGN.md                    design choices: alternatives, choice, why
 │  └─ REFERENCES.md                every source used, and where
+├─ build.ps1                       quality checks: Analyze, Test, Test-Integration, All
 ├─ PSScriptAnalyzerSettings.psd1   static-analysis rules for all PowerShell files
 ├─ .gitattributes                  LF line endings for every text file
 ├─ .gitignore                      keeps reports/, logs/, cache/, *.local.* and test output out of Git

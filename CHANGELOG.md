@@ -11,3 +11,5 @@ Work log: what was added, changed or improved each day.
 - Added `.gitattributes`: LF line endings for every text file.
 - Disabled the `PSUseCorrectCasing` analyzer rule (random crash in PSScriptAnalyzer 1.25.0).
 - Added the empty HeadStart module (manifest version 0.1.0, root module) and its Pester tests.
+- Module requires PowerShell 7.6, the tested version.
+- Added `build.ps1` with the tasks Analyze, Test, Test-Integration and All.

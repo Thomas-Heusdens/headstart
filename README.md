@@ -4,7 +4,7 @@ Know which vulnerable software to patch first.
 
 HeadStart is a PowerShell 7 module that determines, for a list of Linux servers, which installed software has a known vulnerability and which update to apply first. It works agentless over SSH: nothing is installed or changed on the servers.
 
-**Status:** in development. The repository contains an empty module with its tests, the static-analysis settings and the documentation. Project for the course System Automation & Scripting, by Thomas Heusdens.
+**Status:** in development. The repository contains an empty module with its tests, the quality checks and the documentation. Project for the course System Automation & Scripting, by Thomas Heusdens.
 
 ## Why
 
@@ -26,15 +26,19 @@ Install-PSResource -Name Pester -Version '[5.0,6.0)' -Scope CurrentUser
 git clone https://github.com/Thomas-Heusdens/headstart.git
 ```
 
-From the repository root, run the static analysis (0 findings expected) and the unit tests:
+## Quality checks
 
-```powershell
-Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
-Import-Module Pester -MinimumVersion 5.0 -MaximumVersion 5.99.99
-Invoke-Pester -Path tests/Unit -Output Detailed
-```
+From the repository root:
 
-`Import-Module` with a version range makes sure Pester 5 is used, not the older Pester 3 that ships with Windows.
+| Command | Runs |
+| --- | --- |
+| `./build.ps1` | Static analysis and unit tests |
+| `./build.ps1 -Task Analyze` | Static analysis only (0 findings required) |
+| `./build.ps1 -Task Test` | Unit tests only |
+| `./build.ps1 -Task Test-Integration` | Integration tests in `tests/Integration` |
+| `./build.ps1 -Task All` | Everything |
+
+The script ends with a summary per task and exits with code 0 when everything passed, 1 when something failed. `Get-Help ./build.ps1` shows the details.
 
 ## Project structure
 
@@ -42,6 +46,7 @@ Invoke-Pester -Path tests/Unit -Output Detailed
 src/HeadStart/                 the module
 tests/Unit/                    unit tests
 docs/                          architecture, design choices, references
+build.ps1                      quality checks
 PSScriptAnalyzerSettings.psd1  static-analysis rules
 ```
 

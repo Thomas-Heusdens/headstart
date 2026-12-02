@@ -18,6 +18,12 @@ Describe 'HeadStart module' {
         (Import-PowerShellDataFile -Path $script:manifestPath).ModuleVersion | Should -Be '0.1.0'
     }
 
+    It 'requires PowerShell 7.6 or later, Core edition' {
+        $manifest = Import-PowerShellDataFile -Path $script:manifestPath
+        $manifest.PowerShellVersion | Should -Be '7.6'
+        $manifest.CompatiblePSEditions | Should -Be @('Core')
+    }
+
     It 'imports without errors' {
         { Import-Module -Name $script:manifestPath -Force -ErrorAction Stop } | Should -Not -Throw
     }
