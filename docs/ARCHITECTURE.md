@@ -4,6 +4,11 @@ The files and folders in this repository and what each one is for.
 
 ```
 HeadStart/
+├─ src/HeadStart/
+│  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
+│  └─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
+├─ tests/Unit/
+│  └─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
 ├─ docs/
 │  ├─ ARCHITECTURE.md              this document
 │  ├─ DESIGN.md                    design choices: alternatives, choice, why
