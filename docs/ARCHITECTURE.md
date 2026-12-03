@@ -7,8 +7,12 @@ HeadStart/
 ├─ src/HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
 │  └─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
-├─ tests/Unit/
-│  └─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
+├─ tests/
+│  ├─ Unit/
+│  │  └─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
+│  └─ Fixtures/os-release/
+│     ├─ *.os-release              saved /etc/os-release of Debian 11, 12, 13 and Ubuntu 22.04, 24.04
+│     └─ Ecosystems.psd1           the OSV ecosystem name for each saved file
 ├─ docs/
 │  ├─ ANALYSIS.md                  measurements on real package data
 │  ├─ ARCHITECTURE.md              this document

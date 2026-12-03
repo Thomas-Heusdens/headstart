@@ -45,3 +45,39 @@ Only packages with status `ii` (desired: install, status: installed) are counted
 - Looking up per source package instead of per binary package reduces 609 lookups to 395.
 
 **Limits:** container images are minimal (78 to 186 packages); a full server has more packages. Seven hosts, no packages installed by hand.
+
+## OSV ecosystem names
+
+**Question:** which ecosystem name does OSV expect for each Debian and Ubuntu release, and what happens with a wrong one?
+
+**Sources:** the OSV schema defines the names (R13): `Debian:<RELEASE>` with the numeric release, `Ubuntu:<YY.MM>` with a mandatory `:LTS` suffix for LTS releases, and `:Pro:` for Ubuntu Pro (ESM) fixes. In both, the package name is the source package. The OSV ecosystem list only contains the base names `Debian` and `Ubuntu` (R14).
+
+| Release | `/etc/os-release` (`ID`, `VERSION_ID`, `VERSION`) | OSV ecosystem |
+| --- | --- | --- |
+| Debian 11 | `debian`, `11`, `11 (bullseye)` | `Debian:11` |
+| Debian 12 | `debian`, `12`, `12 (bookworm)` | `Debian:12` |
+| Debian 13 | `debian`, `13`, `13 (trixie)` | `Debian:13` |
+| Ubuntu 22.04 | `ubuntu`, `22.04`, `22.04.5 LTS (Jammy Jellyfish)` | `Ubuntu:22.04:LTS` |
+| Ubuntu 24.04 | `ubuntu`, `24.04`, `24.04.5 LTS (Noble Numbat)` | `Ubuntu:24.04:LTS` |
+
+The ecosystem follows from `ID` and `VERSION_ID`; for Ubuntu, `LTS` in `VERSION` gives the suffix. The five files and the expected names are saved in `tests/Fixtures/os-release/`.
+
+**Test queries (2026-12-03):** `POST /v1/query` (R15) with package name, ecosystem and version.
+
+| Ecosystem | Package | Version | Result |
+| --- | --- | --- | --- |
+| `Debian:12` | `glibc` | `2.36-9` (from `debian:12.0`) | 54 vulnerabilities |
+| `Debian:13` | `glibc` | `2.41-12+deb13u5` | 14 vulnerabilities |
+| `Ubuntu:22.04:LTS` | `glibc` | `2.35-0ubuntu3` | 50 vulnerabilities |
+| `Ubuntu:22.04:LTS` | `glibc` | `2.35-0ubuntu3.18` | 7 vulnerabilities |
+| `Debian:11` | `glibc` | `2.31-13` | 6 vulnerabilities, all `DLA-…` advisories |
+| `Debian:11` | `glibc` | `2.31-13+deb11u14` | 0 vulnerabilities |
+| `Debian:bookworm` (codename) | `glibc` | `2.36-9` | 0, no error |
+| `Debian:12` | `libc6` (binary package) | `2.36-9` | 0, no error |
+| `debian:12` (lower case) | `glibc` | `2.36-9` | HTTP 400 |
+| `Ubuntu:22.04` (no `:LTS`) | `glibc` | `2.35-0ubuntu3` | 50, same as with `:LTS` |
+
+**Conclusion:**
+
+- A wrong ecosystem name or a binary package name returns an empty result, not an error. An exact mapping from `/etc/os-release` to the ecosystem, and querying by source package, are required; otherwise a vulnerable host looks clean.
+- For `Debian:11`, the results only contained `DLA-…` advisories, also for the up-to-date `glibc`, while `Debian:12` and `Debian:13` also list `DEBIAN-CVE-…` entries for issues without a fix (such as `DEBIAN-CVE-2010-4756` on `glibc`). Zero results for a Debian 11 package therefore says less than zero results for Debian 12 or 13.

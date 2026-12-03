@@ -5,6 +5,8 @@ Work log: what was added, changed or improved each day.
 ## 2026-12-03
 
 - Added `docs/ANALYSIS.md`: package version measurements on seven Debian and Ubuntu images.
+- Added OSV ecosystem names and test queries to `docs/ANALYSIS.md`.
+- Added `/etc/os-release` fixtures with their OSV ecosystem names.
 
 ## 2026-12-02
 
