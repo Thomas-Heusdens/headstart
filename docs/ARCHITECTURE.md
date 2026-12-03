@@ -11,7 +11,8 @@ HeadStart/
 │     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
 │     ├─ New-HeadStartFinding.ps1  creates a HeadStart.Finding object
 │     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
-│     └─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
+│     ├─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
+│     └─ New-HeadStartSource.ps1   creates a HeadStart.Source object
 ├─ tests/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
@@ -19,7 +20,8 @@ HeadStart/
 │  │     ├─ New-HeadStartAction.Tests.ps1    Pester tests for New-HeadStartAction
 │  │     ├─ New-HeadStartFinding.Tests.ps1   Pester tests for New-HeadStartFinding
 │  │     ├─ New-HeadStartHost.Tests.ps1      Pester tests for New-HeadStartHost
-│  │     └─ New-HeadStartPackage.Tests.ps1   Pester tests for New-HeadStartPackage
+│  │     ├─ New-HeadStartPackage.Tests.ps1   Pester tests for New-HeadStartPackage
+│  │     └─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
 │  └─ Fixtures/os-release/
 │     ├─ *.os-release              saved /etc/os-release of Debian 11, 12, 13 and Ubuntu 22.04, 24.04
 │     └─ Ecosystems.psd1           the OSV ecosystem name for each saved file
@@ -104,3 +106,14 @@ Created by `New-HeadStartAction` from a list of findings. One object per update 
 | `Cves` | string[] | each CVE once, sorted: closed by the update, or still open for `NoPatch` |
 | `KevCves` | string[] | the CVEs in the CISA KEV catalog; empty when none is, `$null` when KEV was not checked |
 | `Findings` | HeadStart.Finding[] | the findings the action covers (references) |
+
+### HeadStart.Source
+
+Created by `New-HeadStartSource`. One object per data source per run.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `Name` | string | data source (`OSV`, `NVD`, `KEV`) |
+| `Status` | string | `Fresh` (fetched in the run or from an unexpired cache), `Stale` (expired cache used because the source was unreachable) or `Unavailable` (no data) |
+| `RetrievedAt` | DateTimeOffset | when the oldest data used from the source was fetched; `$null` for `Unavailable` |
+| `Reason` | string | why live data was not used; `$null` for `Fresh` |
