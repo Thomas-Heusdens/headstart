@@ -10,6 +10,7 @@ HeadStart/
 ├─ tests/Unit/
 │  └─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
 ├─ docs/
+│  ├─ ANALYSIS.md                  measurements on real package data
 │  ├─ ARCHITECTURE.md              this document
 │  ├─ DESIGN.md                    design choices: alternatives, choice, why
 │  └─ REFERENCES.md                every source used, and where

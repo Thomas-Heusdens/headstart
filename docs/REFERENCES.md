@@ -15,3 +15,4 @@ Every source that something in this project is based on; code adapted from a sou
 | R9 | [Export-ModuleMember](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/export-modulemember) (Microsoft Learn) | 2026-12-02 | `src/HeadStart/HeadStart.psm1` |
 | R10 | [about_Automatic_Variables](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_automatic_variables) (Microsoft Learn) | 2026-12-02 | `src/HeadStart/HeadStart.psm1`, `tests/Unit/HeadStart.Module.Tests.ps1` (`$PSScriptRoot`) |
 | R11 | [Configuration, Pester v5](https://pester.dev/docs/v5/usage/configuration) (pester.dev) | 2026-12-02 | `build.ps1` |
+| R12 | [dpkg-query(1)](https://manpages.debian.org/bookworm/dpkg/dpkg-query.1.en.html) (Debian Manpages, bookworm) | 2026-12-03 | `docs/ANALYSIS.md` (output format, virtual fields, status abbreviations) |

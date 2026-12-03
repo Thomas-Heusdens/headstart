@@ -45,7 +45,7 @@ The script ends with a summary per task and exits with code 0 when everything pa
 ```
 src/HeadStart/                 the module
 tests/Unit/                    unit tests
-docs/                          architecture, design choices, references
+docs/                          analysis, architecture, design choices, references
 build.ps1                      quality checks
 PSScriptAnalyzerSettings.psd1  static-analysis rules
 ```
@@ -54,6 +54,7 @@ Every file is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Documentation
 
+- [Analysis](docs/ANALYSIS.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Design choices](docs/DESIGN.md)
 - [References](docs/REFERENCES.md)

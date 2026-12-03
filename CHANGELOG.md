@@ -2,6 +2,10 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-03
+
+- Added `docs/ANALYSIS.md`: package version measurements on seven Debian and Ubuntu images.
+
 ## 2026-12-02
 
 - Added `.gitignore` for reports, logs, cache, local files and test output.
