@@ -8,12 +8,14 @@ HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
 │  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
 │  └─ Private/
+│     ├─ New-HeadStartFinding.ps1  creates a HeadStart.Finding object
 │     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
 │     └─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
 ├─ tests/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
 │  │  └─ Private/
+│  │     ├─ New-HeadStartFinding.Tests.ps1   Pester tests for New-HeadStartFinding
 │  │     ├─ New-HeadStartHost.Tests.ps1      Pester tests for New-HeadStartHost
 │  │     └─ New-HeadStartPackage.Tests.ps1   Pester tests for New-HeadStartPackage
 │  └─ Fixtures/os-release/
@@ -66,3 +68,20 @@ Created by `New-HeadStartPackage`. One object per installed package per host.
 | `SourceName` | string | source package the binary was built from (`openssl`); the name vulnerability data uses |
 | `SourceVersion` | string | source package version |
 | `Running` | string | `Yes`, `No` or `Unknown` (default): whether the package provides a running service |
+
+### HeadStart.Finding
+
+Created by `New-HeadStartFinding`. One object per CVE per package, or one `NotAssessed` object for a package that could not be looked up. A field that is not known is `$null`, never 0.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `Package` | HeadStart.Package | the package the finding is about (a reference, not a copy) |
+| `Status` | string | `Vulnerable` or `NotAssessed` |
+| `Cve` | string | CVE identifier (`CVE-2023-4911`); required for `Vulnerable`, `$null` for `NotAssessed` |
+| `OsvIds` | string[] | OSV records that report the CVE (`DSA-5514-1`); required for `Vulnerable`, `$null` for `NotAssessed` |
+| `FixedVersion` | string | first fixed package version; `$null` when unknown |
+| `Cvss` | double | CVSS base score, 0.0 to 10.0; `$null` when not scored |
+| `CvssVersion` | string | `2.0`, `3.0`, `3.1` or `4.0`; set together with `Cvss` |
+| `OnKev` | string | `Yes`, `No` or `Unknown` (default for `Vulnerable`): whether the CVE is in the CISA KEV catalog |
+| `Score` | double | priority score, 0 to 100; `$null` until ranked |
+| `Explanation` | string | why the finding has its score, or why the package was not assessed; required with `Score` and for `NotAssessed` |

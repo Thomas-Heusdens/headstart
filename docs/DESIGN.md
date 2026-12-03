@@ -18,13 +18,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 ## Standard objects
 
 - **Alternatives:** PowerShell classes; hashtables; `[PSCustomObject]` with a `PSTypeName`, built by one factory function per object type.
-- **Choice:** the last one. `New-HeadStartHost` builds every `HeadStart.Host` and `New-HeadStartPackage` every `HeadStart.Package` (fields in `docs/ARCHITECTURE.md`).
+- **Choice:** the last one. `New-HeadStartHost` builds every `HeadStart.Host`, `New-HeadStartPackage` every `HeadStart.Package` and `New-HeadStartFinding` every `HeadStart.Finding` (fields in `docs/ARCHITECTURE.md`).
 - **Why:** a class defined in a module is not visible outside it without `using module`, cannot be redefined in a running session and is harder to mock in Pester. A hashtable has no type name, so a test or exporter cannot check what it received. The factory checks every field once, so every component gets the same fields in the same order.
 - **Host status:** one status per check step (`NameNotResolved`, `PortUnreachable`, `LoginFailed`, `NotSupported`, `CollectFailed`) shows where a host failed; the details go in `Reason`, which every failure status requires. Unknown operating system data stays `$null`.
 - **Ecosystem on the host:** a wrong OSV ecosystem name returns an empty result instead of an error (`docs/ANALYSIS.md`), so the name is stored once on the host, next to the OS data it comes from.
 - **Package to host:** a package holds its `HeadStart.Host` object, checked with `[PSTypeName('HeadStart.Host')]` (R33). Alternatives were a text key `address:port` (needs a format that also works for IPv6 addresses, and a lookup) and copying `Address` and `Port` (the address alone is not unique: several hosts can share an address with different ports).
 - **Binary and source package:** vulnerability data uses the source package (`docs/ANALYSIS.md`); the administrator sees the binary package. A package keeps both.
 - **Running:** `Yes`, `No` or `Unknown`, default `Unknown`, instead of a boolean, so an unknown state never reads as "not running".
+- **One finding per CVE:** alternatives were one finding per OSV record (one CVE often has several records, such as `DEBIAN-CVE-…` and a `DSA-…`, so it would be counted twice) and one finding per package with a list of CVEs (CVSS and KEV belong to a CVE, not to a package). A finding holds one CVE and every OSV record that reports it.
+- **Not assessed is a finding:** a package that could not be looked up gets a `NotAssessed` finding with an explanation, so it shows up in the results instead of disappearing as if it were safe.
+- **No score is `$null`:** `Cvss` and `Score` are nullable numbers that reject an explicit `$null`, so a missing score can never become 0. `OnKev` is `Yes`, `No` or `Unknown` for the same reason as `Running`. `Score` needs an `Explanation`, so every score can be traced back to why it was given.
 
 ## Factory functions and ShouldProcess
 

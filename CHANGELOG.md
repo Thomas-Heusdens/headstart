@@ -13,6 +13,7 @@ Work log: what was added, changed or improved each day.
 - Added the comparison with existing tools and the SWOT to `docs/ANALYSIS.md`.
 - Added `New-HeadStartHost`: creates `HeadStart.Host` objects, with Pester tests.
 - Added `New-HeadStartPackage`: creates `HeadStart.Package` objects, with Pester tests.
+- Added `New-HeadStartFinding`: creates `HeadStart.Finding` objects, with Pester tests.
 
 ## 2026-12-02
 
