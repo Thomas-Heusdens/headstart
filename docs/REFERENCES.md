@@ -23,3 +23,5 @@ Every source that something in this project is based on; code adapted from a sou
 | R17 | [GET /v1/vulns/{id}](https://google.github.io/osv.dev/get-v1-vulns/) (OSV.dev API documentation) | 2026-12-03 | `docs/ANALYSIS.md` |
 | R18 | [Vulnerability APIs](https://nvd.nist.gov/developers/vulnerabilities) (NVD) | 2026-12-03 | `docs/ANALYSIS.md` (CVE API 2.0, `cveIds`, CVSS metrics, KEV fields) |
 | R19 | [Getting Started](https://nvd.nist.gov/developers/start-here) (NVD developers) | 2026-12-03 | `docs/ANALYSIS.md` (rate limits, pause between requests) |
+| R20 | [CVEDB API - Fast Vulnerability Lookups](https://cvedb.shodan.io/) (Shodan) | 2026-12-03 | `docs/ANALYSIS.md` (fields, cost, update frequency) |
+| R21 | [CVEDB API documentation](https://cvedb.shodan.io/docs) (Shodan) | 2026-12-03 | `docs/ANALYSIS.md` (endpoints, pagination) |

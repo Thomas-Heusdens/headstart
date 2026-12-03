@@ -92,6 +92,7 @@ The ecosystem follows from `ID` and `VERSION_ID`; for Ubuntu, `LTS` in `VERSION`
 2. CVE IDs taken from the OSV IDs: `DEBIAN-CVE-…` and `UBUNTU-CVE-…` contain the CVE ID; for the 28 `DSA`, `DLA` and `USN` advisories, the CVE IDs come from `aliases` and `upstream` in the full record (`GET /v1/vulns/{id}`, R17).
 3. Every CVE ID looked up in the NVD CVE API 2.0 with `cveIds`, at most 100 IDs per request (R18), without an API key, six seconds between requests (R19).
 4. A CVE counts as scored when the NVD record has at least one `cvssMetricV2`, `cvssMetricV30`, `cvssMetricV31` or `cvssMetricV40` entry.
+5. The CVEs of the `linux` source package were collected separately with `POST /v1/query` (R15), to split the results by package.
 
 **Results:**
 
@@ -125,9 +126,42 @@ The ecosystem follows from `ID` and `VERSION_ID`; for Ubuntu, `LTS` in `VERSION`
 | v4.0 only | 12 |
 | v2 only | 22 |
 
+| Source package | CVEs | Without CVSS |
+| --- | --- | --- |
+| `linux` (only `linux-libc-dev 6.12.118-1`, kernel headers on `php:8.2-apache`) | 1,324 | 1,056 (79.8 %) |
+| All other source packages | 437 | 5 (1.1 %) |
+
 **Conclusion:**
 
-- A missing CVSS score is the normal case for new CVEs, not an exception: 60 % of all CVEs found and 71 % of this year's CVEs have no score, almost all with NVD status "Received" (not analysed yet). A ranking that treats a missing score as 0 would put these CVEs last.
+- Three quarters of the CVEs come from one package: `linux-libc-dev`, the kernel header files, matched to every CVE of the `linux` source package. A container does not run that kernel. Almost all CVEs without a score are recent kernel CVEs with NVD status "Received" (not analysed yet).
+- For the other packages a missing score is rare (1.1 %), but it occurs. A ranking that treats a missing score as 0 would put these CVEs last.
 - Scored CVEs use four CVSS versions; v3.1 is the most common, but some records only have v2 or only v4.0.
 - The NVD record also carries the KEV fields (`cisaExploitAdd`).
 - Without an API key, 1,761 CVEs took 18 NVD requests (about two minutes with the recommended pause).
+
+## Shodan CVEDB
+
+**Question:** can Shodan CVEDB fill the gaps in the NVD, or replace the NVD and the KEV catalog?
+
+**What CVEDB offers (R20, R21):** one record per CVE at `https://cvedb.shodan.io/cve/{cve_id}` with `cvss`, `cvss_version`, `epss`, `kev` and an `euvd` block (ENISA's European Vulnerability Database). No API key, updated daily, free for non-commercial use only. There is no lookup of several CVE IDs in one request, and no documented rate limit.
+
+**Method (2026-12-03):** a fixed random sample (`Get-Random -SetSeed 42`) from the CVEs of the NVD measurement: 200 without CVSS in the NVD, 100 with CVSS, plus the one KEV CVE. One request per CVE, 200 ms between requests.
+
+| Result | NVD without CVSS (200) | NVD with CVSS (101) |
+| --- | --- | --- |
+| Not in CVEDB (HTTP 404) | 85 | 0 |
+| CVEDB `cvss` present | 0 | 101 |
+| EUVD `cvss` above 0 | 0 | 88 |
+| EUVD `cvss` = 0 without `cvss_version` | 115 | 4 |
+| EPSS present | 34 | 100 |
+| `kev` true | 0 | 1 (`CVE-2023-4911`, the same as the NVD) |
+
+199 of the 200 CVEs without CVSS are `linux` CVEs; all 85 that CVEDB does not know are 2026 `linux` CVEs.
+
+**Conclusion:** CVEDB is not used.
+
+- It has no CVSS where the NVD has none, so it does not fill the gap.
+- Its EUVD block reports a missing score as `cvss: 0`. Read as a score, that would make an unscored CVE look harmless.
+- One request per CVE: 1,761 requests instead of 18 at the NVD.
+- Non-commercial use only.
+- What it adds is EPSS, which the NVD record does not have. The KEV flag matched the NVD for the one KEV CVE.

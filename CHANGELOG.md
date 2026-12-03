@@ -8,6 +8,8 @@ Work log: what was added, changed or improved each day.
 - Added OSV ecosystem names and test queries to `docs/ANALYSIS.md`.
 - Added `/etc/os-release` fixtures with their OSV ecosystem names.
 - Added the count of CVEs without a CVSS score to `docs/ANALYSIS.md`.
+- Added the Shodan CVEDB test to `docs/ANALYSIS.md`.
+- Corrected the CVSS conclusion: split by source package, most unscored CVEs come from `linux-libc-dev`.
 
 ## 2026-12-02
 
