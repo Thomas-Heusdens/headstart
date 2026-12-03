@@ -11,6 +11,7 @@ Work log: what was added, changed or improved each day.
 - Added the Shodan CVEDB test to `docs/ANALYSIS.md`.
 - Corrected the CVSS conclusion: split by source package, most unscored CVEs come from `linux-libc-dev`.
 - Added the comparison with existing tools and the SWOT to `docs/ANALYSIS.md`.
+- Added `New-HeadStartHost`: creates `HeadStart.Host` objects, with Pester tests.
 
 ## 2026-12-02
 

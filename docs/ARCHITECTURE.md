@@ -6,10 +6,14 @@ The files and folders in this repository and what each one is for.
 HeadStart/
 ├─ src/HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
-│  └─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
+│  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
+│  └─ Private/
+│     └─ New-HeadStartHost.ps1     creates a HeadStart.Host object
 ├─ tests/
 │  ├─ Unit/
-│  │  └─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
+│  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
+│  │  └─ Private/
+│  │     └─ New-HeadStartHost.Tests.ps1   Pester tests for New-HeadStartHost
 │  └─ Fixtures/os-release/
 │     ├─ *.os-release              saved /etc/os-release of Debian 11, 12, 13 and Ubuntu 22.04, 24.04
 │     └─ Ecosystems.psd1           the OSV ecosystem name for each saved file
@@ -28,3 +32,22 @@ HeadStart/
 ├─ CODE_OF_CONDUCT.md              Contributor Covenant 2.1
 └─ SECURITY.md                     reporting a vulnerability, security rules
 ```
+
+## Standard objects
+
+Components exchange `[PSCustomObject]` objects with a `PSTypeName`. Each object type has one factory function in `Private/`; it checks every field and returns the fields in a fixed order.
+
+### HeadStart.Host
+
+Created by `New-HeadStartHost`.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `Address` | string | host name or IP address |
+| `Port` | int | SSH port, 1 to 65535 |
+| `User` | string | user name for the SSH login |
+| `Status` | string | `NotChecked` (default), `Ready`, `NameNotResolved`, `PortUnreachable`, `LoginFailed`, `NotSupported` or `CollectFailed` |
+| `Reason` | string | why the host has a failure status; `$null` for `NotChecked` and `Ready` |
+| `Os` | string | `ID` from `/etc/os-release` (`debian`, `ubuntu`); `$null` when unknown |
+| `OsVersion` | string | `VERSION_ID` from `/etc/os-release` (`12`, `22.04`); `$null` when unknown |
+| `Ecosystem` | string | OSV ecosystem name (`Debian:12`, `Ubuntu:22.04:LTS`); `$null` when unknown |

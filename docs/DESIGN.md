@@ -14,3 +14,17 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Alternatives:** separate commands for analysis and tests; one `build.ps1` that always runs every check, including integration tests; one `build.ps1` with tasks and a quick default.
 - **Choice:** the last one. `./build.ps1` runs static analysis and unit tests; `-Task` selects `Analyze`, `Test`, `Test-Integration` or `All`. Every selected task runs, also after a failure, and the exit code is 0 only when all passed.
 - **Why:** one command to remember, and the default stays fast because unit tests need no network or test servers. Running every task gives the full picture in one go, and the exit code lets a pipeline use the same script.
+
+## Standard objects
+
+- **Alternatives:** PowerShell classes; hashtables; `[PSCustomObject]` with a `PSTypeName`, built by one factory function per object type.
+- **Choice:** the last one. `New-HeadStartHost` builds every `HeadStart.Host` (fields in `docs/ARCHITECTURE.md`).
+- **Why:** a class defined in a module is not visible outside it without `using module`, cannot be redefined in a running session and is harder to mock in Pester. A hashtable has no type name, so a test or exporter cannot check what it received. The factory checks every field once, so every component gets the same fields in the same order.
+- **Host status:** one status per check step (`NameNotResolved`, `PortUnreachable`, `LoginFailed`, `NotSupported`, `CollectFailed`) shows where a host failed; the details go in `Reason`, which every failure status requires. Unknown operating system data stays `$null`.
+- **Ecosystem on the host:** a wrong OSV ecosystem name returns an empty result instead of an error (`docs/ANALYSIS.md`), so the name is stored once on the host, next to the OS data it comes from.
+
+## Factory functions and ShouldProcess
+
+- **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.
+- **Choice:** the last one, with a `SuppressMessageAttribute` and a justification in each factory function (R1).
+- **Why:** `New-` is the approved verb for creating something, also when it is only an object in memory. The rule asks every `New-` function to support `-WhatIf`, but a factory changes no system state, so `-WhatIf` would only return nothing. The other verbs do not describe what the function does. The suppression applies to this one rule in this one function.
