@@ -81,3 +81,53 @@ The ecosystem follows from `ID` and `VERSION_ID`; for Ubuntu, `LTS` in `VERSION`
 
 - A wrong ecosystem name or a binary package name returns an empty result, not an error. An exact mapping from `/etc/os-release` to the ecosystem, and querying by source package, are required; otherwise a vulnerable host looks clean.
 - For `Debian:11`, the results only contained `DLA-…` advisories, also for the up-to-date `glibc`, while `Debian:12` and `Debian:13` also list `DEBIAN-CVE-…` entries for issues without a fix (such as `DEBIAN-CVE-2010-4756` on `glibc`). Zero results for a Debian 11 package therefore says less than zero results for Debian 12 or 13.
+
+## CVEs without a CVSS score
+
+**Question:** how many of the CVEs found on the seven hosts have no CVSS score in the NVD?
+
+**Method (2026-12-03):**
+
+1. All 395 lookup keys sent to OSV `POST /v1/querybatch` in one request (R16), plus one follow-up request for the queries that returned a `next_page_token`. The documentation gives no maximum number of queries per request; results are split into pages above 1,000 vulnerabilities per query or 3,000 per request.
+2. CVE IDs taken from the OSV IDs: `DEBIAN-CVE-…` and `UBUNTU-CVE-…` contain the CVE ID; for the 28 `DSA`, `DLA` and `USN` advisories, the CVE IDs come from `aliases` and `upstream` in the full record (`GET /v1/vulns/{id}`, R17).
+3. Every CVE ID looked up in the NVD CVE API 2.0 with `cveIds`, at most 100 IDs per request (R18), without an API key, six seconds between requests (R19).
+4. A CVE counts as scored when the NVD record has at least one `cvssMetricV2`, `cvssMetricV30`, `cvssMetricV31` or `cvssMetricV40` entry.
+
+**Results:**
+
+| Measure | Value |
+| --- | --- |
+| OSV vulnerability IDs | 1,858 (1,735 `DEBIAN-CVE`, 95 `UBUNTU-CVE`, 28 advisories) |
+| Unique CVE IDs | 1,767 |
+| Returned by the NVD | 1,761 (6 not known to the NVD) |
+| With a CVSS score | 700 (39.8 %) |
+| **Without a CVSS score** | **1,061 (60.2 %)** |
+| On the CISA KEV list (NVD `cisaExploitAdd`) | 1: `CVE-2023-4911` in `glibc 2.36-9` (`debian:12.0`) |
+| Requests | 2 to OSV `querybatch`, 28 to OSV `vulns`, 18 to the NVD |
+
+| CVE year | CVEs | Without CVSS |
+| --- | --- | --- |
+| 2025 and earlier | 267 | 5 (1.9 %) |
+| 2026 | 1,494 | 1,056 (70.7 %) |
+
+| NVD status of the CVEs without CVSS | CVEs |
+| --- | --- |
+| Received | 1,052 |
+| Deferred | 4 |
+| Awaiting Analysis | 2 |
+| Rejected | 2 |
+| Undergoing Analysis | 1 |
+
+| Newest CVSS version in the record (scored CVEs) | CVEs |
+| --- | --- |
+| v3.1 | 634 |
+| v3.0 | 32 |
+| v4.0 only | 12 |
+| v2 only | 22 |
+
+**Conclusion:**
+
+- A missing CVSS score is the normal case for new CVEs, not an exception: 60 % of all CVEs found and 71 % of this year's CVEs have no score, almost all with NVD status "Received" (not analysed yet). A ranking that treats a missing score as 0 would put these CVEs last.
+- Scored CVEs use four CVSS versions; v3.1 is the most common, but some records only have v2 or only v4.0.
+- The NVD record also carries the KEV fields (`cisaExploitAdd`).
+- Without an API key, 1,761 CVEs took 18 NVD requests (about two minutes with the recommended pause).

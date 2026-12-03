@@ -19,3 +19,7 @@ Every source that something in this project is based on; code adapted from a sou
 | R13 | [Open Source Vulnerability format, affected[].package field](https://ossf.github.io/osv-schema/#affectedpackage-field) (OpenSSF) | 2026-12-03 | `docs/ANALYSIS.md`, `tests/Fixtures/os-release/Ecosystems.psd1` (Debian and Ubuntu ecosystem names) |
 | R14 | [OSV ecosystems list](https://osv-vulnerabilities.storage.googleapis.com/ecosystems.txt) (OSV.dev) | 2026-12-03 | `docs/ANALYSIS.md` |
 | R15 | [POST /v1/query](https://google.github.io/osv.dev/post-v1-query/) (OSV.dev API documentation) | 2026-12-03 | `docs/ANALYSIS.md` (test queries) |
+| R16 | [POST /v1/querybatch](https://google.github.io/osv.dev/post-v1-querybatch/) (OSV.dev API documentation) | 2026-12-03 | `docs/ANALYSIS.md` (batch query, pagination) |
+| R17 | [GET /v1/vulns/{id}](https://google.github.io/osv.dev/get-v1-vulns/) (OSV.dev API documentation) | 2026-12-03 | `docs/ANALYSIS.md` |
+| R18 | [Vulnerability APIs](https://nvd.nist.gov/developers/vulnerabilities) (NVD) | 2026-12-03 | `docs/ANALYSIS.md` (CVE API 2.0, `cveIds`, CVSS metrics, KEV fields) |
+| R19 | [Getting Started](https://nvd.nist.gov/developers/start-here) (NVD developers) | 2026-12-03 | `docs/ANALYSIS.md` (rate limits, pause between requests) |
