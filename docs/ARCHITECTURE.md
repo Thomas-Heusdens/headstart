@@ -8,6 +8,7 @@ HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
 │  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
 │  └─ Private/
+│     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
 │     ├─ New-HeadStartFinding.ps1  creates a HeadStart.Finding object
 │     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
 │     └─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
@@ -15,6 +16,7 @@ HeadStart/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
 │  │  └─ Private/
+│  │     ├─ New-HeadStartAction.Tests.ps1    Pester tests for New-HeadStartAction
 │  │     ├─ New-HeadStartFinding.Tests.ps1   Pester tests for New-HeadStartFinding
 │  │     ├─ New-HeadStartHost.Tests.ps1      Pester tests for New-HeadStartHost
 │  │     └─ New-HeadStartPackage.Tests.ps1   Pester tests for New-HeadStartPackage
@@ -85,3 +87,20 @@ Created by `New-HeadStartFinding`. One object per CVE per package, or one `NotAs
 | `OnKev` | string | `Yes`, `No` or `Unknown` (default for `Vulnerable`): whether the CVE is in the CISA KEV catalog |
 | `Score` | double | priority score, 0 to 100; `$null` until ranked |
 | `Explanation` | string | why the finding has its score, or why the package was not assessed; required with `Score` and for `NotAssessed` |
+
+### HeadStart.Action
+
+Created by `New-HeadStartAction` from a list of findings. One object per update of one source package in one ecosystem, across all hosts. Every field except `TargetVersion` is derived from the findings.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `Score` | double | the highest score of the findings |
+| `Type` | string | `Update` (install `TargetVersion`) or `NoPatch` (no fixed version yet) |
+| `Ecosystem` | string | OSV ecosystem of the hosts (`Debian:12`) |
+| `SourceName` | string | source package to update (`glibc`) |
+| `TargetVersion` | string | version to install, one of the findings' fixed versions; `$null` for `NoPatch` |
+| `PackageNames` | string[] | installed binary packages from the source package (`libc6`, `libc-bin`), sorted |
+| `Hosts` | List of HeadStart.Host | each affected host once, in order of first appearance (references) |
+| `Cves` | string[] | each CVE once, sorted: closed by the update, or still open for `NoPatch` |
+| `KevCves` | string[] | the CVEs in the CISA KEV catalog; empty when none is, `$null` when KEV was not checked |
+| `Findings` | HeadStart.Finding[] | the findings the action covers (references) |
