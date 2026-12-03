@@ -8,12 +8,14 @@ HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
 │  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
 │  └─ Private/
-│     └─ New-HeadStartHost.ps1     creates a HeadStart.Host object
+│     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
+│     └─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
 ├─ tests/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
 │  │  └─ Private/
-│  │     └─ New-HeadStartHost.Tests.ps1   Pester tests for New-HeadStartHost
+│  │     ├─ New-HeadStartHost.Tests.ps1      Pester tests for New-HeadStartHost
+│  │     └─ New-HeadStartPackage.Tests.ps1   Pester tests for New-HeadStartPackage
 │  └─ Fixtures/os-release/
 │     ├─ *.os-release              saved /etc/os-release of Debian 11, 12, 13 and Ubuntu 22.04, 24.04
 │     └─ Ecosystems.psd1           the OSV ecosystem name for each saved file
@@ -51,3 +53,16 @@ Created by `New-HeadStartHost`.
 | `Os` | string | `ID` from `/etc/os-release` (`debian`, `ubuntu`); `$null` when unknown |
 | `OsVersion` | string | `VERSION_ID` from `/etc/os-release` (`12`, `22.04`); `$null` when unknown |
 | `Ecosystem` | string | OSV ecosystem name (`Debian:12`, `Ubuntu:22.04:LTS`); `$null` when unknown |
+
+### HeadStart.Package
+
+Created by `New-HeadStartPackage`. One object per installed package per host.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `Host` | HeadStart.Host | the host the package is installed on (a reference, not a copy) |
+| `Name` | string | binary package name without architecture (`libssl3`) |
+| `Version` | string | binary package version |
+| `SourceName` | string | source package the binary was built from (`openssl`); the name vulnerability data uses |
+| `SourceVersion` | string | source package version |
+| `Running` | string | `Yes`, `No` or `Unknown` (default): whether the package provides a running service |

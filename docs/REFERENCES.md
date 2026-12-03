@@ -36,3 +36,4 @@ Every source that something in this project is based on; code adapted from a sou
 | R30 | [NIS2](https://ccb.belgium.be/regulation/nis2) (Centre for Cybersecurity Belgium) | 2026-12-03 | `docs/ANALYSIS.md` |
 | R31 | [Directive (EU) 2022/2555 (NIS2 Directive)](https://eur-lex.europa.eu/eli/dir/2022/2555/oj) (EUR-Lex), Article 21 | 2026-12-03 | `docs/ANALYSIS.md` |
 | R32 | [Security Data](https://access.redhat.com/security/data) (Red Hat Customer Portal), section "OSV Records" | 2026-12-03 | `docs/ANALYSIS.md` |
+| R33 | [about_Functions_Advanced_Parameters](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_functions_advanced_parameters) (Microsoft Learn), section "PSTypeName attribute" | 2026-12-03 | `src/HeadStart/Private/New-HeadStartPackage.ps1`, `docs/DESIGN.md` |
