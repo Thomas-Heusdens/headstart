@@ -12,6 +12,7 @@ HeadStart/
 │     ├─ New-HeadStartFinding.ps1  creates a HeadStart.Finding object
 │     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
 │     ├─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
+│     ├─ New-HeadStartRunResult.ps1  creates a HeadStart.RunResult object
 │     └─ New-HeadStartSource.ps1   creates a HeadStart.Source object
 ├─ tests/
 │  ├─ Unit/
@@ -21,6 +22,7 @@ HeadStart/
 │  │     ├─ New-HeadStartFinding.Tests.ps1   Pester tests for New-HeadStartFinding
 │  │     ├─ New-HeadStartHost.Tests.ps1      Pester tests for New-HeadStartHost
 │  │     ├─ New-HeadStartPackage.Tests.ps1   Pester tests for New-HeadStartPackage
+│  │     ├─ New-HeadStartRunResult.Tests.ps1 Pester tests for New-HeadStartRunResult
 │  │     └─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
 │  └─ Fixtures/os-release/
 │     ├─ *.os-release              saved /etc/os-release of Debian 11, 12, 13 and Ubuntu 22.04, 24.04
@@ -117,3 +119,21 @@ Created by `New-HeadStartSource`. One object per data source per run.
 | `Status` | string | `Fresh` (fetched in the run or from an unexpired cache), `Stale` (expired cache used because the source was unreachable) or `Unavailable` (no data) |
 | `RetrievedAt` | DateTimeOffset | when the oldest data used from the source was fetched; `$null` for `Unavailable` |
 | `Reason` | string | why live data was not used; `$null` for `Fresh` |
+
+### HeadStart.RunResult
+
+Created by `New-HeadStartRunResult`. Everything one run produced. The factory checks that the objects belong together: every package's host is in `Hosts`, every finding's package is in `Packages` and every finding of an action is in `Findings`.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `Start` | DateTimeOffset | when the run started |
+| `End` | DateTimeOffset | when the run ended; not before `Start` |
+| `HostsTotal` | int | number of hosts |
+| `HostsScanned` | int | number of hosts with status `Ready` |
+| `Hosts` | List of HeadStart.Host | every host, failed ones included; at least one, none `NotChecked`, each once |
+| `Packages` | List of HeadStart.Package | every collected package; may be empty |
+| `Findings` | List of HeadStart.Finding | every finding, `NotAssessed` included; may be empty |
+| `Actions` | List of HeadStart.Action | the action list; may be empty |
+| `Sources` | List of HeadStart.Source | the state of each data source, each name once; may be empty |
+
+The lists hold references: `$result.Findings[0].Package` is the same object as the one in `Packages`, and its `Host` the same object as the one in `Hosts`.

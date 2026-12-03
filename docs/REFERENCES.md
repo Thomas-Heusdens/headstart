@@ -4,7 +4,7 @@ Every source that something in this project is based on; code adapted from a sou
 
 | ID | Source | Accessed | Used in |
 | --- | --- | --- | --- |
-| R1 | [PSScriptAnalyzer documentation](https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/using-scriptanalyzer) and [rule pages](https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/readme) (Microsoft Learn) | 2026-12-02 | `PSScriptAnalyzerSettings.psd1`, `docs/DESIGN.md`, `src/HeadStart/Private/New-HeadStartAction.ps1`, `New-HeadStartFinding.ps1`, `New-HeadStartHost.ps1`, `New-HeadStartPackage.ps1`, `New-HeadStartSource.ps1` (suppressing a rule) |
+| R1 | [PSScriptAnalyzer documentation](https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/using-scriptanalyzer) and [rule pages](https://learn.microsoft.com/en-us/powershell/utility-modules/psscriptanalyzer/rules/readme) (Microsoft Learn) | 2026-12-02 | `PSScriptAnalyzerSettings.psd1`, `docs/DESIGN.md`, `src/HeadStart/Private/New-HeadStartAction.ps1`, `New-HeadStartFinding.ps1`, `New-HeadStartHost.ps1`, `New-HeadStartPackage.ps1`, `New-HeadStartRunResult.ps1`, `New-HeadStartSource.ps1` (suppressing a rule) |
 | R2 | [CodeFormattingOTBS.psd1](https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/Engine/Settings/CodeFormattingOTBS.psd1) (PSScriptAnalyzer repository) | 2026-12-02 | `PSScriptAnalyzerSettings.psd1` (formatting rules copied) |
 | R3 | [MIT License](https://choosealicense.com/licenses/mit/) (Choose a License) | 2026-12-02 | `LICENSE` |
 | R4 | [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) | 2026-12-02 | `CODE_OF_CONDUCT.md` |

@@ -16,6 +16,7 @@ Work log: what was added, changed or improved each day.
 - Added `New-HeadStartFinding`: creates `HeadStart.Finding` objects, with Pester tests.
 - Added `New-HeadStartAction`: creates `HeadStart.Action` objects from findings, with Pester tests.
 - Added `New-HeadStartSource`: creates `HeadStart.Source` objects for the state of a data source, with Pester tests.
+- Added `New-HeadStartRunResult`: creates `HeadStart.RunResult` objects and checks that their objects belong together, with Pester tests.
 
 ## 2026-12-02
 
