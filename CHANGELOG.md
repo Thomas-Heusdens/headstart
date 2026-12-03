@@ -10,6 +10,7 @@ Work log: what was added, changed or improved each day.
 - Added the count of CVEs without a CVSS score to `docs/ANALYSIS.md`.
 - Added the Shodan CVEDB test to `docs/ANALYSIS.md`.
 - Corrected the CVSS conclusion: split by source package, most unscored CVEs come from `linux-libc-dev`.
+- Added the comparison with existing tools and the SWOT to `docs/ANALYSIS.md`.
 
 ## 2026-12-02
 

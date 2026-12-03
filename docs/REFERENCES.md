@@ -25,3 +25,14 @@ Every source that something in this project is based on; code adapted from a sou
 | R19 | [Getting Started](https://nvd.nist.gov/developers/start-here) (NVD developers) | 2026-12-03 | `docs/ANALYSIS.md` (rate limits, pause between requests) |
 | R20 | [CVEDB API - Fast Vulnerability Lookups](https://cvedb.shodan.io/) (Shodan) | 2026-12-03 | `docs/ANALYSIS.md` (fields, cost, update frequency) |
 | R21 | [CVEDB API documentation](https://cvedb.shodan.io/docs) (Shodan) | 2026-12-03 | `docs/ANALYSIS.md` (endpoints, pagination) |
+| R22 | [9 Scanning a System, OPENVAS SCAN – GOS 24.10](https://docs.greenbone.net/GSM-Manual/gos-24.10/en/scanning.html) (Greenbone) | 2026-12-03 | `docs/ANALYSIS.md` |
+| R23 | [10 Reports and Vulnerability Management, OPENVAS SCAN – GOS 24.10](https://docs.greenbone.net/GSM-Manual/gos-24.10/en/reports.html) (Greenbone) | 2026-12-03 | `docs/ANALYSIS.md` (EPSS in results) |
+| R24 | [future-architect/vuls](https://github.com/future-architect/vuls) (GitHub) | 2026-12-03 | `docs/ANALYSIS.md` |
+| R25 | [Tutorial - Vulsctl](https://vuls.io/docs/en/tutorial-vulsctl-docker.html) (Vuls) | 2026-12-03 | `docs/ANALYSIS.md` |
+| R26 | [aquasecurity/trivy](https://github.com/aquasecurity/trivy) (GitHub) | 2026-12-03 | `docs/ANALYSIS.md` |
+| R27 | [New Nessus Remediation Report Now Available](https://www.tenable.com/blog/new-nessus-remediation-report-now-available) (Tenable blog, 2013) | 2026-12-03 | `docs/ANALYSIS.md` |
+| R28 | [Industry-First Remediation Prioritization that Considers Impact and Effort](https://mondoo.com/blog/industry-first-remediation-prioritization-that-considers-impact-and-effort) (Mondoo blog) | 2026-12-03 | `docs/ANALYSIS.md` |
+| R29 | [Pricing](https://mondoo.com/pricing) (Mondoo) | 2026-12-03 | `docs/ANALYSIS.md` |
+| R30 | [NIS2](https://ccb.belgium.be/regulation/nis2) (Centre for Cybersecurity Belgium) | 2026-12-03 | `docs/ANALYSIS.md` |
+| R31 | [Directive (EU) 2022/2555 (NIS2 Directive)](https://eur-lex.europa.eu/eli/dir/2022/2555/oj) (EUR-Lex), Article 21 | 2026-12-03 | `docs/ANALYSIS.md` |
+| R32 | [Security Data](https://access.redhat.com/security/data) (Red Hat Customer Portal), section "OSV Records" | 2026-12-03 | `docs/ANALYSIS.md` |

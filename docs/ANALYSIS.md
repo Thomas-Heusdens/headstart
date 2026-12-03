@@ -165,3 +165,33 @@ The ecosystem follows from `ID` and `VERSION_ID`; for Ubuntu, `LTS` in `VERSION`
 - One request per CVE: 1,761 requests instead of 18 at the NVD.
 - Non-commercial use only.
 - What it adds is EPSS, which the NVD record does not have. The KEV flag matched the NVD for the one KEV CVE.
+
+## Existing tools
+
+| Tool | How it finds vulnerable software | Prioritisation and extras | License or price |
+| --- | --- | --- | --- |
+| OpenVAS (Greenbone) | Authenticated scan: logs in over SSH and runs local security checks on the list of installed packages (R22). Runs on an appliance with a web interface. | Results show CVSS severity and EPSS (R22, R23). | — |
+| Vuls | Agentless; remote scan mode over SSH with a public key (R24, R25). Its report needs local vulnerability databases (`go-cve-dictionary`, `goval-dictionary`, `gost`, …); fetching all of them took "over an hour" in the tutorial (R25). | Fast-root mode (root needed on the target) shows processes affected by updates and whether a process listens on a port (R24, R25). CVSS filter. | GPL-3.0 |
+| Trivy | One target per command: container image, filesystem, Git repository, virtual machine image or Kubernetes (R26). Scanning servers over SSH is not described. | — | Apache-2.0 |
+| Nessus (Tenable) | — | Remediation report: "the actions to take to remediate the largest quantity of vulnerabilities on the network" (R27, 2013). | Commercial |
+| Mondoo | — | Ranks remediation by "highest impact and lowest effort" (R28). Risk-based vulnerability management is part of the managed service; the free open-source tools offer base vulnerability management (R29). | Open source and paid service |
+
+A ranked list of remediation actions is described for Nessus and Mondoo. Vuls shows running processes, but needs root on the target for it.
+
+## SWOT
+
+SWOT of the approach: agentless over SSH, OSV for matching, the NVD for CVSS, the CISA KEV catalog for active exploitation.
+
+| Strengths | Weaknesses |
+| --- | --- |
+| Only PowerShell 7 and SSH on the scan machine; no local vulnerability databases. | Only as good as the public data: 1.1 % of the CVEs outside the kernel and 80 % of the kernel CVEs have no CVSS score (see above). |
+| OSV matches the source package of the distribution exactly (R13). | A wrong ecosystem or package name returns an empty result, not an error (see above). |
+| Lookups grow with releases and patch levels, not with hosts: 729 packages, 395 lookups (see above). | Without an NVD API key: 5 requests per 30 seconds (R19). |
+| Free, open data sources. | Debian and Ubuntu only. |
+
+| Opportunities | Threats |
+| --- | --- |
+| The Belgian NIS2 law of 26 April 2024 (R30) transposes Directive (EU) 2022/2555, whose risk-management measures include "vulnerability handling and disclosure" for essential and important entities (R31, Article 21(2)(e)). | Existing free tools (OpenVAS, Vuls, Trivy) and commercial remediation ranking (Nessus, Mondoo). |
+| Red Hat converts its advisories to OSV records and shares them with OSV.dev (R32): the same matching works for the Red Hat family. | The scan machine holds an SSH key that reaches every host. |
+| | A report could be mistaken for NIS2 compliance, while it covers part of one measure. |
+| | External APIs (OSV, NVD, KEV) can change or go down; the NVD already marks `cveId` as deprecated in favour of `cveIds` (R18). |
