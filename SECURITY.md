@@ -10,4 +10,5 @@ Never include real host names, IP addresses, credentials or API keys in a report
 
 - HeadStart only reads from hosts; it never installs or changes anything on them.
 - Scan with an account without administrator rights.
+- The configuration file never holds secrets: only known settings are accepted, and an error about an unknown setting never shows its value. The file is read as data; a file that runs a command is refused.
 - Reports, logs and the cache list host names and vulnerable software, so they are sensitive. `reports/`, `logs/` and `cache/` are excluded from Git.

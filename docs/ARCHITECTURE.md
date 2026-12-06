@@ -8,6 +8,7 @@ HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
 │  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
 │  └─ Private/
+│     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
 │     ├─ New-HeadStartFinding.ps1  creates a HeadStart.Finding object
 │     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
@@ -18,6 +19,7 @@ HeadStart/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
 │  │  └─ Private/
+│  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ New-HeadStartAction.Tests.ps1    Pester tests for New-HeadStartAction
 │  │     ├─ New-HeadStartFinding.Tests.ps1   Pester tests for New-HeadStartFinding
 │  │     ├─ New-HeadStartHost.Tests.ps1      Pester tests for New-HeadStartHost
@@ -27,6 +29,8 @@ HeadStart/
 │  └─ Fixtures/os-release/
 │     ├─ *.os-release              saved /etc/os-release of Debian 11, 12, 13 and Ubuntu 22.04, 24.04
 │     └─ Ecosystems.psd1           the OSV ecosystem name for each saved file
+├─ config/
+│  └─ HeadStart.Config.psd1        the settings with their default values; never secrets
 ├─ docs/
 │  ├─ ANALYSIS.md                  measurements on real package data
 │  ├─ ARCHITECTURE.md              this document
@@ -45,7 +49,7 @@ HeadStart/
 
 ## Standard objects
 
-Components exchange `[PSCustomObject]` objects with a `PSTypeName`. Each object type has one factory function in `Private/`; it checks every field and returns the fields in a fixed order.
+Components exchange `[PSCustomObject]` objects with a `PSTypeName`. Each object type is created by one function in `Private/`; it checks every field and returns the fields in a fixed order.
 
 ### HeadStart.Host
 
@@ -137,3 +141,13 @@ Created by `New-HeadStartRunResult`. Everything one run produced. The factory ch
 | `Sources` | List of HeadStart.Source | the state of each data source, each name once; may be empty |
 
 The lists hold references: `$result.Findings[0].Package` is the same object as the one in `Packages`, and its `Host` the same object as the one in `Hosts`.
+
+### HeadStart.Config
+
+Created by `Import-HeadStartConfig`. The settings for one run: the default of each setting, replaced by the value in the configuration file, replaced by an override.
+
+| Field | Type | Content |
+| --- | --- | --- |
+| `DefaultPort` | int | SSH port for a host without its own port, 1 to 65535; default 22 |
+| `LogPath` | string | folder for the log files; default `logs` |
+| `LogLevel` | string | lowest level written to the log: `Error`, `Warning`, `Info` (default) or `Verbose` |

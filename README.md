@@ -4,7 +4,7 @@ Know which vulnerable software to patch first.
 
 HeadStart is a PowerShell 7 module that determines, for a list of Linux servers, which installed software has a known vulnerability and which update to apply first. It works agentless over SSH: nothing is installed or changed on the servers.
 
-**Status:** in development. The repository contains the module with its first internal functions (`New-HeadStartHost`, `New-HeadStartPackage`, `New-HeadStartFinding`, `New-HeadStartAction`, `New-HeadStartSource`, `New-HeadStartRunResult`) and their tests, the quality checks, the analysis and the documentation. Project for the course System Automation & Scripting, by Thomas Heusdens.
+**Status:** in development. The repository contains the module with its first internal functions (`New-HeadStartHost`, `New-HeadStartPackage`, `New-HeadStartFinding`, `New-HeadStartAction`, `New-HeadStartSource`, `New-HeadStartRunResult`, `Import-HeadStartConfig`) and their tests, the configuration file, the quality checks, the analysis and the documentation. Project for the course System Automation & Scripting, by Thomas Heusdens.
 
 ## Why
 
@@ -44,6 +44,7 @@ The script ends with a summary per task and exits with code 0 when everything pa
 
 ```
 src/HeadStart/                 the module
+config/                        settings (HeadStart.Config.psd1), never secrets
 tests/Unit/                    unit tests
 tests/Fixtures/                saved real output used as test data
 docs/                          analysis, architecture, design choices, references

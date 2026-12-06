@@ -1,0 +1,128 @@
+<#
+.SYNOPSIS
+    Reads the HeadStart settings and returns them as a HeadStart.Config object.
+.DESCRIPTION
+    Starts from the default value of every setting, then applies the settings in the
+    configuration file (if -Path is given), then the overrides (if -Override is given), so an
+    override wins over the file and the file wins over the default. A setting that is left out
+    keeps its default.
+
+    Every value is checked for its type and limits. An unknown setting is refused, so a typo in
+    a setting name, or a password or key put in the file, stops the run instead of being ignored.
+    All problems are reported together in one error, without repeating any value from the file.
+
+    The file is read with Import-PowerShellDataFile, which only accepts data: a file that runs
+    a command is refused.
+.PARAMETER Path
+    Path of a configuration file (.psd1) that holds one hashtable of settings. Leave it out to
+    use only the defaults.
+.PARAMETER Override
+    Settings that win over the file and the defaults, for example the values of parameters
+    given on the command line. The same checks apply as for the file.
+.EXAMPLE
+    Import-HeadStartConfig -Path 'config/HeadStart.Config.psd1'
+
+    Returns the settings from the file; settings it leaves out get their default.
+.EXAMPLE
+    Import-HeadStartConfig -Path 'config/HeadStart.Config.psd1' -Override @{ LogLevel = 'Verbose' }
+
+    Returns the settings from the file, with LogLevel set to Verbose whatever the file says.
+#>
+function Import-HeadStartConfig {
+    [CmdletBinding()]
+    [OutputType('HeadStart.Config')]
+    param (
+        [ValidateNotNullOrEmpty()]
+        [ValidatePattern('\.psd1$')]
+        [string]$Path,
+
+        [ValidateNotNull()]
+        [hashtable]$Override = @{}
+    )
+
+    # Every setting with its default, its type and its limits. This is the only place where the
+    # defaults are defined; config/HeadStart.Config.psd1 lists the same values for the user.
+    $settings = [ordered]@{
+        DefaultPort = @{ Default = 22; Type = [int]; Minimum = 1; Maximum = 65535 }
+        LogPath     = @{ Default = 'logs'; Type = [string] }
+        LogLevel    = @{ Default = 'Info'; Type = [string]; Allowed = @('Error', 'Warning', 'Info', 'Verbose') }
+    }
+
+    # The sources of settings, lowest priority first: each one overwrites the values before it.
+    $layers = [System.Collections.Generic.List[hashtable]]::new()
+
+    if ($PSBoundParameters.ContainsKey('Path')) {
+        if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+            throw "Configuration file '$Path' does not exist. Pass the path of a HeadStart.Config.psd1 file, or leave out -Path to use the defaults."
+        }
+
+        try {
+            # -ErrorAction Stop: a file with a syntax error otherwise gives a non-terminating
+            # error that catch does not see.
+            $fromFile = Import-PowerShellDataFile -LiteralPath $Path -ErrorAction Stop
+        } catch {
+            throw "Configuration file '$Path' could not be read: $($_.Exception.Message) It must hold one hashtable of settings, such as @{ DefaultPort = 22 }, with no commands or variables."
+        }
+
+        $layers.Add(@{ Name = "configuration file '$Path'"; Values = $fromFile })
+    }
+    $layers.Add(@{ Name = 'overrides'; Values = $Override })
+
+    $values = [ordered]@{}
+    foreach ($name in $settings.Keys) {
+        $values[$name] = $settings[$name].Default
+    }
+
+    $problems = [System.Collections.Generic.List[string]]::new()
+
+    foreach ($layer in $layers) {
+        foreach ($key in $layer.Values.Keys) {
+            # Setting names ignore case; $name gets the spelling from the table, so the output
+            # always has the same field names.
+            $name = @($settings.Keys).Where({ $_ -eq $key }, 'First')[0]
+            if ($null -eq $name) {
+                # The value is never shown: an unknown setting may hold a secret.
+                $problems.Add("'$key' in the $($layer.Name) is not a known setting. Known settings: $($settings.Keys -join ', ').")
+                continue
+            }
+
+            $setting = $settings[$name]
+            $value = $layer.Values[$key]
+
+            $isValid = $value -is $setting.Type
+            if ($isValid -and $value -is [string]) {
+                $isValid = -not [string]::IsNullOrWhiteSpace($value)
+            }
+            if ($isValid -and $setting.ContainsKey('Minimum')) {
+                $isValid = $value -ge $setting.Minimum -and $value -le $setting.Maximum
+            }
+            if ($isValid -and $setting.ContainsKey('Allowed')) {
+                $isValid = $value -in $setting.Allowed
+            }
+
+            if (-not $isValid) {
+                if ($setting.ContainsKey('Allowed')) {
+                    $rule = "one of: $($setting.Allowed -join ', ')"
+                } elseif ($setting.Type -eq [int]) {
+                    $rule = "a whole number from $($setting.Minimum) to $($setting.Maximum)"
+                } else {
+                    $rule = 'text that is not empty'
+                }
+                $problems.Add("'$name' in the $($layer.Name) must be $rule.")
+                continue
+            }
+
+            $values[$name] = $value
+        }
+    }
+
+    if ($problems.Count -gt 0) {
+        throw "The HeadStart configuration is invalid. Fix these settings:`n- $($problems -join "`n- ")"
+    }
+
+    $output = [ordered]@{ PSTypeName = 'HeadStart.Config' }
+    foreach ($name in $values.Keys) {
+        $output[$name] = $values[$name]
+    }
+    [PSCustomObject]$output
+}

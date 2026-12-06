@@ -2,6 +2,12 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-06
+
+- Added `config/HeadStart.Config.psd1` with the settings `DefaultPort`, `LogPath` and `LogLevel`.
+- Config file renamed to `HeadStart.Config.psd1` (the module manifest needs `HeadStart.psd1`).
+- Added `Import-HeadStartConfig`: reads and checks the settings into a `HeadStart.Config` object, with Pester tests.
+
 ## 2026-12-03
 
 - Added `docs/ANALYSIS.md`: package version measurements on seven Debian and Ubuntu images.

@@ -35,6 +35,15 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Lists instead of arrays:** every array has its own `Address()` method, so `$hosts.Address` on an array returns that method instead of the address of each host. The collections in `HeadStart.Action` and `HeadStart.RunResult` that hold hosts are therefore Lists; in `HeadStart.RunResult` all collections are, for consistency.
 - **Set checks instead of loops:** the relations are checked with `HashSet.IsSubsetOf`, one .NET call per relation, with objects compared by identity. Measured with 1,000 hosts and 700,000 packages: about 25 seconds with a PowerShell loop over every package, 1.7 seconds with the set checks.
 
+## Configuration
+
+- **Alternatives for the defaults:** only in the shipped `config/HeadStart.Config.psd1` (a user who leaves a setting out of their own file would get no value); spread over the functions that use them; one table in the function that reads the settings.
+- **Choice:** the last one. `Import-HeadStartConfig` holds every setting with its default, type and limits. It applies the configuration file over the defaults and the overrides over the file, so a value passed on the command line wins. `config/HeadStart.Config.psd1` lists the same settings and values for the user, and a test checks that the two match.
+- **Why:** one place defines every setting, so no number is hidden in the code, and a file only needs the settings it changes.
+- **Unknown settings are refused, not ignored:** a typo such as `MaxParalel` would otherwise silently keep the default, and a password or API key put in the file would be read. The error names the setting but never repeats its value, and lists every problem at once.
+- **Read as data:** the file is read with `Import-PowerShellDataFile`, which imports the data without running code (R34); `Invoke-Expression` or dot-sourcing would run any command in the file. A value must already have the right type (`'22'` as text is refused for a port) instead of being converted.
+- **Result as an object:** the settings are returned as a `HeadStart.Config` object instead of a hashtable, so the fields have a fixed order and a function can check what it receives, like the other objects.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

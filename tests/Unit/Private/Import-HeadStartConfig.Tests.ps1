@@ -1,0 +1,283 @@
+# Tests for Import-HeadStartConfig: reads and checks the HeadStart settings.
+
+BeforeAll {
+    $manifestPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../src/HeadStart/HeadStart.psd1'
+    Import-Module -Name $manifestPath -Force -ErrorAction Stop
+}
+
+AfterAll {
+    Remove-Module -Name HeadStart -ErrorAction SilentlyContinue
+}
+
+Describe 'Import-HeadStartConfig' {
+    BeforeAll {
+        <#
+        .SYNOPSIS
+            Test helper: runs Import-HeadStartConfig inside the module.
+        .DESCRIPTION
+            Import-HeadStartConfig is a private function, so it can only be called inside the module.
+        .PARAMETER Parameters
+            The parameters for Import-HeadStartConfig, as a hashtable for splatting.
+        .EXAMPLE
+            Invoke-ImportConfig -Parameters @{ Override = @{ DefaultPort = 2222 } }
+            Returns the default settings with DefaultPort 2222.
+        #>
+        function script:Invoke-ImportConfig {
+            param([hashtable]$Parameters = @{})
+
+            InModuleScope HeadStart -Parameters @{ Splat = $Parameters } {
+                param($Splat)
+                Import-HeadStartConfig @Splat
+            }
+        }
+
+        <#
+        .SYNOPSIS
+            Test helper: writes a configuration file to TestDrive and returns its path.
+        .DESCRIPTION
+            Each test gets its own file with the given content.
+        .PARAMETER Content
+            The text of the file.
+        .PARAMETER Name
+            The file name, HeadStart.Config.psd1 by default.
+        .EXAMPLE
+            New-ConfigFile -Content '@{ DefaultPort = 2222 }'
+            Returns the path of a file that sets DefaultPort to 2222.
+        #>
+        function script:New-ConfigFile {
+            param([string]$Content, [string]$Name = 'HeadStart.Config.psd1')
+
+            $filePath = Join-Path -Path $TestDrive -ChildPath $Name
+            Set-Content -LiteralPath $filePath -Value $Content
+            $filePath
+        }
+
+        $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
+        $script:fieldNames = 'DefaultPort,LogPath,LogLevel'
+    }
+
+    Context 'without a configuration file' {
+        It 'returns an object with PSTypeName HeadStart.Config' {
+            $result = Invoke-ImportConfig
+
+            $result.PSObject.TypeNames | Should -Contain 'HeadStart.Config'
+        }
+
+        It 'has exactly one field per setting, in a fixed order' {
+            $result = Invoke-ImportConfig
+
+            $result.PSObject.Properties.Name -join ',' | Should -Be $script:fieldNames
+        }
+
+        It 'returns the default values' {
+            $result = Invoke-ImportConfig
+
+            $result.DefaultPort | Should -Be 22
+            $result.LogPath | Should -Be 'logs'
+            $result.LogLevel | Should -Be 'Info'
+        }
+    }
+
+    Context 'the shipped configuration file' {
+        It 'lists every setting' {
+            $shipped = Import-PowerShellDataFile -LiteralPath $script:shippedPath
+
+            ($shipped.Keys | Sort-Object) -join ',' | Should -Be ((($script:fieldNames -split ',') | Sort-Object) -join ',')
+        }
+
+        It 'holds the same values as the defaults' {
+            $fromFile = Invoke-ImportConfig -Parameters @{ Path = $script:shippedPath }
+            $defaults = Invoke-ImportConfig
+
+            foreach ($name in $script:fieldNames -split ',') {
+                $fromFile.$name | Should -Be $defaults.$name -Because "setting $name must match its default"
+            }
+        }
+    }
+
+    Context 'with a configuration file' {
+        It 'uses a value from the file instead of the default' {
+            $path = New-ConfigFile -Content "@{ DefaultPort = 2222 }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.DefaultPort | Should -Be 2222
+        }
+
+        It 'keeps the default for a setting the file leaves out' {
+            $path = New-ConfigFile -Content "@{ DefaultPort = 2222 }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.LogPath | Should -Be 'logs'
+            $result.LogLevel | Should -Be 'Info'
+        }
+
+        It 'accepts an empty file and returns the defaults' {
+            $path = New-ConfigFile -Content '@{}'
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.DefaultPort | Should -Be 22
+        }
+
+        It 'ignores the case of setting names and keeps the field names' {
+            $path = New-ConfigFile -Content "@{ defaultport = 2222 }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.PSObject.Properties.Name -join ',' | Should -BeExactly $script:fieldNames
+            $result.DefaultPort | Should -Be 2222
+        }
+    }
+
+    Context 'with overrides' {
+        It 'uses an override instead of the value in the file' {
+            $path = New-ConfigFile -Content "@{ DefaultPort = 2222 }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path; Override = @{ DefaultPort = 2200 } }
+
+            $result.DefaultPort | Should -Be 2200
+        }
+
+        It 'uses an override instead of the default without a file' {
+            $result = Invoke-ImportConfig -Parameters @{ Override = @{ LogLevel = 'Verbose' } }
+
+            $result.LogLevel | Should -Be 'Verbose'
+        }
+
+        It 'rejects an unknown override' {
+            { Invoke-ImportConfig -Parameters @{ Override = @{ MaxParalel = 5 } } } |
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the overrides is not a known setting*"
+        }
+
+        It 'rejects an override with the wrong type' {
+            { Invoke-ImportConfig -Parameters @{ Override = @{ DefaultPort = 'twenty-two' } } } |
+                Should -Throw -ExpectedMessage "*'DefaultPort' in the overrides must be a whole number from 1 to 65535*"
+        }
+    }
+
+    Context 'with an unreadable configuration file' {
+        It 'throws when the file does not exist' {
+            $path = Join-Path -Path $TestDrive -ChildPath 'Missing.psd1'
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'$path' does not exist*"
+        }
+
+        It 'throws when the file is not valid PowerShell data' {
+            $path = New-ConfigFile -Content '@{ DefaultPort = '
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'$path' could not be read*"
+        }
+
+        It 'throws when the file runs a command' {
+            $path = New-ConfigFile -Content '@{ LogPath = (Get-Location).Path }'
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'$path' could not be read*"
+        }
+
+        It 'throws when the file holds no hashtable' {
+            $path = New-ConfigFile -Content "'DefaultPort = 22'"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'$path' could not be read*"
+        }
+    }
+
+    Context 'with invalid settings' {
+        It 'rejects an unknown setting and lists the known ones' {
+            $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel.*"
+        }
+
+        It 'never repeats the value of an unknown setting, so a secret is not shown' {
+            $path = New-ConfigFile -Content "@{ ApiKey = 'not-a-real-key-123' }"
+
+            $message = try {
+                Invoke-ImportConfig -Parameters @{ Path = $path }
+                'no error'
+            } catch {
+                $_.Exception.Message
+            }
+
+            $message | Should -BeLike "*'ApiKey'*"
+            $message | Should -Not -BeLike '*not-a-real-key-123*'
+        }
+
+        It 'rejects a port written as text' {
+            $path = New-ConfigFile -Content "@{ DefaultPort = '22' }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'DefaultPort'*must be a whole number from 1 to 65535*"
+        }
+
+        It 'rejects port <Port>, outside 1 to 65535' -ForEach @(
+            @{ Port = 0 }
+            @{ Port = 65536 }
+        ) {
+            $path = New-ConfigFile -Content "@{ DefaultPort = $Port }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'DefaultPort'*must be a whole number from 1 to 65535*"
+        }
+
+        It 'rejects a log level that does not exist' {
+            $path = New-ConfigFile -Content "@{ LogLevel = 'Debug' }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'LogLevel'*must be one of: Error, Warning, Info, Verbose*"
+        }
+
+        It 'rejects an empty log path' {
+            $path = New-ConfigFile -Content "@{ LogPath = ' ' }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'LogPath'*must be text that is not empty*"
+        }
+
+        It 'rejects a setting that is $null' {
+            $path = New-ConfigFile -Content '@{ LogPath = $null }'
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'LogPath'*must be text that is not empty*"
+        }
+
+        It 'reports every invalid setting in one message' {
+            $path = New-ConfigFile -Content "@{ DefaultPort = 0; LogLevel = 'Debug' }"
+
+            $message = try {
+                Invoke-ImportConfig -Parameters @{ Path = $path }
+                'no error'
+            } catch {
+                $_.Exception.Message
+            }
+
+            $message | Should -BeLike "*'DefaultPort'*"
+            $message | Should -BeLike "*'LogLevel'*"
+        }
+    }
+
+    Context 'with invalid parameters' {
+        It 'rejects an empty path' {
+            { Invoke-ImportConfig -Parameters @{ Path = '' } } |
+                Should -Throw -ErrorId 'ParameterArgumentValidationError*'
+        }
+
+        It 'rejects a path that is not a .psd1 file' {
+            $path = New-ConfigFile -Content '@{}' -Name 'hosts.csv'
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ErrorId 'ParameterArgumentValidationError*'
+        }
+
+        It 'rejects $null overrides' {
+            { Invoke-ImportConfig -Parameters @{ Override = $null } } |
+                Should -Throw -ErrorId 'ParameterArgumentValidationError*'
+        }
+    }
+}
