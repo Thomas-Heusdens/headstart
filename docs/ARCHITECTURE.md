@@ -15,6 +15,7 @@ HeadStart/
 │     ├─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
 │     ├─ New-HeadStartRunResult.ps1  creates a HeadStart.RunResult object
 │     ├─ New-HeadStartSource.ps1   creates a HeadStart.Source object
+│     ├─ Test-HeadStartAddress.ps1 checks that an address is an IPv4 address, IPv6 address or host name
 │     └─ Write-HeadStartLog.ps1    writes one line to the log file of a run
 ├─ tests/
 │  ├─ Unit/
@@ -27,6 +28,7 @@ HeadStart/
 │  │     ├─ New-HeadStartPackage.Tests.ps1   Pester tests for New-HeadStartPackage
 │  │     ├─ New-HeadStartRunResult.Tests.ps1 Pester tests for New-HeadStartRunResult
 │  │     ├─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
+│  │     ├─ Test-HeadStartAddress.Tests.ps1  Pester tests for Test-HeadStartAddress
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
 │  └─ Fixtures/os-release/
 │     ├─ *.os-release              saved /etc/os-release of Debian 11, 12, 13 and Ubuntu 22.04, 24.04
@@ -59,9 +61,9 @@ Created by `New-HeadStartHost`.
 
 | Field | Type | Content |
 | --- | --- | --- |
-| `Address` | string | host name or IP address |
+| `Address` | string | IPv4 address, IPv6 address or host name, checked by `Test-HeadStartAddress` |
 | `Port` | int | SSH port, 1 to 65535 |
-| `User` | string | user name for the SSH login |
+| `User` | string | user name for the SSH login: 1 to 32 lowercase letters, digits, `_` or `-`, starting with a letter or `_` |
 | `Status` | string | `NotChecked` (default), `Ready`, `NameNotResolved`, `PortUnreachable`, `LoginFailed`, `NotSupported` or `CollectFailed` |
 | `Reason` | string | why the host has a failure status; `$null` for `NotChecked` and `Ready` |
 | `Os` | string | `ID` from `/etc/os-release` (`debian`, `ubuntu`); `$null` when unknown |

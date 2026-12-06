@@ -10,6 +10,7 @@ Never include real host names, IP addresses, credentials or API keys in a report
 
 - HeadStart only reads from hosts; it never installs or changes anything on them.
 - Scan with an account without administrator rights.
+- Host addresses and user names are checked strictly before a host object is created, so they can never be read as an ssh option, another user or another port, and never hold spaces, semicolons or line breaks.
 - The configuration file never holds secrets: only known settings are accepted, and an error about an unknown setting never shows its value. The file is read as data; a file that runs a command is refused.
 - The log only accepts text messages: an object is refused, so its fields (which could hold a secret) are never written. Each message stays on one line, so outside text cannot add a fake log entry.
 - Reports, logs and the cache list host names and vulnerable software, so they are sensitive. `reports/`, `logs/` and `cache/` are excluded from Git.

@@ -8,6 +8,8 @@ Work log: what was added, changed or improved each day.
 - Config file renamed to `HeadStart.Config.psd1` (the module manifest needs `HeadStart.psd1`).
 - Added `Import-HeadStartConfig`: reads and checks the settings into a `HeadStart.Config` object, with Pester tests.
 - Added `Write-HeadStartLog`: writes one line per message to a log file per run, with a minimum level, with Pester tests.
+- Added `Test-HeadStartAddress`: checks that an address is an IPv4 address, an IPv6 address or a host name, with Pester tests.
+- Changed `New-HeadStartHost`: refuses an invalid address or user name.
 
 ## 2026-12-03
 

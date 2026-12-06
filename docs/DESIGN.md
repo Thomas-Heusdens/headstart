@@ -35,6 +35,13 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Lists instead of arrays:** every array has its own `Address()` method, so `$hosts.Address` on an array returns that method instead of the address of each host. The collections in `HeadStart.Action` and `HeadStart.RunResult` that hold hosts are therefore Lists; in `HeadStart.RunResult` all collections are, for consistency.
 - **Set checks instead of loops:** the relations are checked with `HashSet.IsSubsetOf`, one .NET call per relation, with objects compared by identity. Measured with 1,000 hosts and 700,000 packages: about 25 seconds with a PowerShell loop over every package, 1.7 seconds with the set checks.
 
+## Host address and user name checks
+
+- **Alternatives:** only "not empty" (any text reaches ssh); `[System.Net.IPAddress]::TryParse` plus `[System.Uri]::CheckHostName`; strict rules written out in one function.
+- **Choice:** the last one. `Test-HeadStartAddress` accepts an IPv4 address of four numbers from 0 to 255 without leading zeros, an IPv6 address without brackets or zone, or a host name of letters, digits and hyphens with labels of at most 63 characters, a name of at most 255 characters and a last label that is not only digits (R37, R38). `New-HeadStartHost` calls it in a `ValidateScript`, so no `HeadStart.Host` can hold another address. The user name must be 1 to 32 lowercase letters, digits, `_` or `-`, starting with a letter or `_`: a stricter form of the `useradd` rules (R39).
+- **Why:** both values are passed to ssh. Without a check, an address like `-oProxyCommand=…` would be read as an ssh option and run a command on the scanning machine, and `user@host` or `host:22` would silently change who or what is reached. `TryParse` alone also accepts `1` as `0.0.0.1`, and a leading zero (`010`) is read as octal by some tools (R40), so the same text could reach different hosts. The patterns end with `\z`, not `$`, because `$` also matches before a final line break.
+- **One rule, two users:** the host list can call `Test-HeadStartAddress` to report a bad row in its own words; the factory is the last guard.
+
 ## Configuration
 
 - **Alternatives for the defaults:** only in the shipped `config/HeadStart.Config.psd1` (a user who leaves a setting out of their own file would get no value); spread over the functions that use them; one table in the function that reads the settings.

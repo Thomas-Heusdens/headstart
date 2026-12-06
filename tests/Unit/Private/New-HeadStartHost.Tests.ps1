@@ -71,6 +71,23 @@ Describe 'New-HeadStartHost' {
             $result.Ecosystem | Should -Be 'Ubuntu:22.04:LTS'
         }
 
+        It 'accepts an IPv6 address' {
+            $result = InModuleScope HeadStart {
+                New-HeadStartHost -Address '2001:db8::10' -Port 22 -User 'scanuser'
+            }
+
+            $result.Address | Should -Be '2001:db8::10'
+        }
+
+        It 'accepts user name <_>' -ForEach @('_scan', 'scan-user_01', ('a' * 32)) {
+            $result = InModuleScope HeadStart -Parameters @{ User = $_ } {
+                param($User)
+                New-HeadStartHost -Address 'host01.example.test' -Port 22 -User $User
+            }
+
+            $result.User | Should -Be $_
+        }
+
         It 'accepts failure status <_> with a reason' -ForEach @(
             'NameNotResolved', 'PortUnreachable', 'LoginFailed', 'NotSupported', 'CollectFailed'
         ) {
@@ -120,6 +137,28 @@ Describe 'New-HeadStartHost' {
                     New-HeadStartHost -Address 'host01.example.test' -Port $Port -User 'scanuser'
                 }
             } | Should -Throw -ErrorId 'ParameterArgumentValidationError*'
+        }
+
+        It 'rejects address <_> with a message that says what is allowed' -ForEach @(
+            '-oProxyCommand=calc', 'scanuser@host01.example.test', '256.0.0.1', 'host01.example.test;id'
+        ) {
+            {
+                InModuleScope HeadStart -Parameters @{ Address = $_ } {
+                    param($Address)
+                    New-HeadStartHost -Address $Address -Port 22 -User 'scanuser'
+                }
+            } | Should -Throw -ErrorId 'ParameterArgumentValidationError*' -ExpectedMessage '*not a valid IPv4 address, IPv6 address or host name*'
+        }
+
+        It 'rejects user name <_> with a message that says what is allowed' -ForEach @(
+            '-oProxyCommand=calc', 'ScanUser', 'scan user', 'scanuser;id', '1scan', ('a' * 33), "scanuser`n"
+        ) {
+            {
+                InModuleScope HeadStart -Parameters @{ User = $_ } {
+                    param($User)
+                    New-HeadStartHost -Address 'host01.example.test' -Port 22 -User $User
+                }
+            } | Should -Throw -ErrorId 'ParameterArgumentValidationError*' -ExpectedMessage '*not a valid user name*'
         }
 
         It 'rejects an empty <_>' -ForEach @('Address', 'User', 'Reason', 'Os', 'OsVersion', 'Ecosystem') {
