@@ -4,7 +4,7 @@
     # SSH port for a host that has no port of its own. A whole number from 1 to 65535.
     DefaultPort = 22
 
-    # Folder for the log files.
+    # Folder for the log files, absolute or relative to the current location. One file per run.
     LogPath     = 'logs'
 
     # Lowest level written to the log: Error, Warning, Info or Verbose.

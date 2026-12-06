@@ -44,6 +44,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Read as data:** the file is read with `Import-PowerShellDataFile`, which imports the data without running code (R34); `Invoke-Expression` or dot-sourcing would run any command in the file. A value must already have the right type (`'22'` as text is refused for a port) instead of being converted.
 - **Result as an object:** the settings are returned as a `HeadStart.Config` object instead of a hashtable, so the fields have a fixed order and a function can check what it receives, like the other objects.
 
+## Logging
+
+- **Alternatives:** one log file that grows with every run; JSON lines (one JSON object per line); one plain-text file per run.
+- **Choice:** the last one. `Write-HeadStartLog` adds one line per message to `HeadStart-<run start>.log` in `LogPath`: the time with its UTC offset (R36), the level and the message. Levels are `Error`, `Warning`, `Info` and `Verbose`; only messages at or above `LogLevel` go to the file, and every line also goes to the verbose stream.
+- **Why:** one file per run is easy to find, send or delete, and needs no rotation. Plain text can be read without tools; JSON lines are easier for a machine to parse but harder for a person. The run start names the file, so every message of a run lands in the same file without shared state in the module.
+- **Values, not the configuration object:** the function takes `LogPath`, `RunStart` and `MinimumLevel` as parameters; a caller passes them once with splatting. The function can be tested without building a configuration.
+- **Text only:** a `[string]` parameter would turn an object into text with all its fields (`@{User=…; Password=…}`). The message is therefore checked with `ValidateScript` (R33) and anything other than a string is refused.
+- **One line per message:** line breaks in a message are replaced by ` | `. Otherwise text from outside, such as an ssh error, could add a line that looks like a separate log entry (log forging, R35).
+- **A write error does not stop the run by itself:** the function reports it with `Write-Error`, so the caller chooses with `-ErrorAction` whether a missing log stops the run.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

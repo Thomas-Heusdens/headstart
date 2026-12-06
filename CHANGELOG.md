@@ -7,6 +7,7 @@ Work log: what was added, changed or improved each day.
 - Added `config/HeadStart.Config.psd1` with the settings `DefaultPort`, `LogPath` and `LogLevel`.
 - Config file renamed to `HeadStart.Config.psd1` (the module manifest needs `HeadStart.psd1`).
 - Added `Import-HeadStartConfig`: reads and checks the settings into a `HeadStart.Config` object, with Pester tests.
+- Added `Write-HeadStartLog`: writes one line per message to a log file per run, with a minimum level, with Pester tests.
 
 ## 2026-12-03
 

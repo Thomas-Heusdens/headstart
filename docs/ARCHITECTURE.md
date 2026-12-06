@@ -14,7 +14,8 @@ HeadStart/
 │     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
 │     ├─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
 │     ├─ New-HeadStartRunResult.ps1  creates a HeadStart.RunResult object
-│     └─ New-HeadStartSource.ps1   creates a HeadStart.Source object
+│     ├─ New-HeadStartSource.ps1   creates a HeadStart.Source object
+│     └─ Write-HeadStartLog.ps1    writes one line to the log file of a run
 ├─ tests/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
@@ -25,7 +26,8 @@ HeadStart/
 │  │     ├─ New-HeadStartHost.Tests.ps1      Pester tests for New-HeadStartHost
 │  │     ├─ New-HeadStartPackage.Tests.ps1   Pester tests for New-HeadStartPackage
 │  │     ├─ New-HeadStartRunResult.Tests.ps1 Pester tests for New-HeadStartRunResult
-│  │     └─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
+│  │     ├─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
+│  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
 │  └─ Fixtures/os-release/
 │     ├─ *.os-release              saved /etc/os-release of Debian 11, 12, 13 and Ubuntu 22.04, 24.04
 │     └─ Ecosystems.psd1           the OSV ecosystem name for each saved file
@@ -149,5 +151,5 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | Field | Type | Content |
 | --- | --- | --- |
 | `DefaultPort` | int | SSH port for a host without its own port, 1 to 65535; default 22 |
-| `LogPath` | string | folder for the log files; default `logs` |
+| `LogPath` | string | folder for the log files, absolute or relative to the current location; default `logs` |
 | `LogLevel` | string | lowest level written to the log: `Error`, `Warning`, `Info` (default) or `Verbose` |
