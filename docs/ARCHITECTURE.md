@@ -10,12 +10,14 @@ HeadStart/
 │  └─ Private/
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
+│     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
 │     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
 │     ├─ New-HeadStartFinding.ps1  creates a HeadStart.Finding object
 │     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
 │     ├─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
 │     ├─ New-HeadStartRunResult.ps1  creates a HeadStart.RunResult object
 │     ├─ New-HeadStartSource.ps1   creates a HeadStart.Source object
+│     ├─ Resolve-HeadStartHostName.ps1  looks up the IP addresses of a host, with a time limit
 │     ├─ Test-HeadStartAddress.ps1 checks that an address is an IPv4 address, IPv6 address or host name
 │     └─ Write-HeadStartLog.ps1    writes one line to the log file of a run
 ├─ tests/
@@ -24,12 +26,14 @@ HeadStart/
 │  │  └─ Private/
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
+│  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
 │  │     ├─ New-HeadStartAction.Tests.ps1    Pester tests for New-HeadStartAction
 │  │     ├─ New-HeadStartFinding.Tests.ps1   Pester tests for New-HeadStartFinding
 │  │     ├─ New-HeadStartHost.Tests.ps1      Pester tests for New-HeadStartHost
 │  │     ├─ New-HeadStartPackage.Tests.ps1   Pester tests for New-HeadStartPackage
 │  │     ├─ New-HeadStartRunResult.Tests.ps1 Pester tests for New-HeadStartRunResult
 │  │     ├─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
+│  │     ├─ Resolve-HeadStartHostName.Tests.ps1  Pester tests for Resolve-HeadStartHostName
 │  │     ├─ Test-HeadStartAddress.Tests.ps1  Pester tests for Test-HeadStartAddress
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
 │  └─ Fixtures/os-release/
@@ -157,3 +161,4 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `DefaultPort` | int | SSH port for a host without its own port, 1 to 65535; default 22 |
 | `LogPath` | string | folder for the log files, absolute or relative to the current location; default `logs` |
 | `LogLevel` | string | lowest level written to the log: `Error`, `Warning`, `Info` (default) or `Verbose` |
+| `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup, 1 to 60; default 5 |

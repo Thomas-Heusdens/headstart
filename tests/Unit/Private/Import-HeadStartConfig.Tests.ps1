@@ -53,7 +53,7 @@ Describe 'Import-HeadStartConfig' {
         }
 
         $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
-        $script:fieldNames = 'DefaultPort,LogPath,LogLevel'
+        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds'
     }
 
     Context 'without a configuration file' {
@@ -75,6 +75,7 @@ Describe 'Import-HeadStartConfig' {
             $result.DefaultPort | Should -Be 22
             $result.LogPath | Should -Be 'logs'
             $result.LogLevel | Should -Be 'Info'
+            $result.ConnectTimeoutSeconds | Should -Be 5
         }
     }
 
@@ -192,7 +193,7 @@ Describe 'Import-HeadStartConfig' {
             $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
-                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel.*"
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds.*"
         }
 
         It 'never repeats the value of an unknown setting, so a secret is not shown' {
@@ -224,6 +225,31 @@ Describe 'Import-HeadStartConfig' {
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
                 Should -Throw -ExpectedMessage "*'DefaultPort'*must be a whole number from 1 to 65535*"
+        }
+
+        It 'uses a connection timeout from the file' {
+            $path = New-ConfigFile -Content '@{ ConnectTimeoutSeconds = 10 }'
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.ConnectTimeoutSeconds | Should -Be 10
+        }
+
+        It 'rejects connection timeout <Seconds>, outside 1 to 60' -ForEach @(
+            @{ Seconds = 0 }
+            @{ Seconds = 61 }
+        ) {
+            $path = New-ConfigFile -Content "@{ ConnectTimeoutSeconds = $Seconds }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'ConnectTimeoutSeconds'*must be a whole number from 1 to 60*"
+        }
+
+        It 'rejects a connection timeout written as text' {
+            $path = New-ConfigFile -Content "@{ ConnectTimeoutSeconds = '5' }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'ConnectTimeoutSeconds'*must be a whole number from 1 to 60*"
         }
 
         It 'rejects a log level that does not exist' {

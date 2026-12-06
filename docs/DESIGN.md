@@ -71,6 +71,13 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **One line per message:** line breaks in a message are replaced by ` | `. Otherwise text from outside, such as an ssh error, could add a line that looks like a separate log entry (log forging, R35).
 - **A write error does not stop the run by itself:** the function reports it with `Write-Error`, so the caller chooses with `-ErrorAction` whether a missing log stops the run.
 
+## Host name lookup
+
+- **Alternatives:** `Resolve-DnsName` (part of the Windows DnsClient module, documented only for Windows Server, R43); `[System.Net.Dns]::GetHostAddresses` (waits as long as the name resolver of the computer does); `[System.Net.Dns]::GetHostAddressesAsync` with a time limit on the wait.
+- **Choice:** the last one. `Resolve-HeadStartHostName` starts the lookup and waits at most `ConnectTimeoutSeconds` with `Task.Wait` (R41, R42). A failed lookup, a name without addresses and a lookup that takes too long each give an error with its own ID (`HeadStartNameNotResolved`, `HeadStartNameLookupTimedOut`), the reason and what to check.
+- **Why:** the .NET class works the same on every system PowerShell 7 runs on, and the time limit keeps one slow DNS answer from holding up a run. The error is written with `Write-Error` and does not stop the caller by itself, so a host that cannot be resolved can get a status and a reason instead of stopping the run.
+- **Lookup in its own function:** a .NET method cannot be replaced by a Pester mock, and unit tests may not use the network. `Invoke-HeadStartHostNameLookup` holds only the .NET call and returns the running task; the tests of `Resolve-HeadStartHostName` mock it with tasks that finish, fail or never finish, so the time limit and every error are tested without a DNS server. Its own tests use IP addresses, which are returned without a query (R41).
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

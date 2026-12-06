@@ -43,9 +43,10 @@ function Import-HeadStartConfig {
     # Every setting with its default, its type and its limits. This is the only place where the
     # defaults are defined; config/HeadStart.Config.psd1 lists the same values for the user.
     $settings = [ordered]@{
-        DefaultPort = @{ Default = 22; Type = [int]; Minimum = 1; Maximum = 65535 }
-        LogPath     = @{ Default = 'logs'; Type = [string] }
-        LogLevel    = @{ Default = 'Info'; Type = [string]; Allowed = @('Error', 'Warning', 'Info', 'Verbose') }
+        DefaultPort           = @{ Default = 22; Type = [int]; Minimum = 1; Maximum = 65535 }
+        LogPath               = @{ Default = 'logs'; Type = [string] }
+        LogLevel              = @{ Default = 'Info'; Type = [string]; Allowed = @('Error', 'Warning', 'Info', 'Verbose') }
+        ConnectTimeoutSeconds = @{ Default = 5; Type = [int]; Minimum = 1; Maximum = 60 }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.

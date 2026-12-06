@@ -2,11 +2,14 @@
 # Only the settings below are allowed. Never put passwords, API keys or other secrets in this file.
 @{
     # SSH port for a host that has no port of its own. A whole number from 1 to 65535.
-    DefaultPort = 22
+    DefaultPort           = 22
 
     # Folder for the log files, absolute or relative to the current location. One file per run.
-    LogPath     = 'logs'
+    LogPath               = 'logs'
 
     # Lowest level written to the log: Error, Warning, Info or Verbose.
-    LogLevel    = 'Info'
+    LogLevel              = 'Info'
+
+    # Seconds to wait for a host name lookup. A whole number from 1 to 60.
+    ConnectTimeoutSeconds = 5
 }
