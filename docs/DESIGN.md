@@ -40,7 +40,17 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Alternatives:** only "not empty" (any text reaches ssh); `[System.Net.IPAddress]::TryParse` plus `[System.Uri]::CheckHostName`; strict rules written out in one function.
 - **Choice:** the last one. `Test-HeadStartAddress` accepts an IPv4 address of four numbers from 0 to 255 without leading zeros, an IPv6 address without brackets or zone, or a host name of letters, digits and hyphens with labels of at most 63 characters, a name of at most 255 characters and a last label that is not only digits (R37, R38). `New-HeadStartHost` calls it in a `ValidateScript`, so no `HeadStart.Host` can hold another address. The user name must be 1 to 32 lowercase letters, digits, `_` or `-`, starting with a letter or `_`: a stricter form of the `useradd` rules (R39).
 - **Why:** both values are passed to ssh. Without a check, an address like `-oProxyCommand=…` would be read as an ssh option and run a command on the scanning machine, and `user@host` or `host:22` would silently change who or what is reached. `TryParse` alone also accepts `1` as `0.0.0.1`, and a leading zero (`010`) is read as octal by some tools (R40), so the same text could reach different hosts. The patterns end with `\z`, not `$`, because `$` also matches before a final line break.
-- **One rule, two users:** the host list can call `Test-HeadStartAddress` to report a bad row in its own words; the factory is the last guard.
+- **One rule:** the host list creates every host with `New-HeadStartHost` and reports the factory's own message with the row number, so the rules and their wording exist only once.
+
+## Host list
+
+- **Alternatives for bad rows:** skip them with a warning and scan the rest; stop at the first bad row; check every row and stop with one error that lists them all.
+- **Choice:** the last one. `Import-HeadStartHostList` throws before any host is returned, with the row number and the reason of every bad row. An exact repeat of a row (same address ignoring case, port and user) is skipped with a warning; the same address and port with another user is an error.
+- **Why:** a skipped row is a host that is never scanned, so it would silently lower the coverage of the report. Stopping at the first bad row means fixing a file one error per run. A repeated row changes nothing, so it only gets a warning; two users for one host is ambiguous, so the user has to choose.
+- **Only known columns:** `Address`, `User` and `Port`, in any order and case. Any other column is refused, so a password or key can never be read from the file; a name that looks like one (`Password`, `pwd`, `SshKey`, …) gets an extra reminder that HeadStart logs in with SSH keys only. The values of an unknown column or of extra values on a row are never shown.
+- **One line at a time:** `Import-Csv` skips blank lines (so row numbers would shift) and drops extra values without a word. Each line is therefore read with `ConvertFrom-Csv`, which keeps the CSV quoting rules, and one extra column name catches extra values. 5,000 lines take about a quarter of a second.
+- **Delimiter:** `,` by default, `;` with `-Delimiter ';'`, because Excel with Belgian or Dutch regional settings saves CSV files with semicolons. A header that is one column containing the other delimiter gets a message that names the right option.
+- **A List as result:** the hosts are returned as one `List`, not sent one by one, so the caller never gets an array (see "Lists instead of arrays").
 
 ## Configuration
 

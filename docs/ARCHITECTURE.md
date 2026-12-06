@@ -9,6 +9,7 @@ HeadStart/
 │  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
 │  └─ Private/
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
+│     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
 │     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
 │     ├─ New-HeadStartFinding.ps1  creates a HeadStart.Finding object
 │     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
@@ -22,6 +23,7 @@ HeadStart/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
 │  │  └─ Private/
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
+│  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
 │  │     ├─ New-HeadStartAction.Tests.ps1    Pester tests for New-HeadStartAction
 │  │     ├─ New-HeadStartFinding.Tests.ps1   Pester tests for New-HeadStartFinding
 │  │     ├─ New-HeadStartHost.Tests.ps1      Pester tests for New-HeadStartHost
@@ -57,7 +59,7 @@ Components exchange `[PSCustomObject]` objects with a `PSTypeName`. Each object 
 
 ### HeadStart.Host
 
-Created by `New-HeadStartHost`.
+Created by `New-HeadStartHost`. `Import-HeadStartHostList` creates one per row of the host list, a CSV file with the columns `Address`, `User` and, optionally, `Port`.
 
 | Field | Type | Content |
 | --- | --- | --- |

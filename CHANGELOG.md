@@ -10,6 +10,7 @@ Work log: what was added, changed or improved each day.
 - Added `Write-HeadStartLog`: writes one line per message to a log file per run, with a minimum level, with Pester tests.
 - Added `Test-HeadStartAddress`: checks that an address is an IPv4 address, an IPv6 address or a host name, with Pester tests.
 - Changed `New-HeadStartHost`: refuses an invalid address or user name.
+- Added `Import-HeadStartHostList`: reads and checks the CSV host list (`Address`, `User`, optional `Port`) into `HeadStart.Host` objects, with Pester tests.
 
 ## 2026-12-03
 
