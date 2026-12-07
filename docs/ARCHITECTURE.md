@@ -8,6 +8,7 @@ HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
 │  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
 │  └─ Private/
+│     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
@@ -24,6 +25,7 @@ HeadStart/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
 │  │  └─ Private/
+│  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
@@ -37,8 +39,8 @@ HeadStart/
 │  │     ├─ Test-HeadStartAddress.Tests.ps1  Pester tests for Test-HeadStartAddress
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
 │  └─ Fixtures/os-release/
-│     ├─ *.os-release              saved /etc/os-release of Debian 11, 12, 13 and Ubuntu 22.04, 24.04
-│     └─ Ecosystems.psd1           the OSV ecosystem name for each saved file
+│     ├─ *.os-release              saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
+│     └─ Ecosystems.psd1           the OSV ecosystem name of each saved Debian and Ubuntu release with a version number
 ├─ config/
 │  └─ HeadStart.Config.psd1        the settings with their default values; never secrets
 ├─ docs/

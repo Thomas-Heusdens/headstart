@@ -13,5 +13,6 @@ Never include real host names, IP addresses, credentials or API keys in a report
 - The host list holds only `Address`, `User` and `Port`, never a password: any other column is refused, and its values are never shown in an error.
 - Host addresses and user names are checked strictly before a host object is created, so they can never be read as an ssh option, another user or another port, and never hold spaces, semicolons or line breaks.
 - The configuration file never holds secrets: only known settings are accepted, and an error about an unknown setting never shows its value. The file is read as data; a file that runs a command is refused.
+- The os-release file of a host is read as text only: it is never run as a script, and variables or commands in it are never expanded.
 - The log only accepts text messages: an object is refused, so its fields (which could hold a secret) are never written. Each message stays on one line, so outside text cannot add a fake log entry.
 - Reports, logs and the cache list host names and vulnerable software, so they are sensitive. `reports/`, `logs/` and `cache/` are excluded from Git.

@@ -78,6 +78,12 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Why:** the .NET class works the same on every system PowerShell 7 runs on, and the time limit keeps one slow DNS answer from holding up a run. The error is written with `Write-Error` and does not stop the caller by itself, so a host that cannot be resolved can get a status and a reason instead of stopping the run.
 - **Lookup in its own function:** a .NET method cannot be replaced by a Pester mock, and unit tests may not use the network. `Invoke-HeadStartHostNameLookup` holds only the .NET call and returns the running task; the tests of `Resolve-HeadStartHostName` mock it with tasks that finish, fail or never finish, so the time limit and every error are tested without a DNS server. Its own tests use IP addresses, which are returned without a query (R41).
 
+## Reading os-release
+
+- **Alternatives:** running the file as a script (dot-sourcing or `Invoke-Expression`); `ConvertFrom-StringData`; a small parser of its own.
+- **Choice:** the last one. `ConvertFrom-HeadStartOsRelease` reads every `NAME=value` line into a hashtable, removes double or single quotes, turns the escapes `\"`, `\\`, `\$` and `` \` `` inside double quotes into the plain character, skips comments, blank lines and other lines, and keeps the last value of a repeated name. These are the rules of the os-release format (R44).
+- **Why:** the text comes from the scanned host, so running it would run that host's commands on the scanning machine; the format itself supports no shell features (R44). `ConvertFrom-StringData` was tried: it keeps the quotes (`"Debian GNU/Linux"`), stops with an error on a repeated name, and treats every backslash as an escape (`\t` becomes a tab, `\p` is an error).
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

@@ -13,6 +13,8 @@ Work log: what was added, changed or improved each day.
 - Added `Import-HeadStartHostList`: reads and checks the CSV host list (`Address`, `User`, optional `Port`) into `HeadStart.Host` objects, with Pester tests.
 - Added the setting `ConnectTimeoutSeconds` (default 5).
 - Added `Invoke-HeadStartHostNameLookup` and `Resolve-HeadStartHostName`: looks up the IP addresses of a host within `ConnectTimeoutSeconds`, with Pester tests.
+- Added `ConvertFrom-HeadStartOsRelease`: reads an os-release file into names and values without running it, with Pester tests.
+- Added os-release fixtures of Debian testing, Kali rolling and Rocky Linux 9.
 
 ## 2026-12-03
 
