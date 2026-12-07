@@ -22,6 +22,7 @@ HeadStart/
 │     ├─ New-HeadStartSource.ps1   creates a HeadStart.Source object
 │     ├─ Resolve-HeadStartHostName.ps1  looks up the IP addresses of a host, with a time limit
 │     ├─ Test-HeadStartAddress.ps1 checks that an address is an IPv4 address, IPv6 address or host name
+│     ├─ Test-HeadStartHost.ps1    checks a host step by step and returns it with a status, a reason and its ecosystem
 │     └─ Write-HeadStartLog.ps1    writes one line to the log file of a run
 ├─ tests/
 │  ├─ Unit/
@@ -41,6 +42,7 @@ HeadStart/
 │  │     ├─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
 │  │     ├─ Resolve-HeadStartHostName.Tests.ps1  Pester tests for Resolve-HeadStartHostName
 │  │     ├─ Test-HeadStartAddress.Tests.ps1  Pester tests for Test-HeadStartAddress
+│  │     ├─ Test-HeadStartHost.Tests.ps1     Pester tests for Test-HeadStartHost
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
 │  └─ Fixtures/
 │     ├─ os-release/
@@ -65,6 +67,19 @@ HeadStart/
 ├─ CODE_OF_CONDUCT.md              Contributor Covenant 2.1
 └─ SECURITY.md                     reporting a vulnerability, security rules
 ```
+
+## Host check
+
+`Test-HeadStartHost` takes a `HeadStart.Host` and runs four steps; the first step that fails sets the status and the reason, and the later steps are skipped.
+
+| Step | Function | Status on failure |
+| --- | --- | --- |
+| 1. Look up the host name | `Resolve-HeadStartHostName` → `Invoke-HeadStartHostNameLookup` | `NameNotResolved` |
+| 2. Test the SSH port with a TCP connection | `Test-Connection` | `PortUnreachable` |
+| 3. Log in with a key and read os-release | `Invoke-HeadStartSsh -Command OsRelease` | `NameNotResolved`, `PortUnreachable`, `LoginFailed` or `NotSupported`, from the ssh error |
+| 4. Find the ecosystem | `ConvertFrom-HeadStartOsRelease` → `Get-HeadStartEcosystem` | `NotSupported` |
+
+When every step succeeds, the host is returned with status `Ready` and `Os`, `OsVersion` and `Ecosystem` filled in. The result is always a new `HeadStart.Host` made by `New-HeadStartHost`; the input is not changed. Each step waits at most `ConnectTimeoutSeconds`.
 
 ## Standard objects
 
@@ -170,4 +185,4 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `DefaultPort` | int | SSH port for a host without its own port, 1 to 65535; default 22 |
 | `LogPath` | string | folder for the log files, absolute or relative to the current location; default `logs` |
 | `LogLevel` | string | lowest level written to the log: `Error`, `Warning`, `Info` (default) or `Verbose` |
-| `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup and for an SSH connection, 1 to 60; default 5 |
+| `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup, for the SSH port check and for an SSH connection, 1 to 60; default 5 |

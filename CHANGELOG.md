@@ -6,7 +6,8 @@ Work log: what was added, changed or improved each day.
 
 - Added `Get-HeadStartEcosystem`: turns the os-release fields into an OSV ecosystem name (`Debian:12`, `Ubuntu:22.04:LTS`) and refuses other systems with a reason, with Pester tests.
 - Added `Invoke-HeadStartSsh`: runs one fixed command on a host over ssh and gives each kind of failure its own error and reason, with Pester tests on saved ssh results.
-- Changed `ConnectTimeoutSeconds`: also the time limit for an SSH connection.
+- Changed `ConnectTimeoutSeconds`: also the time limit for the SSH port check and an SSH connection.
+- Added `Test-HeadStartHost`: checks a host in four steps (name, SSH port, key login with os-release, operating system) and returns it with a status and a reason, with Pester tests.
 
 ## 2026-12-06
 

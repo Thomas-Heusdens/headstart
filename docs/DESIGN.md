@@ -102,6 +102,14 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Exit codes, not exceptions:** `$PSNativeCommandUseErrorActionPreference` is `$false` in the function, so a non-zero exit code never becomes an exception by itself (R47); the function reads `$LASTEXITCODE`. Standard error is captured with `2>&1`, where each line arrives as an error record.
 - **Text from the host:** the ssh message in a reason is cut to one line of at most 200 characters, without control characters, because a remote command's error text comes from the host.
 
+## Host check
+
+- **Alternatives:** let ssh find every problem (it also reports an unknown name or a closed port); or check the name and the port first, each as its own step, before ssh logs in.
+- **Choice:** the last one. `Test-HeadStartHost` runs name lookup, port check (`Test-Connection -TcpPort`, one TCP connection attempt, R48), ssh login with os-release, and the ecosystem check, and stops at the first step that fails.
+- **Why:** each failure gets its own status from a step that tests only that one thing, also when the ssh client gives an unclear message (on Windows, a closed port shows as "Connection to UNKNOWN port -1"). The port check needs no login, so a closed port never looks like a login problem. The ssh errors are still mapped to a status, because a name or a port can change between two steps: a host key or login problem gives `LoginFailed`, a missing os-release file gives `NotSupported` (an unknown system is never treated as supported).
+- **Status, not error:** a failing host writes no error and never stops the run; its status and reason are in the returned object. Only a missing ssh program stops the run, because then no host can be checked.
+- **New object:** every result is made by `New-HeadStartHost`, so its checks apply (a failure status always has a reason, `Ready` never has one), and the host from the host list is not changed.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

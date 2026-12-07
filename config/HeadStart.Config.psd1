@@ -10,6 +10,7 @@
     # Lowest level written to the log: Error, Warning, Info or Verbose.
     LogLevel              = 'Info'
 
-    # Seconds to wait for a host name lookup and for an SSH connection. A whole number from 1 to 60.
+    # Seconds to wait for a host name lookup, for the SSH port check and for an SSH connection.
+    # A whole number from 1 to 60.
     ConnectTimeoutSeconds = 5
 }
