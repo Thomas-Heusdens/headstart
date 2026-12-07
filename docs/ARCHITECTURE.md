@@ -13,6 +13,7 @@ HeadStart/
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
+│     ├─ Invoke-HeadStartSsh.ps1   runs one fixed, read-only command on a host over ssh and classifies failures
 │     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
 │     ├─ New-HeadStartFinding.ps1  creates a HeadStart.Finding object
 │     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
@@ -31,6 +32,7 @@ HeadStart/
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
+│  │     ├─ Invoke-HeadStartSsh.Tests.ps1    Pester tests for Invoke-HeadStartSsh
 │  │     ├─ New-HeadStartAction.Tests.ps1    Pester tests for New-HeadStartAction
 │  │     ├─ New-HeadStartFinding.Tests.ps1   Pester tests for New-HeadStartFinding
 │  │     ├─ New-HeadStartHost.Tests.ps1      Pester tests for New-HeadStartHost
@@ -40,9 +42,12 @@ HeadStart/
 │  │     ├─ Resolve-HeadStartHostName.Tests.ps1  Pester tests for Resolve-HeadStartHostName
 │  │     ├─ Test-HeadStartAddress.Tests.ps1  Pester tests for Test-HeadStartAddress
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
-│  └─ Fixtures/os-release/
-│     ├─ *.os-release              saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
-│     └─ Ecosystems.psd1           the OSV ecosystem name of each saved Debian and Ubuntu release with a version number
+│  └─ Fixtures/
+│     ├─ os-release/
+│     │  ├─ *.os-release           saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
+│     │  └─ Ecosystems.psd1        the OSV ecosystem name of each saved Debian and Ubuntu release with a version number
+│     └─ ssh/
+│        └─ SshResults.psd1        saved ssh results (output, error lines, exit code) for success and each failure
 ├─ config/
 │  └─ HeadStart.Config.psd1        the settings with their default values; never secrets
 ├─ docs/
@@ -165,4 +170,4 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `DefaultPort` | int | SSH port for a host without its own port, 1 to 65535; default 22 |
 | `LogPath` | string | folder for the log files, absolute or relative to the current location; default `logs` |
 | `LogLevel` | string | lowest level written to the log: `Error`, `Warning`, `Info` (default) or `Verbose` |
-| `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup, 1 to 60; default 5 |
+| `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup and for an SSH connection, 1 to 60; default 5 |

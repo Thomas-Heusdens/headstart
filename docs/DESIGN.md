@@ -91,6 +91,17 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Why:** a wrong ecosystem name gives an empty OSV result, so a vulnerable host would look clean (`docs/ANALYSIS.md`). A system that is only like Debian, such as Kali, has its own package versions, and Debian testing has no release number, so neither has an ecosystem of its own. A release list would need an update for every new Debian or Ubuntu release, while the rules already give the right name for it.
 - **Host values in the reason:** the `ID` and `ID_LIKE` of the host are only repeated when they have the form the os-release format allows (lower-case letters, digits, `.`, `_` and `-`, R44); otherwise the reason says the ID is not valid.
 
+## SSH calls
+
+- **Alternatives for the result:** return the exit code, output and error text and let each caller read the ssh messages; or classify the failure where ssh is called.
+- **Choice:** the last one. `Invoke-HeadStartSsh` is the only function that starts ssh. It returns the output lines on success and otherwise writes one error with its own ID (`HeadStartSshNameNotResolved`, `HeadStartSshConnectFailed`, `HeadStartSshHostKeyRejected`, `HeadStartSshLoginFailed`, `HeadStartSshCommandFailed`, `HeadStartSshFailed`), the reason, what to check and the last ssh message. Exit code 255 is an ssh error, any other code comes from the remote command (R45).
+- **Why:** the knowledge of ssh's messages sits in one file, so every function that runs a command on a host gets the same reasons. The messages were captured from a real ssh against a test container (`tests/Fixtures/ssh/SshResults.psd1`), and the tests replay them.
+- **Fixed options:** `BatchMode=yes`, so ssh never asks for a password or for confirmation of a new host key; `ConnectTimeout` from `ConnectTimeoutSeconds`; port and user as separate options (`-p`, `-l`) instead of `user@host`, and `--` before the address, so no value can be read as an option (R45, R46).
+- **Fixed commands:** the caller picks a command by name (`OsRelease`); the command text lives in the function and only reads. No value from outside is added to it.
+- **Host keys:** HeadStart leaves `StrictHostKeyChecking` at the default of ssh, which never adds a new key without confirmation and refuses a changed key (R46); with `BatchMode` an unknown key is refused. Rejected: `accept-new` (silently trusts the first key it sees, and writes to the user's `known_hosts`) and `no` (also accepts a changed key, so a man-in-the-middle would go unnoticed). A changed key gets its own reason, because it can mean an attack.
+- **Exit codes, not exceptions:** `$PSNativeCommandUseErrorActionPreference` is `$false` in the function, so a non-zero exit code never becomes an exception by itself (R47); the function reads `$LASTEXITCODE`. Standard error is captured with `2>&1`, where each line arrives as an error record.
+- **Text from the host:** the ssh message in a reason is cut to one line of at most 200 characters, without control characters, because a remote command's error text comes from the host.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

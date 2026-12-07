@@ -13,6 +13,9 @@ Never include real host names, IP addresses, credentials or API keys in a report
 - The host list holds only `Address`, `User` and `Port`, never a password: any other column is refused, and its values are never shown in an error.
 - Host addresses and user names are checked strictly before a host object is created, so they can never be read as an ssh option, another user or another port, and never hold spaces, semicolons or line breaks.
 - The configuration file never holds secrets: only known settings are accepted, and an error about an unknown setting never shows its value. The file is read as data; a file that runs a command is refused.
+- HeadStart logs in to hosts with SSH keys only: ssh runs with `BatchMode=yes`, so it never asks for or uses a password. A host whose key is not yet in `known_hosts`, or whose key has changed, is refused; HeadStart never trusts a host key by itself.
+- Only fixed, read-only commands run on a host, chosen by name; no value from the host list or elsewhere is added to them. The address is passed after `--`, so it can never be read as an ssh option.
+- Error text from a host is shortened to one line without control characters before it appears in a message.
 - The os-release file of a host is read as text only: it is never run as a script, and variables or commands in it are never expanded. Its `ID` and `ID_LIKE` are only repeated in a message when they have the form the os-release format allows.
 - The log only accepts text messages: an object is refused, so its fields (which could hold a secret) are never written. Each message stays on one line, so outside text cannot add a fake log entry.
 - Reports, logs and the cache list host names and vulnerable software, so they are sensitive. `reports/`, `logs/` and `cache/` are excluded from Git.
