@@ -84,6 +84,13 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Choice:** the last one. `ConvertFrom-HeadStartOsRelease` reads every `NAME=value` line into a hashtable, removes double or single quotes, turns the escapes `\"`, `\\`, `\$` and `` \` `` inside double quotes into the plain character, skips comments, blank lines and other lines, and keeps the last value of a repeated name. These are the rules of the os-release format (R44).
 - **Why:** the text comes from the scanned host, so running it would run that host's commands on the scanning machine; the format itself supports no shell features (R44). `ConvertFrom-StringData` was tried: it keeps the quotes (`"Debian GNU/Linux"`), stops with an error on a repeated name, and treats every backslash as an escape (`\t` becomes a tab, `\p` is an error).
 
+## Supported operating systems
+
+- **Alternatives:** accept every system whose `ID` or `ID_LIKE` is `debian` or `ubuntu`; a list of supported releases in the configuration; fixed rules for `ID` and `VERSION_ID`.
+- **Choice:** the last one. `Get-HeadStartEcosystem` accepts `ID` exactly `debian` with a whole number as `VERSION_ID` (`Debian:12`) and `ID` exactly `ubuntu` with a `VERSION_ID` such as `22.04` (`Ubuntu:22.04`, plus `:LTS` when `VERSION` holds the word `LTS`), following the OSV ecosystem names (R13). Everything else gets the error `HeadStartOsNotSupported` with the reason.
+- **Why:** a wrong ecosystem name gives an empty OSV result, so a vulnerable host would look clean (`docs/ANALYSIS.md`). A system that is only like Debian, such as Kali, has its own package versions, and Debian testing has no release number, so neither has an ecosystem of its own. A release list would need an update for every new Debian or Ubuntu release, while the rules already give the right name for it.
+- **Host values in the reason:** the `ID` and `ID_LIKE` of the host are only repeated when they have the form the os-release format allows (lower-case letters, digits, `.`, `_` and `-`, R44); otherwise the reason says the ID is not valid.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

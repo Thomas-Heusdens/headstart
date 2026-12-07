@@ -2,6 +2,10 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-07
+
+- Added `Get-HeadStartEcosystem`: turns the os-release fields into an OSV ecosystem name (`Debian:12`, `Ubuntu:22.04:LTS`) and refuses other systems with a reason, with Pester tests.
+
 ## 2026-12-06
 
 - Added `config/HeadStart.Config.psd1` with the settings `DefaultPort`, `LogPath` and `LogLevel`.
