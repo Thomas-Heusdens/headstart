@@ -8,6 +8,7 @@ Work log: what was added, changed or improved each day.
 - Added `Invoke-HeadStartSsh`: runs one fixed command on a host over ssh and gives each kind of failure its own error and reason, with Pester tests on saved ssh results.
 - Changed `ConnectTimeoutSeconds`: also the time limit for the SSH port check and an SSH connection.
 - Added `Test-HeadStartHost`: checks a host in four steps (name, SSH port, key login with os-release, operating system) and returns it with a status and a reason, with Pester tests.
+- Added `Invoke-HeadStartProcess`: runs a program with a time limit, an empty standard input and its arguments passed one by one, and stops it with every process it started when the time is up, with Pester tests.
 
 ## 2026-12-06
 

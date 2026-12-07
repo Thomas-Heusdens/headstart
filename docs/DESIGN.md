@@ -110,6 +110,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Status, not error:** a failing host writes no error and never stops the run; its status and reason are in the returned object. Only a missing ssh program stops the run, because then no host can be checked.
 - **New object:** every result is made by `New-HeadStartHost`, so its checks apply (a failure status always has a reason, `Ready` never has one), and the host from the host list is not changed.
 
+## Running a program with a time limit
+
+- **Alternatives:** the call operator `&` (waits as long as the program runs, with no time limit); `Start-Process` (can only send the output to files); a thread job with `Wait-Job -Timeout` (runs in another runspace, where Pester mocks do not apply); a .NET `Process` started and watched by the function itself.
+- **Choice:** the last one. `Invoke-HeadStartProcess` starts the program without a shell, waits at most `TimeoutSeconds` and returns the output lines, the error lines, the exit code and whether the time limit was reached (R49, R50).
+- **Why:** a program that hangs must never hold up the run. When the time is up, the program and every process it started are stopped (`Kill(true)`, R50), also when the run itself is stopped, so nothing keeps running in the background.
+- **Arguments as a list:** each argument goes into `ArgumentList`, which escapes it itself (R49). No command line is built by hand, so a space, quote or semicolon in an argument cannot split it or add another one.
+- **Empty standard input:** the program gets a standard input that is closed at once. A program that tries to read input, such as a password prompt, gets "end of input" instead of waiting.
+- **Both streams at the same time:** standard output and standard error are read in the background together. Reading one after the other can block for good when the program fills the other one first (R49).
+- **UTF-8:** the output is decoded as UTF-8, the encoding Debian and Ubuntu use, instead of the code page of the scanning computer.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.
