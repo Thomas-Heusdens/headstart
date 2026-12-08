@@ -15,6 +15,7 @@ HeadStart/
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
+│     ├─ Invoke-HeadStartHostCollection.ps1  runs the collector for the operating system of one host; a failure gives a CollectFailed host
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
 │     ├─ Invoke-HeadStartProcess.ps1  runs a program with a time limit and returns its output, error lines and exit code
 │     ├─ Invoke-HeadStartSsh.ps1   runs one fixed, read-only command on a host over ssh, with a time limit, and classifies failures
@@ -39,6 +40,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
+│  │     ├─ Invoke-HeadStartHostCollection.Tests.ps1  Pester tests for Invoke-HeadStartHostCollection
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
 │  │     ├─ Invoke-HeadStartProcess.Tests.ps1  Pester tests for Invoke-HeadStartProcess
 │  │     ├─ Invoke-HeadStartSsh.Tests.ps1    Pester tests for Invoke-HeadStartSsh
@@ -96,7 +98,16 @@ HeadStart/
 
 When every step succeeds, the host is returned with status `Ready` and `Os`, `OsVersion` and `Ecosystem` filled in. The result is always a new `HeadStart.Host` made by `New-HeadStartHost`; the input is not changed. Each step waits at most `ConnectTimeoutSeconds` for its connection, and the ssh step takes at most `CommandTimeoutSeconds` in total.
 
-## Package collection (Debian and Ubuntu)
+## Package collection
+
+`Invoke-HeadStartHostCollection` takes a `Ready` host, picks the collector for its `Os` from a table (`debian` and `ubuntu`: `Get-HeadStartDebianPackage`) and returns `@{ Host = ...; Packages = ... }`:
+
+| Outcome | `Host` | `Packages` |
+| --- | --- | --- |
+| The collector succeeds | the input host itself | the packages, in a list |
+| The collector writes `HeadStartCollectFailed`, or there is no collector for the `Os` | a new host with status `CollectFailed` and the reason, same address, port, user and operating system | an empty list |
+
+### Debian and Ubuntu
 
 `Get-HeadStartDebianPackage` takes a `Ready` host and returns its `HeadStart.Package` objects.
 

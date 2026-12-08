@@ -149,6 +149,14 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Which programs:** the remote script takes the program from each running service's `ExecStart` and asks `dpkg-query -S` which package owns it, also under the other path when `/usr` is merged with `/` (`/lib/systemd/...` and `/usr/lib/systemd/...`). Rejected: `/proc/<pid>/exe`, which an account without administrator rights cannot read for other users' processes.
 - **Known limit:** only the package of the program itself gets `Yes`. A library a service loads, such as `libssl3`, gets `No`.
 
+## Choosing the collector
+
+- **Alternatives:** an `if` or `switch` on the operating system where the packages are needed; one collector that handles every operating system; a table from operating system to collector.
+- **Choice:** the last one. `Invoke-HeadStartHostCollection` looks up the `Os` of the host in a table (`debian` and `ubuntu` → `Get-HeadStartDebianPackage`) and calls that function.
+- **Why:** each collector only returns `HeadStart.Package` objects, so the rest of HeadStart does not know where they come from. A new operating system needs a new collector and one line in the table; no existing collector changes.
+- **Result per host:** a hashtable with `Host` and `Packages`. Rejected: one output stream with hosts and packages mixed, split again by type afterwards (easy to get wrong); a new standard object only for this pair.
+- **Failure is a status:** a collector error, or an `Os` without a collector, gives a new host with status `CollectFailed` and the reason, and keeps the operating system fields. The host from the host check is not changed, so earlier results stay as they were.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

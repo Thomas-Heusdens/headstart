@@ -13,6 +13,7 @@ Work log: what was added, changed or improved each day.
 - Added service list fixtures of Debian 12 with systemd and of a host without systemd.
 - Changed `Invoke-HeadStartSsh`: new fixed commands `DpkgPackages` and `RunningServices`.
 - Added `Get-HeadStartDebianPackage`: collects the packages of a Debian or Ubuntu host as `HeadStart.Package` objects with `Running` from the running services, with Pester tests.
+- Added `Invoke-HeadStartHostCollection`: runs the collector for the operating system of a host and turns a failure into a host with status `CollectFailed`, with Pester tests.
 
 ## 2026-12-07
 
