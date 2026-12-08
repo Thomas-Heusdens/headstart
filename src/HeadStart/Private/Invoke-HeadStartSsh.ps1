@@ -2,11 +2,12 @@
 .SYNOPSIS
     Runs one fixed command on a host over ssh and returns its output lines.
 .DESCRIPTION
-    The only place where HeadStart starts ssh. The options are fixed: BatchMode=yes (never ask
-    for a password or a new host key), ConnectTimeout from TimeoutSeconds, the port and user as
-    separate options, and -- before the address so it can never be read as an option. The
-    remote command is chosen by name from a fixed list; no text from outside is ever added to
-    it. The host key must already be in known_hosts.
+    The only place where HeadStart runs ssh, through Invoke-HeadStartProcess: without a shell,
+    with an empty standard input and with a time limit for the whole command. The options are
+    fixed: BatchMode=yes (never ask for a password or a new host key), ConnectTimeout from
+    ConnectTimeoutSeconds, the port and user as separate options, and -- before the address so it
+    can never be read as an option. The remote command is chosen by name from a fixed list; no
+    text from outside is ever added to it. The host key must already be in known_hosts.
 
     On success the standard output lines are returned. On a failure nothing is returned and an
     error is written with the reason, what to check and the last ssh message:
@@ -17,9 +18,11 @@
     - HeadStartSshLoginFailed: the key login was refused.
     - HeadStartSshFailed: another ssh error.
     - HeadStartSshCommandFailed: the login worked, the command ended with an error.
+    - HeadStartSshTimedOut: ssh did not finish within CommandTimeoutSeconds and was stopped.
 
     The error does not stop the caller by itself: the caller chooses with -ErrorAction. Only a
-    missing ssh program stops the run, because then no host can be reached.
+    missing ssh program, or one that cannot be started, stops the run, because then no host can
+    be reached.
 .PARAMETER Address
     Host name, IPv4 address or IPv6 address, as accepted by Test-HeadStartAddress.
 .PARAMETER Port
@@ -29,10 +32,13 @@
 .PARAMETER Command
     Name of the remote command: OsRelease reads /etc/os-release, or /usr/lib/os-release when it
     is missing.
-.PARAMETER TimeoutSeconds
+.PARAMETER ConnectTimeoutSeconds
     Seconds ssh waits for the connection, 1 to 60: the ConnectTimeoutSeconds setting.
+.PARAMETER CommandTimeoutSeconds
+    Seconds the whole ssh call may take, the connection included, 5 to 600: the
+    CommandTimeoutSeconds setting.
 .EXAMPLE
-    Invoke-HeadStartSsh -Address 'host01.example.test' -Port 22 -User 'scanuser' -Command 'OsRelease' -TimeoutSeconds 5
+    Invoke-HeadStartSsh -Address 'host01.example.test' -Port 22 -User 'scanuser' -Command 'OsRelease' -ConnectTimeoutSeconds 5 -CommandTimeoutSeconds 60
 
     Returns the lines of the os-release file of host01.example.test.
 #>
@@ -60,7 +66,11 @@ function Invoke-HeadStartSsh {
 
         [Parameter(Mandatory)]
         [ValidateRange(1, 60)]
-        [int]$TimeoutSeconds
+        [int]$ConnectTimeoutSeconds,
+
+        [Parameter(Mandatory)]
+        [ValidateRange(5, 600)]
+        [int]$CommandTimeoutSeconds
     )
 
     # The only commands HeadStart runs on a host. They only read.
@@ -70,48 +80,45 @@ function Invoke-HeadStartSsh {
 
     $arguments = @(
         '-o', 'BatchMode=yes'
-        '-o', "ConnectTimeout=$TimeoutSeconds"
+        '-o', "ConnectTimeout=$ConnectTimeoutSeconds"
         '-p', "$Port"
         '-l', $User
         '--', $Address
         $remoteCommands[$Command]
     )
 
-    # A non-zero exit code is handled below, never turned into an exception by PowerShell.
-    $PSNativeCommandUseErrorActionPreference = $false
-
     try {
-        # 2>&1 sends standard error into the output too, as error records.
-        $lines = & ssh @arguments 2>&1
-        $exitCode = $LASTEXITCODE
+        $result = Invoke-HeadStartProcess -FilePath 'ssh' -ArgumentList $arguments -TimeoutSeconds $CommandTimeoutSeconds
     } catch [System.Management.Automation.CommandNotFoundException] {
         throw 'The ssh program was not found. Install the OpenSSH client and make sure ssh is on the PATH, then start the run again.'
     }
 
-    # Standard error lines arrive as error records, standard output lines as text.
-    if ($exitCode -eq 0) {
-        foreach ($line in $lines) {
-            if ($line -is [System.Management.Automation.ErrorRecord]) {
-                # A warning on success, such as about the key exchange: only traced.
-                Write-Verbose "ssh to '$Address': $($line.Exception.Message)"
-            } else {
-                [string]$line
-            }
+    if ($result.TimedOut) {
+        $timeoutError = @{
+            Message      = "ssh to '$Address' on port $Port did not finish the command $Command within $CommandTimeoutSeconds second(s), so it was stopped. Check that the host is not overloaded and that the network is stable, or raise CommandTimeoutSeconds."
+            ErrorId      = 'HeadStartSshTimedOut'
+            Category     = 'OperationTimeout'
+            TargetObject = $Address
         }
+        Write-Error @timeoutError
         return
     }
 
-    $standardError = [System.Collections.Generic.List[string]]::new()
-    foreach ($line in $lines) {
-        if ($line -is [System.Management.Automation.ErrorRecord]) {
-            $standardError.Add($line.Exception.Message)
+    if ($result.ExitCode -eq 0) {
+        foreach ($line in $result.Error) {
+            # A warning on success, such as about the key exchange: only traced.
+            Write-Verbose "ssh to '$Address': $line"
         }
+        foreach ($line in $result.Output) {
+            $line
+        }
+        return
     }
 
     # The last line of standard error that is not empty, as one short, safe line: the text can
     # come from the host, so control characters (such as terminal colour codes) are removed.
     $maxDetailLength = 200
-    $lastError = @($standardError.Where({ -not [string]::IsNullOrWhiteSpace($_) }))
+    $lastError = @($result.Error.Where({ -not [string]::IsNullOrWhiteSpace($_) }))
     if ($lastError.Count -eq 0) {
         $detail = 'ssh gave no reason'
     } else {
@@ -120,13 +127,13 @@ function Invoke-HeadStartSsh {
             $detail = $detail.Substring(0, $maxDetailLength) + '...'
         }
     }
-    $allErrors = $standardError -join "`n"
+    $allErrors = $result.Error -join "`n"
 
     # ssh uses exit code 255 for its own errors; any other code comes from the remote command.
-    if ($exitCode -ne 255) {
+    if ($result.ExitCode -ne 255) {
         $errorId = 'HeadStartSshCommandFailed'
         $category = 'InvalidResult'
-        $reason = "The command $Command on '$Address' ended with exit code $exitCode."
+        $reason = "The command $Command on '$Address' ended with exit code $($result.ExitCode)."
     } elseif ($allErrors -match 'Could not resolve hostname') {
         $errorId = 'HeadStartSshNameNotResolved'
         $category = 'ConnectionError'

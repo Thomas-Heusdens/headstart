@@ -7,8 +7,9 @@
     1. The host name is looked up (Resolve-HeadStartHostName). Failure: NameNotResolved.
     2. The SSH port is tested with a TCP connection (Test-Connection). Failure: PortUnreachable.
     3. ssh logs in with a key and reads /etc/os-release (Invoke-HeadStartSsh). Failure:
-       NameNotResolved, PortUnreachable or LoginFailed, depending on what ssh reports;
-       NotSupported when the host has no readable os-release file.
+       NameNotResolved, PortUnreachable or LoginFailed, depending on what ssh reports, also
+       LoginFailed when ssh does not finish within CommandTimeoutSeconds; NotSupported when the
+       host has no readable os-release file.
     4. The os-release file is turned into an OSV ecosystem name (ConvertFrom-HeadStartOsRelease
        and Get-HeadStartEcosystem). Failure: NotSupported.
 
@@ -23,8 +24,11 @@
 .PARAMETER TimeoutSeconds
     Seconds each step may take: the name lookup, the port check and the SSH connection. 1 to 60;
     the run passes ConnectTimeoutSeconds from the configuration.
+.PARAMETER CommandTimeoutSeconds
+    Seconds the ssh step may take in total, the connection included. 5 to 600; the run passes
+    CommandTimeoutSeconds from the configuration.
 .EXAMPLE
-    New-HeadStartHost -Address 'host01.example.test' -Port 22 -User 'scanuser' | Test-HeadStartHost -TimeoutSeconds 5
+    New-HeadStartHost -Address 'host01.example.test' -Port 22 -User 'scanuser' | Test-HeadStartHost -TimeoutSeconds 5 -CommandTimeoutSeconds 60
 
     Returns host01.example.test with status Ready and its ecosystem, for example Debian:12, or with
     a failure status and the reason.
@@ -40,7 +44,11 @@ function Test-HeadStartHost {
 
         [Parameter(Mandatory)]
         [ValidateRange(1, 60)]
-        [int]$TimeoutSeconds
+        [int]$TimeoutSeconds,
+
+        [Parameter(Mandatory)]
+        [ValidateRange(5, 600)]
+        [int]$CommandTimeoutSeconds
     )
 
     begin {
@@ -51,6 +59,7 @@ function Test-HeadStartHost {
             HeadStartSshHostKeyRejected = 'LoginFailed'
             HeadStartSshLoginFailed     = 'LoginFailed'
             HeadStartSshFailed          = 'LoginFailed'
+            HeadStartSshTimedOut        = 'LoginFailed'
             HeadStartSshCommandFailed   = 'NotSupported'
         }
     }
@@ -91,7 +100,11 @@ function Test-HeadStartHost {
         # Step 3: log in and read os-release.
         Write-Verbose -Message "Reading os-release on '$address' over ssh."
         try {
-            [string[]]$osReleaseLines = @(Invoke-HeadStartSsh @hostFields -Command 'OsRelease' -TimeoutSeconds $TimeoutSeconds -ErrorAction Stop)
+            $sshLimits = @{
+                ConnectTimeoutSeconds = $TimeoutSeconds
+                CommandTimeoutSeconds = $CommandTimeoutSeconds
+            }
+            [string[]]$osReleaseLines = @(Invoke-HeadStartSsh @hostFields -Command 'OsRelease' @sshLimits -ErrorAction Stop)
         } catch {
             # FullyQualifiedErrorId is '<ErrorId>,<function name>'; only the ErrorId is needed.
             $errorId = ($_.FullyQualifiedErrorId -split ',')[0]

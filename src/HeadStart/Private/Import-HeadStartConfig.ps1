@@ -7,7 +7,8 @@
     override wins over the file and the file wins over the default. A setting that is left out
     keeps its default.
 
-    Every value is checked for its type and limits. An unknown setting is refused, so a typo in
+    Every value is checked for its type and limits, and CommandTimeoutSeconds must be at least
+    ConnectTimeoutSeconds. An unknown setting is refused, so a typo in
     a setting name, or a password or key put in the file, stops the run instead of being ignored.
     All problems are reported together in one error, without repeating any value from the file.
 
@@ -47,6 +48,7 @@ function Import-HeadStartConfig {
         LogPath               = @{ Default = 'logs'; Type = [string] }
         LogLevel              = @{ Default = 'Info'; Type = [string]; Allowed = @('Error', 'Warning', 'Info', 'Verbose') }
         ConnectTimeoutSeconds = @{ Default = 5; Type = [int]; Minimum = 1; Maximum = 60 }
+        CommandTimeoutSeconds = @{ Default = 60; Type = [int]; Minimum = 5; Maximum = 600 }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.
@@ -115,6 +117,12 @@ function Import-HeadStartConfig {
 
             $values[$name] = $value
         }
+    }
+
+    # A command includes its connection, so its time limit cannot be shorter. Checked on the
+    # final values, after every layer, and only when each value is valid on its own.
+    if ($problems.Count -eq 0 -and $values.CommandTimeoutSeconds -lt $values.ConnectTimeoutSeconds) {
+        $problems.Add("'CommandTimeoutSeconds' ($($values.CommandTimeoutSeconds)) must be at least 'ConnectTimeoutSeconds' ($($values.ConnectTimeoutSeconds)), because the time for a command on a host includes the connection.")
     }
 
     if ($problems.Count -gt 0) {

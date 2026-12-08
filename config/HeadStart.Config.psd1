@@ -13,4 +13,9 @@
     # Seconds to wait for a host name lookup, for the SSH port check and for an SSH connection.
     # A whole number from 1 to 60.
     ConnectTimeoutSeconds = 5
+
+    # Seconds one command on a host may take in total, the SSH connection included. When the
+    # time is up, the command is stopped and the host gets a status with the reason.
+    # A whole number from 5 to 600, and at least ConnectTimeoutSeconds.
+    CommandTimeoutSeconds = 60
 }

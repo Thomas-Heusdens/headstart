@@ -14,7 +14,7 @@ HeadStart/
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
 │     ├─ Invoke-HeadStartProcess.ps1  runs a program with a time limit and returns its output, error lines and exit code
-│     ├─ Invoke-HeadStartSsh.ps1   runs one fixed, read-only command on a host over ssh and classifies failures
+│     ├─ Invoke-HeadStartSsh.ps1   runs one fixed, read-only command on a host over ssh, with a time limit, and classifies failures
 │     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
 │     ├─ New-HeadStartFinding.ps1  creates a HeadStart.Finding object
 │     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
@@ -78,10 +78,10 @@ HeadStart/
 | --- | --- | --- |
 | 1. Look up the host name | `Resolve-HeadStartHostName` → `Invoke-HeadStartHostNameLookup` | `NameNotResolved` |
 | 2. Test the SSH port with a TCP connection | `Test-Connection` | `PortUnreachable` |
-| 3. Log in with a key and read os-release | `Invoke-HeadStartSsh -Command OsRelease` | `NameNotResolved`, `PortUnreachable`, `LoginFailed` or `NotSupported`, from the ssh error |
+| 3. Log in with a key and read os-release | `Invoke-HeadStartSsh -Command OsRelease` → `Invoke-HeadStartProcess` | `NameNotResolved`, `PortUnreachable`, `LoginFailed` or `NotSupported`, from the ssh error; `LoginFailed` when ssh does not finish in time |
 | 4. Find the ecosystem | `ConvertFrom-HeadStartOsRelease` → `Get-HeadStartEcosystem` | `NotSupported` |
 
-When every step succeeds, the host is returned with status `Ready` and `Os`, `OsVersion` and `Ecosystem` filled in. The result is always a new `HeadStart.Host` made by `New-HeadStartHost`; the input is not changed. Each step waits at most `ConnectTimeoutSeconds`.
+When every step succeeds, the host is returned with status `Ready` and `Os`, `OsVersion` and `Ecosystem` filled in. The result is always a new `HeadStart.Host` made by `New-HeadStartHost`; the input is not changed. Each step waits at most `ConnectTimeoutSeconds` for its connection, and the ssh step takes at most `CommandTimeoutSeconds` in total.
 
 ## Standard objects
 
@@ -188,3 +188,4 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `LogPath` | string | folder for the log files, absolute or relative to the current location; default `logs` |
 | `LogLevel` | string | lowest level written to the log: `Error`, `Warning`, `Info` (default) or `Verbose` |
 | `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup, for the SSH port check and for an SSH connection, 1 to 60; default 5 |
+| `CommandTimeoutSeconds` | int | seconds one command on a host may take in total, the SSH connection included, 5 to 600 and at least `ConnectTimeoutSeconds`; default 60 |

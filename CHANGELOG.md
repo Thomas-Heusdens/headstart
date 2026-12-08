@@ -2,6 +2,12 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-08
+
+- Added the setting `CommandTimeoutSeconds` (default 60, at least `ConnectTimeoutSeconds`).
+- Changed `Invoke-HeadStartSsh`: runs ssh through `Invoke-HeadStartProcess` with a time limit per command and writes `HeadStartSshTimedOut` when it is reached; `-TimeoutSeconds` renamed to `-ConnectTimeoutSeconds`.
+- Changed `Test-HeadStartHost`: passes `CommandTimeoutSeconds` to ssh; a host where ssh does not finish in time gets `LoginFailed`.
+
 ## 2026-12-07
 
 - Added `Get-HeadStartEcosystem`: turns the os-release fields into an OSV ecosystem name (`Debian:12`, `Ubuntu:22.04:LTS`) and refuses other systems with a reason, with Pester tests.
