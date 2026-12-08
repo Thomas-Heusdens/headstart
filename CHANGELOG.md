@@ -9,6 +9,8 @@ Work log: what was added, changed or improved each day.
 - Changed `Test-HeadStartHost`: passes `CommandTimeoutSeconds` to ssh; a host where ssh does not finish in time gets `LoginFailed`.
 - Added `ConvertFrom-HeadStartDpkgOutput`: reads the `dpkg-query` package list into name, version, source name and source version per installed package, checks every value and reports an invalid line with its line number, with Pester tests.
 - Added `dpkg-query` fixtures of Debian 12, Ubuntu 24.04 and Debian 12 with a second architecture and a removed package.
+- Added `ConvertFrom-HeadStartServiceOutput`: reads the list of running services into the names of the packages that run them, checks every value and reports an invalid line with its line number, with Pester tests.
+- Added service list fixtures of Debian 12 with systemd and of a host without systemd.
 
 ## 2026-12-07
 

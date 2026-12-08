@@ -133,6 +133,14 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Error per line:** an invalid line gets the error `HeadStartDpkgLineInvalid` with the line number, the reason and the line (one line of at most 200 characters, without control characters), and the other lines are still read. Rejected: stopping at the first bad line (the caller loses the whole list) and skipping it without an error (a package would silently be missing). The caller decides with `-ErrorAction` what an invalid line means.
 - **Tested on real output:** the tests read saved output of Debian 12, Ubuntu 24.04 and a Debian 12 with a second architecture and a removed package (`tests/Fixtures/dpkg/`).
 
+## Reading the service list
+
+- **Format:** one line per running service with three fields separated by tabs: the service name, the program it starts and the packages that own that program. A host without systemd gives only the line `HEADSTART-NO-SYSTEMD`. `ConvertFrom-HeadStartServiceOutput` returns whether systemd answered and the package names, sorted and each once.
+- **Packages, not services:** a service only counts through the package that owns its program. A service without a program, or with a program that belongs to no package (such as `/opt/app`), adds nothing and gets a verbose message.
+- **Owners as dpkg gives them:** the architecture is removed (`libc6:amd64` is `libc6`), and a file owned by several packages (`a, b`) counts for each of them.
+- **Empty is not "no services":** a host with systemd always runs services (the journal at least), so an empty list gets the error `HeadStartServiceOutputEmpty` and no result. Rejected: an empty list meaning that nothing runs, which would mark every package as not in use.
+- **Strict checks:** service names follow the systemd rules for unit names and end in `.service` (R52), programs are absolute paths without spaces, and package names follow the Debian rules (R51). An invalid line gets `HeadStartServiceLineInvalid` with its line number, like the dpkg package list; the caller decides with `-ErrorAction`.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.
