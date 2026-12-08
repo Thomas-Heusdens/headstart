@@ -11,6 +11,7 @@ HeadStart/
 │     ├─ ConvertFrom-HeadStartDpkgOutput.ps1  reads the dpkg-query package list into one hashtable per installed package
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
+│     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
@@ -34,6 +35,7 @@ HeadStart/
 │  │     ├─ ConvertFrom-HeadStartDpkgOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartDpkgOutput
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
+│  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
@@ -93,6 +95,18 @@ HeadStart/
 | 4. Find the ecosystem | `ConvertFrom-HeadStartOsRelease` → `Get-HeadStartEcosystem` | `NotSupported` |
 
 When every step succeeds, the host is returned with status `Ready` and `Os`, `OsVersion` and `Ecosystem` filled in. The result is always a new `HeadStart.Host` made by `New-HeadStartHost`; the input is not changed. Each step waits at most `ConnectTimeoutSeconds` for its connection, and the ssh step takes at most `CommandTimeoutSeconds` in total.
+
+## Package collection (Debian and Ubuntu)
+
+`Get-HeadStartDebianPackage` takes a `Ready` host and returns its `HeadStart.Package` objects.
+
+| Step | Function | On failure |
+| --- | --- | --- |
+| 1. Read the package list | `Invoke-HeadStartSsh -Command DpkgPackages` → `ConvertFrom-HeadStartDpkgOutput` | error `HeadStartCollectFailed` with the reason, no packages |
+| 2. Read the running services | `Invoke-HeadStartSsh -Command RunningServices` → `ConvertFrom-HeadStartServiceOutput` | a warning; every package gets `Running` `Unknown` |
+| 3. Create the packages | `New-HeadStartPackage` | |
+
+`Running` is `Yes` for a package that owns the program of a running service, `No` for the other packages when systemd answered, and `Unknown` when the services are not known.
 
 ## Standard objects
 

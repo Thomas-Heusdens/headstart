@@ -30,8 +30,12 @@
 .PARAMETER User
     User name for the SSH login, with the same rules as for a HeadStart.Host.
 .PARAMETER Command
-    Name of the remote command: OsRelease reads /etc/os-release, or /usr/lib/os-release when it
-    is missing.
+    Name of the remote command:
+    - OsRelease reads /etc/os-release, or /usr/lib/os-release when it is missing.
+    - DpkgPackages lists the packages with dpkg-query: status, name, version, source package and
+      source version, separated by tabs.
+    - RunningServices lists the running systemd services with their program and the packages
+      that own it, separated by tabs, or HEADSTART-NO-SYSTEMD on a host without systemd.
 .PARAMETER ConnectTimeoutSeconds
     Seconds ssh waits for the connection, 1 to 60: the ConnectTimeoutSeconds setting.
 .PARAMETER CommandTimeoutSeconds
@@ -61,7 +65,7 @@ function Invoke-HeadStartSsh {
         [string]$User,
 
         [Parameter(Mandatory)]
-        [ValidateSet('OsRelease')]
+        [ValidateSet('OsRelease', 'DpkgPackages', 'RunningServices')]
         [string]$Command,
 
         [Parameter(Mandatory)]
@@ -73,9 +77,38 @@ function Invoke-HeadStartSsh {
         [int]$CommandTimeoutSeconds
     )
 
-    # The only commands HeadStart runs on a host. They only read.
+    # The only commands HeadStart runs on a host. They only read. RunningServices: on a host
+    # with systemd, one line per running service with its program (from ExecStart) and the
+    # packages that own that program, also under the other path when /usr is merged; without
+    # systemd only a fixed marker; when systemctl fails, exit code 1.
+    $runningServices = @'
+if [ ! -d /run/systemd/system ]; then
+    echo 'HEADSTART-NO-SYSTEMD'
+    exit 0
+fi
+units=$(systemctl list-units --type=service --state=running --no-legend --plain) || exit 1
+printf '%s\n' "$units" | while read -r unit rest; do
+    [ -n "$unit" ] || continue
+    program=$(systemctl show --property=ExecStart --value -- "$unit" | sed -n 's/^{ path=\([^ ;]*\) .*/\1/p' | head -n 1)
+    owner=''
+    if [ -n "$program" ]; then
+        owner=$(dpkg-query -S -- "$program" 2>/dev/null | grep -v '^diversion ' | head -n 1 | sed 's/: \/.*$//')
+        if [ -z "$owner" ]; then
+            case $program in
+                /usr/*) other=${program#/usr} ;;
+                *) other=/usr$program ;;
+            esac
+            owner=$(dpkg-query -S -- "$other" 2>/dev/null | grep -v '^diversion ' | head -n 1 | sed 's/: \/.*$//')
+        fi
+    fi
+    printf '%s\t%s\t%s\n' "$unit" "$program" "$owner"
+done
+'@
     $remoteCommands = @{
-        OsRelease = 'cat /etc/os-release 2>/dev/null || cat /usr/lib/os-release'
+        OsRelease       = 'cat /etc/os-release 2>/dev/null || cat /usr/lib/os-release'
+        DpkgPackages    = 'dpkg-query -W -f ''${db:Status-Abbrev}\t${Package}\t${Version}\t${source:Package}\t${source:Version}\n'''
+        # Without carriage returns, also when the file was checked out with CRLF line endings.
+        RunningServices = $runningServices -replace "`r", ''
     }
 
     $arguments = @(

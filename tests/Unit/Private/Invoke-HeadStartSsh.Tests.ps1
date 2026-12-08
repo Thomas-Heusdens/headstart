@@ -135,6 +135,44 @@ Describe 'Invoke-HeadStartSsh' {
             )
         }
 
+        It 'sends the fixed dpkg-query command for DpkgPackages' {
+            Invoke-Ssh -Parameters @{ Command = 'DpkgPackages' } | Out-Null
+
+            $script:processArguments[-1] | Should -BeExactly 'dpkg-query -W -f ''${db:Status-Abbrev}\t${Package}\t${Version}\t${source:Package}\t${source:Version}\n'''
+        }
+
+        It 'sends the fixed service script for RunningServices, with LF line endings only' {
+            $expected = @'
+if [ ! -d /run/systemd/system ]; then
+    echo 'HEADSTART-NO-SYSTEMD'
+    exit 0
+fi
+units=$(systemctl list-units --type=service --state=running --no-legend --plain) || exit 1
+printf '%s\n' "$units" | while read -r unit rest; do
+    [ -n "$unit" ] || continue
+    program=$(systemctl show --property=ExecStart --value -- "$unit" | sed -n 's/^{ path=\([^ ;]*\) .*/\1/p' | head -n 1)
+    owner=''
+    if [ -n "$program" ]; then
+        owner=$(dpkg-query -S -- "$program" 2>/dev/null | grep -v '^diversion ' | head -n 1 | sed 's/: \/.*$//')
+        if [ -z "$owner" ]; then
+            case $program in
+                /usr/*) other=${program#/usr} ;;
+                *) other=/usr$program ;;
+            esac
+            owner=$(dpkg-query -S -- "$other" 2>/dev/null | grep -v '^diversion ' | head -n 1 | sed 's/: \/.*$//')
+        fi
+    fi
+    printf '%s\t%s\t%s\n' "$unit" "$program" "$owner"
+done
+'@
+
+            Invoke-Ssh -Parameters @{ Command = 'RunningServices' } | Out-Null
+
+            # A carriage return would end up in the shell commands on the host.
+            $script:processArguments[-1].Contains("`r") | Should -BeFalse
+            $script:processArguments[-1] | Should -BeExactly ($expected -replace "`r", '')
+        }
+
         It 'passes an IPv6 address after --' {
             Invoke-Ssh -Parameters @{ Address = '2001:db8::10' } | Out-Null
 

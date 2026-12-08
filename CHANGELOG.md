@@ -11,6 +11,8 @@ Work log: what was added, changed or improved each day.
 - Added `dpkg-query` fixtures of Debian 12, Ubuntu 24.04 and Debian 12 with a second architecture and a removed package.
 - Added `ConvertFrom-HeadStartServiceOutput`: reads the list of running services into the names of the packages that run them, checks every value and reports an invalid line with its line number, with Pester tests.
 - Added service list fixtures of Debian 12 with systemd and of a host without systemd.
+- Changed `Invoke-HeadStartSsh`: new fixed commands `DpkgPackages` and `RunningServices`.
+- Added `Get-HeadStartDebianPackage`: collects the packages of a Debian or Ubuntu host as `HeadStart.Package` objects with `Running` from the running services, with Pester tests.
 
 ## 2026-12-07
 
