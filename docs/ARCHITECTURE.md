@@ -8,6 +8,7 @@ HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
 │  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
 │  └─ Private/
+│     ├─ ConvertFrom-HeadStartDpkgOutput.ps1  reads the dpkg-query package list into one hashtable per installed package
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
@@ -29,6 +30,7 @@ HeadStart/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
 │  │  └─ Private/
+│  │     ├─ ConvertFrom-HeadStartDpkgOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartDpkgOutput
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
@@ -47,6 +49,10 @@ HeadStart/
 │  │     ├─ Test-HeadStartHost.Tests.ps1     Pester tests for Test-HeadStartHost
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
 │  └─ Fixtures/
+│     ├─ dpkg/
+│     │  ├─ debian-12.txt          saved dpkg-query package list of Debian 12
+│     │  ├─ debian-12-multiarch-removed.txt  Debian 12 with a package for a second architecture and a removed package
+│     │  └─ ubuntu-24.04.txt       saved dpkg-query package list of Ubuntu 24.04
 │     ├─ os-release/
 │     │  ├─ *.os-release           saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
 │     │  └─ Ecosystems.psd1        the OSV ecosystem name of each saved Debian and Ubuntu release with a version number

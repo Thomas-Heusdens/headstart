@@ -7,6 +7,8 @@ Work log: what was added, changed or improved each day.
 - Added the setting `CommandTimeoutSeconds` (default 60, at least `ConnectTimeoutSeconds`).
 - Changed `Invoke-HeadStartSsh`: runs ssh through `Invoke-HeadStartProcess` with a time limit per command and writes `HeadStartSshTimedOut` when it is reached; `-TimeoutSeconds` renamed to `-ConnectTimeoutSeconds`.
 - Changed `Test-HeadStartHost`: passes `CommandTimeoutSeconds` to ssh; a host where ssh does not finish in time gets `LoginFailed`.
+- Added `ConvertFrom-HeadStartDpkgOutput`: reads the `dpkg-query` package list into name, version, source name and source version per installed package, checks every value and reports an invalid line with its line number, with Pester tests.
+- Added `dpkg-query` fixtures of Debian 12, Ubuntu 24.04 and Debian 12 with a second architecture and a removed package.
 
 ## 2026-12-07
 

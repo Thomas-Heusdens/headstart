@@ -123,6 +123,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Both streams at the same time:** standard output and standard error are read in the background together. Reading one after the other can block for good when the program fills the other one first (R49).
 - **UTF-8:** the output is decoded as UTF-8, the encoding Debian and Ubuntu use, instead of the code page of the scanning computer.
 
+## Reading the dpkg package list
+
+- **Alternatives for the source:** the default output of `dpkg -l` (columns for people, with names cut off); reading `/var/lib/dpkg/status` directly; `dpkg-query -W` with a format of its own.
+- **Choice:** the last one. `ConvertFrom-HeadStartDpkgOutput` reads one line per package with five fields separated by tabs: the status abbreviation, the package name, its version, the source package name and the source version (R12). The source fields are kept, because OSV lists Debian and Ubuntu packages by source package (R13, `docs/ANALYSIS.md`).
+- **Which packages:** a package is kept when its files can be on disk, also in a broken or unfinished state (half-installed, unpacked), because such a package can still be vulnerable. Skipped are packages that are not installed and removed packages whose configuration files are left (status `rc`), because their programs are gone (R12).
+- **One package per version:** dpkg lists a package installed for two architectures (`libc6` for `amd64` and `i386`) once per architecture, with the same name and version. It is returned once, so it is looked up and reported once.
+- **Strict checks:** every value comes from the host. Names must follow the Debian rules for package names and versions the rules for version numbers (R51), so a value with a space, a quote or a command never gets further.
+- **Error per line:** an invalid line gets the error `HeadStartDpkgLineInvalid` with the line number, the reason and the line (one line of at most 200 characters, without control characters), and the other lines are still read. Rejected: stopping at the first bad line (the caller loses the whole list) and skipping it without an error (a package would silently be missing). The caller decides with `-ErrorAction` what an invalid line means.
+- **Tested on real output:** the tests read saved output of Debian 12, Ubuntu 24.04 and a Debian 12 with a second architecture and a removed package (`tests/Fixtures/dpkg/`).
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

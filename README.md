@@ -4,7 +4,7 @@ Know which vulnerable software to patch first.
 
 HeadStart is a PowerShell 7 module that determines, for a list of Linux servers, which installed software has a known vulnerability and which update to apply first. It works agentless over SSH: nothing is installed or changed on the servers.
 
-**Status:** in development. The repository contains the module with its first internal functions (`New-HeadStartHost`, `New-HeadStartPackage`, `New-HeadStartFinding`, `New-HeadStartAction`, `New-HeadStartSource`, `New-HeadStartRunResult`, `Import-HeadStartConfig`, `Write-HeadStartLog`, `Test-HeadStartAddress`, `Import-HeadStartHostList`, `Invoke-HeadStartHostNameLookup`, `Resolve-HeadStartHostName`, `ConvertFrom-HeadStartOsRelease`, `Get-HeadStartEcosystem`, `Invoke-HeadStartSsh`, `Test-HeadStartHost`, `Invoke-HeadStartProcess`) and their tests, the configuration file, the quality checks, the analysis and the documentation. Project for the course System Automation & Scripting, by Thomas Heusdens.
+**Status:** in development. The repository contains the module with its first internal functions (`New-HeadStartHost`, `New-HeadStartPackage`, `New-HeadStartFinding`, `New-HeadStartAction`, `New-HeadStartSource`, `New-HeadStartRunResult`, `Import-HeadStartConfig`, `Write-HeadStartLog`, `Test-HeadStartAddress`, `Import-HeadStartHostList`, `Invoke-HeadStartHostNameLookup`, `Resolve-HeadStartHostName`, `ConvertFrom-HeadStartOsRelease`, `Get-HeadStartEcosystem`, `ConvertFrom-HeadStartDpkgOutput`, `Invoke-HeadStartSsh`, `Test-HeadStartHost`, `Invoke-HeadStartProcess`) and their tests, the configuration file, the quality checks, the analysis and the documentation. Project for the course System Automation & Scripting, by Thomas Heusdens.
 
 ## Why
 
