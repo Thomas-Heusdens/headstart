@@ -53,7 +53,7 @@ Describe 'Import-HeadStartConfig' {
         }
 
         $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
-        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath'
+        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours'
     }
 
     Context 'without a configuration file' {
@@ -83,6 +83,7 @@ Describe 'Import-HeadStartConfig' {
             $result.HttpRetryDelaySeconds | Should -Be 2
             $result.HttpMaxRetryWaitSeconds | Should -Be 120
             $result.CachePath | Should -Be 'cache'
+            $result.CacheMaxAgeHours | Should -Be 24
         }
     }
 
@@ -200,7 +201,7 @@ Describe 'Import-HeadStartConfig' {
             $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
-                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath.*"
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours.*"
         }
 
         It 'never repeats the value of an unknown setting, so a secret is not shown' {
@@ -328,6 +329,8 @@ Describe 'Import-HeadStartConfig' {
             @{ Name = 'HttpRetryDelaySeconds'; Value = 60; Minimum = 1; Maximum = 60 }
             @{ Name = 'HttpMaxRetryWaitSeconds'; Value = 1; Minimum = 1; Maximum = 3600 }
             @{ Name = 'HttpMaxRetryWaitSeconds'; Value = 3600; Minimum = 1; Maximum = 3600 }
+            @{ Name = 'CacheMaxAgeHours'; Value = 1; Minimum = 1; Maximum = 720 }
+            @{ Name = 'CacheMaxAgeHours'; Value = 720; Minimum = 1; Maximum = 720 }
         ) {
             $path = New-ConfigFile -Content "@{ $Name = $Value }"
 
@@ -345,6 +348,8 @@ Describe 'Import-HeadStartConfig' {
             @{ Name = 'HttpRetryDelaySeconds'; Value = 61; Minimum = 1; Maximum = 60 }
             @{ Name = 'HttpMaxRetryWaitSeconds'; Value = 0; Minimum = 1; Maximum = 3600 }
             @{ Name = 'HttpMaxRetryWaitSeconds'; Value = 3601; Minimum = 1; Maximum = 3600 }
+            @{ Name = 'CacheMaxAgeHours'; Value = 0; Minimum = 1; Maximum = 720 }
+            @{ Name = 'CacheMaxAgeHours'; Value = 721; Minimum = 1; Maximum = 720 }
         ) {
             $path = New-ConfigFile -Content "@{ $Name = $Value }"
 

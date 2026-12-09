@@ -214,6 +214,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Only the answer and its time:** request headers, such as an API key, are never saved.
 - **A failed write does not stop the run:** the cache saves time, but HeadStart works without it. The function writes `HeadStartCacheWriteFailed`, removes its temporary file and returns.
 
+## Reading a cache file
+
+- **Alternatives:** return only fresh answers; delete answers older than the maximum age; return every answer with its age and whether it is fresh.
+- **Choice:** the last one. `Get-HeadStartCacheEntry` returns `Content`, `RetrievedAt`, `Age` and `IsFresh`; the caller decides what to do with an old answer.
+- **Why:** an old answer is still better than none when a data source cannot be reached, as long as the report shows how old it is. Deleting it would throw that fallback away.
+- **One maximum age (`CacheMaxAgeHours`, default 24):** vulnerability data changes daily, so an answer from yesterday is still useful, and one setting is simpler than one per source.
+- **A damaged file is treated as missing, with a warning:** the run goes on, asks the source again and the new answer replaces the file. The check is strict (a JSON object, `Content` text, `RetrievedAt` an ISO 8601 time with a time zone), because a time without a time zone could be hours off. The warning names the reason but never quotes the file, which could hold a large answer.
+- **A time in the future is never fresh:** the clock was set back after the answer was saved, so its real age is unknown; the answer is asked again.
+- **Times read as text:** `ConvertFrom-Json` turns date strings into dates by itself; `-DateKind String` keeps them as text (R63), so the format and the time zone can be checked with `TryParseExact` (R55, R56).
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

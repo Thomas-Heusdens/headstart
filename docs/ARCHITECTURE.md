@@ -12,6 +12,7 @@ HeadStart/
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
+│     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
 │     ├─ Get-HeadStartCacheFile.ps1  returns the path of the cache file for one request to a data source
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
@@ -43,6 +44,7 @@ HeadStart/
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
 │  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
+│  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
 │  │     ├─ Get-HeadStartCacheFile.Tests.ps1  Pester tests for Get-HeadStartCacheFile
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
@@ -149,7 +151,7 @@ For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, pi
 
 `Wait-HeadStartRateLimit` keeps a minimum gap between two requests to the same data source. It remembers per source, in the module, the moment its last request could go, and waits for the rest of the gap when the next one comes too early.
 
-`Get-HeadStartCacheFile` gives the file an answer of a data source is saved in: `<CachePath>/<Source>/<SHA-256 of method, address and body>.json`. `Save-HeadStartCacheEntry` writes it as JSON with two fields: `RetrievedAt` (ISO 8601, UTC) and `Content` (the answer as it arrived).
+`Get-HeadStartCacheFile` gives the file an answer of a data source is saved in: `<CachePath>/<Source>/<SHA-256 of method, address and body>.json`. `Save-HeadStartCacheEntry` writes it as JSON with two fields: `RetrievedAt` (ISO 8601, UTC) and `Content` (the answer as it arrived). `Get-HeadStartCacheEntry` reads it back as a hashtable with `Content`, `RetrievedAt`, `Age` and `IsFresh` (younger than `CacheMaxAgeHours`); an older answer is returned too, with `IsFresh` false. A missing file returns nothing; a damaged or unreadable file returns nothing with a warning.
 
 ## Standard objects
 
@@ -263,3 +265,4 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `HttpRetryDelaySeconds` | int | wait after the first failed attempt when the source does not say how long, doubled after every next attempt, 1 to 60; default 2 |
 | `HttpMaxRetryWaitSeconds` | int | longest wait between two attempts, 1 to 3600; default 120 |
 | `CachePath` | string | folder for the saved answers of the data sources, absolute or relative to the current location; default `cache` |
+| `CacheMaxAgeHours` | int | hours a saved answer is used without asking the data source again, 1 to 720; default 24 |

@@ -43,4 +43,8 @@
     # Folder for the saved answers of the vulnerability data sources, one subfolder per source.
     # A relative path is read from the current location.
     CachePath               = 'cache'
+
+    # Hours a saved answer is used without asking the data source again. An older answer is
+    # only used when the source cannot be reached. A whole number from 1 to 720 (30 days).
+    CacheMaxAgeHours        = 24
 }

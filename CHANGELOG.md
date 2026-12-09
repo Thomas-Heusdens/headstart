@@ -13,6 +13,8 @@ Work log: what was added, changed or improved each day.
 - Added the setting `CachePath` (default `cache`).
 - Added `Get-HeadStartCacheFile`: the path of the cache file for one request, named after the SHA-256 hash of the request, with Pester tests.
 - Added `Save-HeadStartCacheEntry`: saves one answer with the time it arrived, through a temporary file, with Pester tests.
+- Added the setting `CacheMaxAgeHours` (default 24).
+- Added `Get-HeadStartCacheEntry`: reads a saved answer back with its age and whether it is still fresh; a damaged file is ignored with a warning, with Pester tests.
 
 ## 2026-12-08
 
