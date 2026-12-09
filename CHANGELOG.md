@@ -2,6 +2,11 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-09
+
+- Added the setting `MaxParallelHosts` (default 10, 1 to 64).
+- Added `Invoke-HeadStartCollection`: collects every Ready host, up to `MaxParallelHosts` at the same time, with a progress bar, and returns the hosts and packages in host order, with Pester tests.
+
 ## 2026-12-08
 
 - Added the setting `CommandTimeoutSeconds` (default 60, at least `ConnectTimeoutSeconds`).

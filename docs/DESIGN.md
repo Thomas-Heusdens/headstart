@@ -157,6 +157,17 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Result per host:** a hashtable with `Host` and `Packages`. Rejected: one output stream with hosts and packages mixed, split again by type afterwards (easy to get wrong); a new standard object only for this pair.
 - **Failure is a status:** a collector error, or an `Os` without a collector, gives a new host with status `CollectFailed` and the reason, and keeps the operating system fields. The host from the host check is not changed, so earlier results stay as they were.
 
+## Parallel collection
+
+- **Alternatives:** one host after the other; a thread job per host (`Start-ThreadJob`); `ForEach-Object -Parallel`; a runspace pool built by hand.
+- **Choice:** `ForEach-Object -Parallel` with `-ThrottleLimit` from `MaxParallelHosts` (default 10, 1 to 64), in `Invoke-HeadStartCollection` (R53).
+- **Why:** most of the time of a host goes to waiting for ssh, so hosts that wait at the same time make a large fleet faster. The limit keeps the scanning computer and the network from being flooded. A runspace pool by hand would need much more code for the same result. On the local test containers, where a host takes about half a second, 8 hosts took about 3 seconds both ways: each runspace first loads the module, which costs as much as it saves there.
+- **One at a time at 1:** `MaxParallelHosts` 1 runs the hosts in the current runspace. Pester mocks do not reach other runspaces, so all the logic is tested this way; the parallel path is tested with hosts that fail without network.
+- **Time limit per host, not per run:** each ssh call has its own `CommandTimeoutSeconds`. `-TimeoutSeconds` of `ForEach-Object` is one limit for all hosts together and would drop the hosts that are still waiting (R53).
+- **Same objects:** `-Parallel` passes the objects themselves, not copies (R53), so a package from a runspace still refers to the host object in `Hosts`. Every result is put back in the place of its host, so the order does not depend on which host finishes first.
+- **Loading the module:** a new runspace has no HeadStart functions, so it loads the module from its own folder. The runspaces load it one at a time, with a lock on one shared object: once, in a manual test, one of three runspaces that loaded the same files at the same moment failed with "An item with the same key has already been added". It could not be reproduced, but the lock costs only a fraction of a second per runspace.
+- **Errors as data:** a stopping error in one runspace only ends that runspace (R53), and `-Parallel` refused `-ErrorAction` in a test. So each runspace returns its error as data, and `Invoke-HeadStartCollection` throws it, which stops the run and the other runspaces. Only an error that is not about one host gets there, such as a missing ssh program.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

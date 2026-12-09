@@ -15,6 +15,7 @@ HeadStart/
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
+│     ├─ Invoke-HeadStartCollection.ps1  collects every Ready host, several at the same time, with a progress bar
 │     ├─ Invoke-HeadStartHostCollection.ps1  runs the collector for the operating system of one host; a failure gives a CollectFailed host
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
 │     ├─ Invoke-HeadStartProcess.ps1  runs a program with a time limit and returns its output, error lines and exit code
@@ -40,6 +41,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
+│  │     ├─ Invoke-HeadStartCollection.Tests.ps1  Pester tests for Invoke-HeadStartCollection
 │  │     ├─ Invoke-HeadStartHostCollection.Tests.ps1  Pester tests for Invoke-HeadStartHostCollection
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
 │  │     ├─ Invoke-HeadStartProcess.Tests.ps1  Pester tests for Invoke-HeadStartProcess
@@ -100,7 +102,9 @@ When every step succeeds, the host is returned with status `Ready` and `Os`, `Os
 
 ## Package collection
 
-`Invoke-HeadStartHostCollection` takes a `Ready` host, picks the collector for its `Os` from a table (`debian` and `ubuntu`: `Get-HeadStartDebianPackage`) and returns `@{ Host = ...; Packages = ... }`:
+`Invoke-HeadStartCollection` takes every host of the run and collects the `Ready` ones: one after the other when `MaxParallelHosts` is 1, otherwise up to `MaxParallelHosts` at the same time with `ForEach-Object -Parallel`, each in its own runspace. A progress bar shows how many `Ready` hosts are collected. It returns `@{ Hosts = ...; Packages = ... }`: every host in the order of the input (a host whose collection failed replaced by its `CollectFailed` host) and the packages of all hosts in host order.
+
+For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, picks the collector for its `Os` from a table (`debian` and `ubuntu`: `Get-HeadStartDebianPackage`) and returns `@{ Host = ...; Packages = ... }`:
 
 | Outcome | `Host` | `Packages` |
 | --- | --- | --- |
@@ -225,3 +229,4 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `LogLevel` | string | lowest level written to the log: `Error`, `Warning`, `Info` (default) or `Verbose` |
 | `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup, for the SSH port check and for an SSH connection, 1 to 60; default 5 |
 | `CommandTimeoutSeconds` | int | seconds one command on a host may take in total, the SSH connection included, 5 to 600 and at least `ConnectTimeoutSeconds`; default 60 |
+| `MaxParallelHosts` | int | number of hosts collected at the same time, 1 to 64; 1 collects them one after the other; default 10 |

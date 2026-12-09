@@ -18,4 +18,8 @@
     # time is up, the command is stopped and the host gets a status with the reason.
     # A whole number from 5 to 600, and at least ConnectTimeoutSeconds.
     CommandTimeoutSeconds = 60
+
+    # Number of hosts whose packages are collected at the same time. 1 collects the hosts one
+    # after the other. A whole number from 1 to 64.
+    MaxParallelHosts      = 10
 }

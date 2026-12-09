@@ -49,6 +49,7 @@ function Import-HeadStartConfig {
         LogLevel              = @{ Default = 'Info'; Type = [string]; Allowed = @('Error', 'Warning', 'Info', 'Verbose') }
         ConnectTimeoutSeconds = @{ Default = 5; Type = [int]; Minimum = 1; Maximum = 60 }
         CommandTimeoutSeconds = @{ Default = 60; Type = [int]; Minimum = 5; Maximum = 600 }
+        MaxParallelHosts      = @{ Default = 10; Type = [int]; Minimum = 1; Maximum = 64 }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.
