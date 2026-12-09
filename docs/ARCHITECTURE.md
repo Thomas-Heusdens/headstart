@@ -29,6 +29,7 @@ HeadStart/
 │     ├─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
 │     ├─ New-HeadStartRunResult.ps1  creates a HeadStart.RunResult object
 │     ├─ New-HeadStartSource.ps1   creates a HeadStart.Source object
+│     ├─ Save-HeadStartCacheEntry.ps1  saves one answer of a data source in its cache file
 │     ├─ Resolve-HeadStartHostName.ps1  looks up the IP addresses of a host, with a time limit
 │     ├─ Test-HeadStartAddress.ps1 checks that an address is an IPv4 address, IPv6 address or host name
 │     ├─ Test-HeadStartHost.ps1    checks a host step by step and returns it with a status, a reason and its ecosystem
@@ -60,6 +61,7 @@ HeadStart/
 │  │     ├─ New-HeadStartRunResult.Tests.ps1 Pester tests for New-HeadStartRunResult
 │  │     ├─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
 │  │     ├─ Resolve-HeadStartHostName.Tests.ps1  Pester tests for Resolve-HeadStartHostName
+│  │     ├─ Save-HeadStartCacheEntry.Tests.ps1  Pester tests for Save-HeadStartCacheEntry
 │  │     ├─ Test-HeadStartAddress.Tests.ps1  Pester tests for Test-HeadStartAddress
 │  │     ├─ Test-HeadStartHost.Tests.ps1     Pester tests for Test-HeadStartHost
 │  │     ├─ Wait-HeadStartRateLimit.Tests.ps1  Pester tests for Wait-HeadStartRateLimit
@@ -147,7 +149,7 @@ For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, pi
 
 `Wait-HeadStartRateLimit` keeps a minimum gap between two requests to the same data source. It remembers per source, in the module, the moment its last request could go, and waits for the rest of the gap when the next one comes too early.
 
-`Get-HeadStartCacheFile` gives the file an answer of a data source is saved in: `<CachePath>/<Source>/<SHA-256 of method, address and body>.json`.
+`Get-HeadStartCacheFile` gives the file an answer of a data source is saved in: `<CachePath>/<Source>/<SHA-256 of method, address and body>.json`. `Save-HeadStartCacheEntry` writes it as JSON with two fields: `RetrievedAt` (ISO 8601, UTC) and `Content` (the answer as it arrived).
 
 ## Standard objects
 

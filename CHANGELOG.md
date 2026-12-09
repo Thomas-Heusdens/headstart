@@ -12,6 +12,7 @@ Work log: what was added, changed or improved each day.
 - Added `Wait-HeadStartRateLimit`: keeps a minimum gap between two requests to the same data source, with Pester tests.
 - Added the setting `CachePath` (default `cache`).
 - Added `Get-HeadStartCacheFile`: the path of the cache file for one request, named after the SHA-256 hash of the request, with Pester tests.
+- Added `Save-HeadStartCacheEntry`: saves one answer with the time it arrived, through a temporary file, with Pester tests.
 
 ## 2026-12-08
 

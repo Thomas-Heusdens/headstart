@@ -206,6 +206,14 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Same request, same file:** the method is written in uppercase and the host name in lowercase before hashing, because HTTP ignores their case.
 - **Source name checked:** only 1 to 32 letters and digits, so `..` or a slash can never lead outside the cache folder.
 
+## Saving a cache file
+
+- **Alternatives:** write the cache file directly; write a temporary file in the same folder and rename it to the real name; store the cache in SQLite or as CliXml.
+- **Choice:** a temporary file with a unique name, then `File.Move` with `overwrite` to the real name (R62). The file is plain JSON with `RetrievedAt` and `Content`.
+- **Why:** a run that stops while writing directly leaves a half-written file under the real name, which would be read later as a broken answer. With a temporary file, the earlier answer stays untouched until the new one is complete. The unique name keeps two runs that save the same answer from writing into one temporary file. JSON can be read in any editor and needs no extra module; SQLite needs one, and CliXml stores PowerShell type data that the answer does not need.
+- **Only the answer and its time:** request headers, such as an API key, are never saved.
+- **A failed write does not stop the run:** the cache saves time, but HeadStart works without it. The function writes `HeadStartCacheWriteFailed`, removes its temporary file and returns.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.
