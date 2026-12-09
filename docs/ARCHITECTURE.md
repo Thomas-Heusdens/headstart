@@ -12,12 +12,18 @@ HeadStart/
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
+│     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
+│     ├─ Get-HeadStartCacheFile.ps1  returns the path of the cache file for one request to a data source
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
+│     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
+│     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
+│     ├─ Invoke-HeadStartApiRequest.ps1  sends one request to a data source through the cache, with a stale answer as fallback
 │     ├─ Invoke-HeadStartCollection.ps1  collects every Ready host, several at the same time, with a progress bar
 │     ├─ Invoke-HeadStartHostCollection.ps1  runs the collector for the operating system of one host; a failure gives a CollectFailed host
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
+│     ├─ Invoke-HeadStartHttpRequest.ps1  sends one HTTPS request with a time limit and retries, and returns the body
 │     ├─ Invoke-HeadStartProcess.ps1  runs a program with a time limit and returns its output, error lines and exit code
 │     ├─ Invoke-HeadStartSsh.ps1   runs one fixed, read-only command on a host over ssh, with a time limit, and classifies failures
 │     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
@@ -26,9 +32,11 @@ HeadStart/
 │     ├─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
 │     ├─ New-HeadStartRunResult.ps1  creates a HeadStart.RunResult object
 │     ├─ New-HeadStartSource.ps1   creates a HeadStart.Source object
+│     ├─ Save-HeadStartCacheEntry.ps1  saves one answer of a data source in its cache file
 │     ├─ Resolve-HeadStartHostName.ps1  looks up the IP addresses of a host, with a time limit
 │     ├─ Test-HeadStartAddress.ps1 checks that an address is an IPv4 address, IPv6 address or host name
 │     ├─ Test-HeadStartHost.ps1    checks a host step by step and returns it with a status, a reason and its ecosystem
+│     ├─ Wait-HeadStartRateLimit.ps1  waits until the next request to a data source keeps the minimum gap after the last one
 │     └─ Write-HeadStartLog.ps1    writes one line to the log file of a run
 ├─ tests/
 │  ├─ Unit/
@@ -38,12 +46,18 @@ HeadStart/
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
 │  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
+│  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
+│  │     ├─ Get-HeadStartCacheFile.Tests.ps1  Pester tests for Get-HeadStartCacheFile
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
+│  │     ├─ Get-HeadStartNvdAccess.Tests.ps1  Pester tests for Get-HeadStartNvdAccess
+│  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
+│  │     ├─ Invoke-HeadStartApiRequest.Tests.ps1  Pester tests for Invoke-HeadStartApiRequest
 │  │     ├─ Invoke-HeadStartCollection.Tests.ps1  Pester tests for Invoke-HeadStartCollection
 │  │     ├─ Invoke-HeadStartHostCollection.Tests.ps1  Pester tests for Invoke-HeadStartHostCollection
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
+│  │     ├─ Invoke-HeadStartHttpRequest.Tests.ps1  Pester tests for Invoke-HeadStartHttpRequest
 │  │     ├─ Invoke-HeadStartProcess.Tests.ps1  Pester tests for Invoke-HeadStartProcess
 │  │     ├─ Invoke-HeadStartSsh.Tests.ps1    Pester tests for Invoke-HeadStartSsh
 │  │     ├─ New-HeadStartAction.Tests.ps1    Pester tests for New-HeadStartAction
@@ -53,8 +67,10 @@ HeadStart/
 │  │     ├─ New-HeadStartRunResult.Tests.ps1 Pester tests for New-HeadStartRunResult
 │  │     ├─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
 │  │     ├─ Resolve-HeadStartHostName.Tests.ps1  Pester tests for Resolve-HeadStartHostName
+│  │     ├─ Save-HeadStartCacheEntry.Tests.ps1  Pester tests for Save-HeadStartCacheEntry
 │  │     ├─ Test-HeadStartAddress.Tests.ps1  Pester tests for Test-HeadStartAddress
 │  │     ├─ Test-HeadStartHost.Tests.ps1     Pester tests for Test-HeadStartHost
+│  │     ├─ Wait-HeadStartRateLimit.Tests.ps1  Pester tests for Wait-HeadStartRateLimit
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
 │  └─ Fixtures/
 │     ├─ dpkg/
@@ -122,6 +138,37 @@ For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, pi
 | 3. Create the packages | `New-HeadStartPackage` | |
 
 `Running` is `Yes` for a package that owns the program of a running service, `No` for the other packages when systemd answered, and `Unknown` when the services are not known.
+
+## HTTP requests
+
+`Invoke-HeadStartApiRequest` is the one entry point for a request to a data source:
+
+| Situation | What happens | Result `Status` |
+| --- | --- | --- |
+| A fresh answer in the cache | no request, no wait | `Fresh`, `FromCache` true |
+| No fresh answer | wait for the rate limit, send the request, save the answer | `Fresh`, `FromCache` false |
+| The source cannot be reached (time-out, no connection, 429 or server errors after the last attempt) and an older answer is saved | warning with the error and the time of the saved answer | `Stale`, `FromCache` true |
+| The source cannot be reached and nothing is saved, or the source refuses the request | the error of the request, no result | |
+
+The result is a hashtable with `Content`, `Status`, `RetrievedAt` (UTC) and `FromCache`. The steps below it are the following functions.
+
+`Invoke-HeadStartHttpRequest` sends one GET or POST request to an `https` address and returns the body as text. Each attempt takes at most `HttpTimeoutSeconds`; a failure that can pass is tried again, up to `HttpMaxAttempts` attempts, after the wait `Get-HeadStartRetryDelay` gives.
+
+| Outcome | Tried again | Result |
+| --- | --- | --- |
+| Any 2xx status | | the body |
+| HTTP 429 | yes | error `HeadStartHttpRateLimited` after the last attempt |
+| HTTP 500, 502, 503, 504 | yes | error `HeadStartHttpServerError` after the last attempt |
+| No answer within `HttpTimeoutSeconds` | yes | error `HeadStartHttpTimedOut` after the last attempt |
+| No connection | yes | error `HeadStartHttpConnectFailed` after the last attempt |
+| The source asks to wait longer than `HttpMaxRetryWaitSeconds` | no | the error of that answer at once |
+| Any other status, or a redirect | no | error `HeadStartHttpRequestFailed` at once |
+
+`Get-HeadStartNvdAccess` gives the NVD API key (a `SecureString` from `Get-Secret`, or `$null`) and the gap between NVD requests that goes with it: `NvdApiKeyIntervalMilliseconds` with a key, `NvdIntervalMilliseconds` without one, with a warning.
+
+`Wait-HeadStartRateLimit` keeps a minimum gap between two requests to the same data source. It remembers per source, in the module, the moment its last request could go, and waits for the rest of the gap when the next one comes too early.
+
+`Get-HeadStartCacheFile` gives the file an answer of a data source is saved in: `<CachePath>/<Source>/<SHA-256 of method, address and body>.json`. `Save-HeadStartCacheEntry` writes it as JSON with two fields: `RetrievedAt` (ISO 8601, UTC) and `Content` (the answer as it arrived). `Get-HeadStartCacheEntry` reads it back as a hashtable with `Content`, `RetrievedAt`, `Age` and `IsFresh` (younger than `CacheMaxAgeHours`); an older answer is returned too, with `IsFresh` false. A missing file returns nothing; a damaged or unreadable file returns nothing with a warning.
 
 ## Standard objects
 
@@ -230,3 +277,12 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup, for the SSH port check and for an SSH connection, 1 to 60; default 5 |
 | `CommandTimeoutSeconds` | int | seconds one command on a host may take in total, the SSH connection included, 5 to 600 and at least `ConnectTimeoutSeconds`; default 60 |
 | `MaxParallelHosts` | int | number of hosts collected at the same time, 1 to 64; 1 collects them one after the other; default 10 |
+| `HttpTimeoutSeconds` | int | seconds one attempt of an HTTP request may take, 1 to 300; default 30 |
+| `HttpMaxAttempts` | int | attempts of an HTTP request in total, 1 to 10; default 4 |
+| `HttpRetryDelaySeconds` | int | wait after the first failed attempt when the source does not say how long, doubled after every next attempt, 1 to 60; default 2 |
+| `HttpMaxRetryWaitSeconds` | int | longest wait between two attempts, 1 to 3600; default 120 |
+| `CachePath` | string | folder for the saved answers of the data sources, absolute or relative to the current location; default `cache` |
+| `CacheMaxAgeHours` | int | hours a saved answer is used without asking the data source again, 1 to 720; default 24 |
+| `NvdApiKeySecretName` | string | name of the SecretManagement secret that holds the NVD API key; default `HeadStart-NvdApiKey` |
+| `NvdIntervalMilliseconds` | int | milliseconds between two NVD requests without an API key, 100 to 60000; default 6000 |
+| `NvdApiKeyIntervalMilliseconds` | int | milliseconds between two NVD requests with an API key, 100 to 60000; default 600 |

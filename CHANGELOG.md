@@ -6,6 +6,19 @@ Work log: what was added, changed or improved each day.
 
 - Added the setting `MaxParallelHosts` (default 10, 1 to 64).
 - Added `Invoke-HeadStartCollection`: collects every Ready host, up to `MaxParallelHosts` at the same time, with a progress bar, and returns the hosts and packages in host order, with Pester tests.
+- Added `Get-HeadStartRetryDelay`: the seconds to wait before the next attempt of an HTTP request, from the `Retry-After` value (seconds or HTTP date) or a doubling delay, never longer than a maximum, with Pester tests.
+- Added the settings `HttpTimeoutSeconds` (default 30), `HttpMaxAttempts` (default 4), `HttpRetryDelaySeconds` (default 2) and `HttpMaxRetryWaitSeconds` (default 120).
+- Added `Invoke-HeadStartHttpRequest`: one HTTPS request with a time limit per attempt, retries after HTTP 429, server errors, time-outs and connection failures, no redirects, and an error with its own ID for each kind of failure, with Pester tests.
+- Added `Wait-HeadStartRateLimit`: keeps a minimum gap between two requests to the same data source, with Pester tests.
+- Added the setting `CachePath` (default `cache`).
+- Added `Get-HeadStartCacheFile`: the path of the cache file for one request, named after the SHA-256 hash of the request, with Pester tests.
+- Added `Save-HeadStartCacheEntry`: saves one answer with the time it arrived, through a temporary file, with Pester tests.
+- Added the setting `CacheMaxAgeHours` (default 24).
+- Added `Get-HeadStartCacheEntry`: reads a saved answer back with its age and whether it is still fresh; a damaged file is ignored with a warning, with Pester tests.
+- Added `Invoke-HeadStartApiRequest`: one request to a data source through the cache and the rate limit, with an older saved answer when the source cannot be reached, with Pester tests.
+- Added the settings `NvdApiKeySecretName` (default `HeadStart-NvdApiKey`), `NvdIntervalMilliseconds` (default 6000) and `NvdApiKeyIntervalMilliseconds` (default 600).
+- Added `Get-HeadStartNvdAccess`: the NVD API key from a SecretManagement vault and the gap between NVD requests; without a usable key one warning and the slower gap, with Pester tests.
+- Added the NVD API key steps to the README.
 
 ## 2026-12-08
 

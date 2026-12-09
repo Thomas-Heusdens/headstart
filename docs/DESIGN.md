@@ -168,6 +168,82 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Loading the module:** a new runspace has no HeadStart functions, so it loads the module from its own folder. The runspaces load it one at a time, with a lock on one shared object: once, in a manual test, one of three runspaces that loaded the same files at the same moment failed with "An item with the same key has already been added". It could not be reproduced, but the lock costs only a fraction of a second per runspace.
 - **Errors as data:** a stopping error in one runspace only ends that runspace (R53), and `-Parallel` refused `-ErrorAction` in a test. So each runspace returns its error as data, and `Invoke-HeadStartCollection` throws it, which stops the run and the other runspaces. Only an error that is not about one host gets there, such as a missing ssh program.
 
+## HTTP requests
+
+- **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.
+- **Choice:** the last one. `Invoke-HeadStartHttpRequest` is the only function that sends an HTTP request. It calls `Invoke-WebRequest` once per attempt with `-SkipHttpErrorCheck`, so a 4xx or 5xx answer comes back as a response with its status and headers, and decides itself whether to try again (R59).
+- **Why not `Invoke-RestMethod`:** it turns a JSON body into objects at once. The body is returned as text, so it can be stored as it arrived.
+- **Why not the built-in retries:** they retry every status from 400 to 599 and 304 (R59), also a 404 that will never change, and they wait as long as a 429's `Retry-After` asks, without an upper limit. A retry loop in HeadStart only retries what can pass (429, 500, 502, 503, 504, a time-out, a failed connection), stops when the wait would be too long, writes a verbose message per failed attempt, and can be tested: `Invoke-WebRequest` and `Start-Sleep` are mocked, so every case runs without network and without waiting.
+- **Time limit:** `-ConnectionTimeoutSeconds` limits the whole request until the answer arrives, and `-OperationTimeoutSeconds` a pause while the body is read (R59); both get `HttpTimeoutSeconds`. A test against a local server that never answered stopped after exactly the limit. A host name lookup can take up to 15 seconds whatever the limit (R59).
+- **No redirects:** on a redirect, `Invoke-WebRequest` only removes the `Authorization` header (R59); any other header, such as an API key, would go along to the new address. With `-MaximumRedirection 0` a redirect is an error, and the address in the settings has to be corrected.
+- **No debug output:** with the debug preference on, `Invoke-WebRequest` writes every request header to the debug stream, an API key included (seen in a test against a real API). HeadStart calls it with `-Debug:$false`.
+- **One error per failure, with its own ID:** `HeadStartHttpRateLimited`, `HeadStartHttpServerError`, `HeadStartHttpTimedOut`, `HeadStartHttpConnectFailed` and `HeadStartHttpRequestFailed`, like the ssh errors. The caller can tell a source that is unreachable for now from a request that is wrong. Any other exception is not an HTTP problem and is passed on.
+
+## Waiting before the next attempt
+
+- **Alternatives:** the same wait after every failed attempt; a wait that doubles with every attempt; the wait the server asks for in `Retry-After`.
+- **Choice:** `Get-HeadStartRetryDelay` uses the `Retry-After` value when it is valid, and otherwise a wait that doubles with every attempt, from a first delay up to a longest wait.
+- **Why:** the server knows best when it can answer again, so its value comes first. Without one, a doubling wait gives a busy server more and more room, instead of asking again at the same pace.
+- **The server asks too long:** when `Retry-After` is longer than the longest wait, nothing is returned, so the caller stops instead of waiting that long. Asking again earlier is pointless, because the server said it will not answer before then. A doubling wait is only cut to the longest wait, because there the wait is our own choice.
+- **Every format:** `Retry-After` is a number of seconds or an HTTP date in one of three formats, and a client must accept all three (R54). A date without a time zone (asctime) is read as UTC, not as the local time of the scanning computer (R56, R58). A two-digit year is read as at most 50 years ahead, as R54 asks; .NET's own rule would read `60` as 1960 (R57).
+- **Rounded up:** a part of a second is rounded up, so the next request never comes before the time the server asked for.
+- **Invalid value:** a value that is not a whole number of `0` to `9` or a valid date, such as `-5`, `1.5` or a date with a wrong weekday, is treated as no value. The value comes from the server, so the verbose message does not repeat it.
+
+## Staying under a rate limit
+
+- **Alternatives:** send requests as fast as possible and rely on the retries after HTTP 429; a sliding window (up to N requests in any period, then wait); a fixed minimum gap between two requests to the same source.
+- **Choice:** the last one. `Wait-HeadStartRateLimit` waits until the gap since the last request to the source has passed: a limit of 5 requests per 30 seconds becomes one request every 6000 milliseconds.
+- **Why:** relying on HTTP 429 means hitting the limit on purpose, and a source may answer that with longer blocks. A sliding window allows a short burst but gives the same number of requests over time, with more code: it has to keep the time of every recent request instead of only the last one.
+- **Counted from the moment the request could go:** after a wait, the next gap starts at the end of that wait, not at the moment of the call, so two requests are never closer than the gap.
+- **Never longer than the gap:** when the clock of the computer is set back, the last moment lies in the future; the wait is then cut to the gap itself instead of waiting for the clock to catch up.
+- **State in the module:** the last moment per source is kept in one dictionary in the module, so the callers do not have to pass it around. Source names ignore case.
+
+## Cache file names
+
+- **Alternatives:** one file per source with all answers; a file name made from the request itself (address and body with unsafe characters replaced); a file name that is a hash of the request.
+- **Choice:** one JSON file per answer in `<CachePath>/<Source>/`, named after the SHA-256 hash of the method, the address (query included) and the body, as 64 lowercase hex characters (R60, R61).
+- **Why:** one file per answer is written and replaced on its own, so one broken file costs one answer, not the whole cache. A name made from the request can be too long for the file system, needs every unsafe character replaced, and two requests could end up with the same name. A hash is always 64 characters, uses only `0-9a-f`, and two different requests practically never share it.
+- **Same request, same file:** the method is written in uppercase and the host name in lowercase before hashing, because HTTP ignores their case.
+- **Source name checked:** only 1 to 32 letters and digits, so `..` or a slash can never lead outside the cache folder.
+
+## Saving a cache file
+
+- **Alternatives:** write the cache file directly; write a temporary file in the same folder and rename it to the real name; store the cache in SQLite or as CliXml.
+- **Choice:** a temporary file with a unique name, then `File.Move` with `overwrite` to the real name (R62). The file is plain JSON with `RetrievedAt` and `Content`.
+- **Why:** a run that stops while writing directly leaves a half-written file under the real name, which would be read later as a broken answer. With a temporary file, the earlier answer stays untouched until the new one is complete. The unique name keeps two runs that save the same answer from writing into one temporary file. JSON can be read in any editor and needs no extra module; SQLite needs one, and CliXml stores PowerShell type data that the answer does not need.
+- **Only the answer and its time:** request headers, such as an API key, are never saved.
+- **A failed write does not stop the run:** the cache saves time, but HeadStart works without it. The function writes `HeadStartCacheWriteFailed`, removes its temporary file and returns.
+
+## Reading a cache file
+
+- **Alternatives:** return only fresh answers; delete answers older than the maximum age; return every answer with its age and whether it is fresh.
+- **Choice:** the last one. `Get-HeadStartCacheEntry` returns `Content`, `RetrievedAt`, `Age` and `IsFresh`; the caller decides what to do with an old answer.
+- **Why:** an old answer is still better than none when a data source cannot be reached, as long as the report shows how old it is. Deleting it would throw that fallback away.
+- **One maximum age (`CacheMaxAgeHours`, default 24):** vulnerability data changes daily, so an answer from yesterday is still useful, and one setting is simpler than one per source.
+- **A damaged file is treated as missing, with a warning:** the run goes on, asks the source again and the new answer replaces the file. The check is strict (a JSON object, `Content` text, `RetrievedAt` an ISO 8601 time with a time zone), because a time without a time zone could be hours off. The warning names the reason but never quotes the file, which could hold a large answer.
+- **A time in the future is never fresh:** the clock was set back after the answer was saved, so its real age is unknown; the answer is asked again.
+- **Times read as text:** `ConvertFrom-Json` turns date strings into dates by itself; `-DateKind String` keeps them as text (R63), so the format and the time zone can be checked with `TryParseExact` (R55, R56).
+
+## One request through the cache
+
+- **Alternatives:** every data source function uses the cache, the rate limit and the request functions itself; one function that does all of it for every source.
+- **Choice:** `Invoke-HeadStartApiRequest` does it for every source. A data source function only builds its request and reads the answer.
+- **Why:** the order (cache, rate limit, request, save, fallback) is then written and tested once. A new data source cannot forget a step, and the existing ones do not change when one is added.
+- **An old answer only when the source cannot be reached:** after a time-out, a failed connection, or HTTP 429 or a server error after the last attempt. A source that refuses the request (another status, a redirect) gets no old answer: the request itself is wrong, and an old answer would hide that. The warning says which source failed, why, and from when the saved answer is, so the run shows that its data may be old.
+- **The settings as parameters:** like the other functions, it takes the settings it needs one by one, not the whole configuration, so each test only sets what the function uses.
+- **The error stream merged (`2>&1`), not `-ErrorVariable`:** a test against a real unreachable address showed that `-ErrorVariable` also holds the errors that `Invoke-HeadStartHttpRequest` caught itself (one per failed attempt). A time-out followed by a successful retry would then look like a failure. With `2>&1` only the error the request function wrote is seen. `-ErrorAction Continue` keeps a caller with `$ErrorActionPreference = 'Stop'` from turning that error into an exception before it is read.
+- **The answer is returned even when the cache cannot be written:** the cache error is passed on, but the answer is valid.
+
+## The NVD API key
+
+- **Alternatives:** the key in the configuration file; the key in an environment variable; the key from a SecretManagement vault with `Get-Secret`.
+- **Choice:** `Get-Secret` by secret name only (`NvdApiKeySecretName`), in whichever vault the user registered. The key is optional: without it HeadStart goes on at the lower NVD rate, with one warning.
+- **Why:** a key in a file ends up in Git or a backup sooner or later; an environment variable is visible to every process of the user and easily lands in a log. A vault keeps the key encrypted, and `Get-Secret` returns it as a `SecureString`. By name only, the user picks the vault (SecretStore, Windows Credential Manager, a key vault) without a HeadStart setting for it.
+- **Two gaps from NVD's own limits:** 5 requests per 30 seconds without a key, 50 with one (R64), so 6000 and 600 milliseconds. They are settings, so a change of NVD's limits needs no code change.
+- **No password handling:** HeadStart never asks for the vault password. A locked vault makes `Get-Secret` fail, and the warning says to unlock it before the run.
+- **One warning, own text:** with no vault registered, `Get-Secret` writes a long warning of its own (seen in a test). It is silenced, and HeadStart writes one warning with the reason and the command to fix it: `Set-Secret -Name <name>`, which asks for the key without showing it (R65).
+- **SecretManagement is not required:** it is not in the module manifest, because HeadStart works without a key. A missing module is one of the reasons in the warning.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

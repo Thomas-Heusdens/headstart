@@ -53,7 +53,7 @@ Describe 'Import-HeadStartConfig' {
         }
 
         $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
-        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts'
+        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds'
     }
 
     Context 'without a configuration file' {
@@ -78,6 +78,15 @@ Describe 'Import-HeadStartConfig' {
             $result.ConnectTimeoutSeconds | Should -Be 5
             $result.CommandTimeoutSeconds | Should -Be 60
             $result.MaxParallelHosts | Should -Be 10
+            $result.HttpTimeoutSeconds | Should -Be 30
+            $result.HttpMaxAttempts | Should -Be 4
+            $result.HttpRetryDelaySeconds | Should -Be 2
+            $result.HttpMaxRetryWaitSeconds | Should -Be 120
+            $result.CachePath | Should -Be 'cache'
+            $result.CacheMaxAgeHours | Should -Be 24
+            $result.NvdApiKeySecretName | Should -Be 'HeadStart-NvdApiKey'
+            $result.NvdIntervalMilliseconds | Should -Be 6000
+            $result.NvdApiKeyIntervalMilliseconds | Should -Be 600
         }
     }
 
@@ -195,7 +204,7 @@ Describe 'Import-HeadStartConfig' {
             $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
-                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts.*"
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds.*"
         }
 
         It 'never repeats the value of an unknown setting, so a secret is not shown' {
@@ -314,6 +323,51 @@ Describe 'Import-HeadStartConfig' {
                 Should -Throw -ExpectedMessage "*'MaxParallelHosts'*must be a whole number from 1 to 64*"
         }
 
+        It 'uses <Name> <Value> from the file, at the edge of <Minimum> to <Maximum>' -ForEach @(
+            @{ Name = 'HttpTimeoutSeconds'; Value = 1; Minimum = 1; Maximum = 300 }
+            @{ Name = 'HttpTimeoutSeconds'; Value = 300; Minimum = 1; Maximum = 300 }
+            @{ Name = 'HttpMaxAttempts'; Value = 1; Minimum = 1; Maximum = 10 }
+            @{ Name = 'HttpMaxAttempts'; Value = 10; Minimum = 1; Maximum = 10 }
+            @{ Name = 'HttpRetryDelaySeconds'; Value = 1; Minimum = 1; Maximum = 60 }
+            @{ Name = 'HttpRetryDelaySeconds'; Value = 60; Minimum = 1; Maximum = 60 }
+            @{ Name = 'HttpMaxRetryWaitSeconds'; Value = 1; Minimum = 1; Maximum = 3600 }
+            @{ Name = 'HttpMaxRetryWaitSeconds'; Value = 3600; Minimum = 1; Maximum = 3600 }
+            @{ Name = 'CacheMaxAgeHours'; Value = 1; Minimum = 1; Maximum = 720 }
+            @{ Name = 'CacheMaxAgeHours'; Value = 720; Minimum = 1; Maximum = 720 }
+            @{ Name = 'NvdIntervalMilliseconds'; Value = 100; Minimum = 100; Maximum = 60000 }
+            @{ Name = 'NvdIntervalMilliseconds'; Value = 60000; Minimum = 100; Maximum = 60000 }
+            @{ Name = 'NvdApiKeyIntervalMilliseconds'; Value = 100; Minimum = 100; Maximum = 60000 }
+            @{ Name = 'NvdApiKeyIntervalMilliseconds'; Value = 60000; Minimum = 100; Maximum = 60000 }
+        ) {
+            $path = New-ConfigFile -Content "@{ $Name = $Value }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.$Name | Should -Be $Value
+        }
+
+        It 'rejects <Name> <Value>, outside <Minimum> to <Maximum>' -ForEach @(
+            @{ Name = 'HttpTimeoutSeconds'; Value = 0; Minimum = 1; Maximum = 300 }
+            @{ Name = 'HttpTimeoutSeconds'; Value = 301; Minimum = 1; Maximum = 300 }
+            @{ Name = 'HttpMaxAttempts'; Value = 0; Minimum = 1; Maximum = 10 }
+            @{ Name = 'HttpMaxAttempts'; Value = 11; Minimum = 1; Maximum = 10 }
+            @{ Name = 'HttpRetryDelaySeconds'; Value = 0; Minimum = 1; Maximum = 60 }
+            @{ Name = 'HttpRetryDelaySeconds'; Value = 61; Minimum = 1; Maximum = 60 }
+            @{ Name = 'HttpMaxRetryWaitSeconds'; Value = 0; Minimum = 1; Maximum = 3600 }
+            @{ Name = 'HttpMaxRetryWaitSeconds'; Value = 3601; Minimum = 1; Maximum = 3600 }
+            @{ Name = 'CacheMaxAgeHours'; Value = 0; Minimum = 1; Maximum = 720 }
+            @{ Name = 'CacheMaxAgeHours'; Value = 721; Minimum = 1; Maximum = 720 }
+            @{ Name = 'NvdIntervalMilliseconds'; Value = 99; Minimum = 100; Maximum = 60000 }
+            @{ Name = 'NvdIntervalMilliseconds'; Value = 60001; Minimum = 100; Maximum = 60000 }
+            @{ Name = 'NvdApiKeyIntervalMilliseconds'; Value = 99; Minimum = 100; Maximum = 60000 }
+            @{ Name = 'NvdApiKeyIntervalMilliseconds'; Value = 60001; Minimum = 100; Maximum = 60000 }
+        ) {
+            $path = New-ConfigFile -Content "@{ $Name = $Value }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'$Name'*must be a whole number from $Minimum to $Maximum*"
+        }
+
         It 'rejects a log level that does not exist' {
             $path = New-ConfigFile -Content "@{ LogLevel = 'Debug' }"
 
@@ -326,6 +380,13 @@ Describe 'Import-HeadStartConfig' {
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
                 Should -Throw -ExpectedMessage "*'LogPath'*must be text that is not empty*"
+        }
+
+        It 'rejects an empty NVD API key secret name' {
+            $path = New-ConfigFile -Content "@{ NvdApiKeySecretName = '' }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'NvdApiKeySecretName'*must be text that is not empty*"
         }
 
         It 'rejects a setting that is $null' {
