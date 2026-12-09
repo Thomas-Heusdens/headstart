@@ -15,6 +15,7 @@ Work log: what was added, changed or improved each day.
 - Added `Save-HeadStartCacheEntry`: saves one answer with the time it arrived, through a temporary file, with Pester tests.
 - Added the setting `CacheMaxAgeHours` (default 24).
 - Added `Get-HeadStartCacheEntry`: reads a saved answer back with its age and whether it is still fresh; a damaged file is ignored with a warning, with Pester tests.
+- Added `Invoke-HeadStartApiRequest`: one request to a data source through the cache and the rate limit, with an older saved answer when the source cannot be reached, with Pester tests.
 
 ## 2026-12-08
 

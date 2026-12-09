@@ -18,6 +18,7 @@ HeadStart/
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
+│     ├─ Invoke-HeadStartApiRequest.ps1  sends one request to a data source through the cache, with a stale answer as fallback
 │     ├─ Invoke-HeadStartCollection.ps1  collects every Ready host, several at the same time, with a progress bar
 │     ├─ Invoke-HeadStartHostCollection.ps1  runs the collector for the operating system of one host; a failure gives a CollectFailed host
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
@@ -50,6 +51,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
+│  │     ├─ Invoke-HeadStartApiRequest.Tests.ps1  Pester tests for Invoke-HeadStartApiRequest
 │  │     ├─ Invoke-HeadStartCollection.Tests.ps1  Pester tests for Invoke-HeadStartCollection
 │  │     ├─ Invoke-HeadStartHostCollection.Tests.ps1  Pester tests for Invoke-HeadStartHostCollection
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
@@ -136,6 +138,17 @@ For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, pi
 `Running` is `Yes` for a package that owns the program of a running service, `No` for the other packages when systemd answered, and `Unknown` when the services are not known.
 
 ## HTTP requests
+
+`Invoke-HeadStartApiRequest` is the one entry point for a request to a data source:
+
+| Situation | What happens | Result `Status` |
+| --- | --- | --- |
+| A fresh answer in the cache | no request, no wait | `Fresh`, `FromCache` true |
+| No fresh answer | wait for the rate limit, send the request, save the answer | `Fresh`, `FromCache` false |
+| The source cannot be reached (time-out, no connection, 429 or server errors after the last attempt) and an older answer is saved | warning with the error and the time of the saved answer | `Stale`, `FromCache` true |
+| The source cannot be reached and nothing is saved, or the source refuses the request | the error of the request, no result | |
+
+The result is a hashtable with `Content`, `Status`, `RetrievedAt` (UTC) and `FromCache`. The steps below it are the following functions.
 
 `Invoke-HeadStartHttpRequest` sends one GET or POST request to an `https` address and returns the body as text. Each attempt takes at most `HttpTimeoutSeconds`; a failure that can pass is tried again, up to `HttpMaxAttempts` attempts, after the wait `Get-HeadStartRetryDelay` gives.
 

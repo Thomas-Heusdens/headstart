@@ -224,6 +224,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **A time in the future is never fresh:** the clock was set back after the answer was saved, so its real age is unknown; the answer is asked again.
 - **Times read as text:** `ConvertFrom-Json` turns date strings into dates by itself; `-DateKind String` keeps them as text (R63), so the format and the time zone can be checked with `TryParseExact` (R55, R56).
 
+## One request through the cache
+
+- **Alternatives:** every data source function uses the cache, the rate limit and the request functions itself; one function that does all of it for every source.
+- **Choice:** `Invoke-HeadStartApiRequest` does it for every source. A data source function only builds its request and reads the answer.
+- **Why:** the order (cache, rate limit, request, save, fallback) is then written and tested once. A new data source cannot forget a step, and the existing ones do not change when one is added.
+- **An old answer only when the source cannot be reached:** after a time-out, a failed connection, or HTTP 429 or a server error after the last attempt. A source that refuses the request (another status, a redirect) gets no old answer: the request itself is wrong, and an old answer would hide that. The warning says which source failed, why, and from when the saved answer is, so the run shows that its data may be old.
+- **The settings as parameters:** like the other functions, it takes the settings it needs one by one, not the whole configuration, so each test only sets what the function uses.
+- **The error stream merged (`2>&1`), not `-ErrorVariable`:** a test against a real unreachable address showed that `-ErrorVariable` also holds the errors that `Invoke-HeadStartHttpRequest` caught itself (one per failed attempt). A time-out followed by a successful retry would then look like a failure. With `2>&1` only the error the request function wrote is seen. `-ErrorAction Continue` keeps a caller with `$ErrorActionPreference = 'Stop'` from turning that error into an exception before it is read.
+- **The answer is returned even when the cache cannot be written:** the cache error is passed on, but the answer is valid.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.
