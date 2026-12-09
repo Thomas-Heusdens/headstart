@@ -189,6 +189,15 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Rounded up:** a part of a second is rounded up, so the next request never comes before the time the server asked for.
 - **Invalid value:** a value that is not a whole number of `0` to `9` or a valid date, such as `-5`, `1.5` or a date with a wrong weekday, is treated as no value. The value comes from the server, so the verbose message does not repeat it.
 
+## Staying under a rate limit
+
+- **Alternatives:** send requests as fast as possible and rely on the retries after HTTP 429; a sliding window (up to N requests in any period, then wait); a fixed minimum gap between two requests to the same source.
+- **Choice:** the last one. `Wait-HeadStartRateLimit` waits until the gap since the last request to the source has passed: a limit of 5 requests per 30 seconds becomes one request every 6000 milliseconds.
+- **Why:** relying on HTTP 429 means hitting the limit on purpose, and a source may answer that with longer blocks. A sliding window allows a short burst but gives the same number of requests over time, with more code: it has to keep the time of every recent request instead of only the last one.
+- **Counted from the moment the request could go:** after a wait, the next gap starts at the end of that wait, not at the moment of the call, so two requests are never closer than the gap.
+- **Never longer than the gap:** when the clock of the computer is set back, the last moment lies in the future; the wait is then cut to the gap itself instead of waiting for the clock to catch up.
+- **State in the module:** the last moment per source is kept in one dictionary in the module, so the callers do not have to pass it around. Source names ignore case.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

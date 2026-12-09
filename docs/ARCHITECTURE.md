@@ -31,6 +31,7 @@ HeadStart/
 │     ├─ Resolve-HeadStartHostName.ps1  looks up the IP addresses of a host, with a time limit
 │     ├─ Test-HeadStartAddress.ps1 checks that an address is an IPv4 address, IPv6 address or host name
 │     ├─ Test-HeadStartHost.ps1    checks a host step by step and returns it with a status, a reason and its ecosystem
+│     ├─ Wait-HeadStartRateLimit.ps1  waits until the next request to a data source keeps the minimum gap after the last one
 │     └─ Write-HeadStartLog.ps1    writes one line to the log file of a run
 ├─ tests/
 │  ├─ Unit/
@@ -59,6 +60,7 @@ HeadStart/
 │  │     ├─ Resolve-HeadStartHostName.Tests.ps1  Pester tests for Resolve-HeadStartHostName
 │  │     ├─ Test-HeadStartAddress.Tests.ps1  Pester tests for Test-HeadStartAddress
 │  │     ├─ Test-HeadStartHost.Tests.ps1     Pester tests for Test-HeadStartHost
+│  │     ├─ Wait-HeadStartRateLimit.Tests.ps1  Pester tests for Wait-HeadStartRateLimit
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
 │  └─ Fixtures/
 │     ├─ dpkg/
@@ -140,6 +142,8 @@ For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, pi
 | No connection | yes | error `HeadStartHttpConnectFailed` after the last attempt |
 | The source asks to wait longer than `HttpMaxRetryWaitSeconds` | no | the error of that answer at once |
 | Any other status, or a redirect | no | error `HeadStartHttpRequestFailed` at once |
+
+`Wait-HeadStartRateLimit` keeps a minimum gap between two requests to the same data source. It remembers per source, in the module, the moment its last request could go, and waits for the rest of the gap when the next one comes too early.
 
 ## Standard objects
 
