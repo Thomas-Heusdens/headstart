@@ -168,6 +168,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Loading the module:** a new runspace has no HeadStart functions, so it loads the module from its own folder. The runspaces load it one at a time, with a lock on one shared object: once, in a manual test, one of three runspaces that loaded the same files at the same moment failed with "An item with the same key has already been added". It could not be reproduced, but the lock costs only a fraction of a second per runspace.
 - **Errors as data:** a stopping error in one runspace only ends that runspace (R53), and `-Parallel` refused `-ErrorAction` in a test. So each runspace returns its error as data, and `Invoke-HeadStartCollection` throws it, which stops the run and the other runspaces. Only an error that is not about one host gets there, such as a missing ssh program.
 
+## Waiting before the next attempt
+
+- **Alternatives:** the same wait after every failed attempt; a wait that doubles with every attempt; the wait the server asks for in `Retry-After`.
+- **Choice:** `Get-HeadStartRetryDelay` uses the `Retry-After` value when it is valid, and otherwise a wait that doubles with every attempt, from a first delay up to a longest wait.
+- **Why:** the server knows best when it can answer again, so its value comes first. Without one, a doubling wait gives a busy server more and more room, instead of asking again at the same pace.
+- **The server asks too long:** when `Retry-After` is longer than the longest wait, nothing is returned, so the caller stops instead of waiting that long. Asking again earlier is pointless, because the server said it will not answer before then. A doubling wait is only cut to the longest wait, because there the wait is our own choice.
+- **Every format:** `Retry-After` is a number of seconds or an HTTP date in one of three formats, and a client must accept all three (R54). A date without a time zone (asctime) is read as UTC, not as the local time of the scanning computer (R56, R58). A two-digit year is read as at most 50 years ahead, as R54 asks; .NET's own rule would read `60` as 1960 (R57).
+- **Rounded up:** a part of a second is rounded up, so the next request never comes before the time the server asked for.
+- **Invalid value:** a value that is not a whole number of `0` to `9` or a valid date, such as `-5`, `1.5` or a date with a wrong weekday, is treated as no value. The value comes from the server, so the verbose message does not repeat it.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.
