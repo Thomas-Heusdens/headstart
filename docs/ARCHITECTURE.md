@@ -15,6 +15,7 @@ HeadStart/
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
 │     ├─ Get-HeadStartCacheFile.ps1  returns the path of the cache file for one request to a data source
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
+│     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
@@ -48,6 +49,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
 │  │     ├─ Get-HeadStartCacheFile.Tests.ps1  Pester tests for Get-HeadStartCacheFile
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
+│  │     ├─ Get-HeadStartNvdAccess.Tests.ps1  Pester tests for Get-HeadStartNvdAccess
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
@@ -161,6 +163,8 @@ The result is a hashtable with `Content`, `Status`, `RetrievedAt` (UTC) and `Fro
 | No connection | yes | error `HeadStartHttpConnectFailed` after the last attempt |
 | The source asks to wait longer than `HttpMaxRetryWaitSeconds` | no | the error of that answer at once |
 | Any other status, or a redirect | no | error `HeadStartHttpRequestFailed` at once |
+
+`Get-HeadStartNvdAccess` gives the NVD API key (a `SecureString` from `Get-Secret`, or `$null`) and the gap between NVD requests that goes with it: `NvdApiKeyIntervalMilliseconds` with a key, `NvdIntervalMilliseconds` without one, with a warning.
 
 `Wait-HeadStartRateLimit` keeps a minimum gap between two requests to the same data source. It remembers per source, in the module, the moment its last request could go, and waits for the rest of the gap when the next one comes too early.
 
@@ -279,3 +283,6 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `HttpMaxRetryWaitSeconds` | int | longest wait between two attempts, 1 to 3600; default 120 |
 | `CachePath` | string | folder for the saved answers of the data sources, absolute or relative to the current location; default `cache` |
 | `CacheMaxAgeHours` | int | hours a saved answer is used without asking the data source again, 1 to 720; default 24 |
+| `NvdApiKeySecretName` | string | name of the SecretManagement secret that holds the NVD API key; default `HeadStart-NvdApiKey` |
+| `NvdIntervalMilliseconds` | int | milliseconds between two NVD requests without an API key, 100 to 60000; default 6000 |
+| `NvdApiKeyIntervalMilliseconds` | int | milliseconds between two NVD requests with an API key, 100 to 60000; default 600 |

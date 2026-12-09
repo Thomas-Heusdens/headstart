@@ -234,6 +234,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **The error stream merged (`2>&1`), not `-ErrorVariable`:** a test against a real unreachable address showed that `-ErrorVariable` also holds the errors that `Invoke-HeadStartHttpRequest` caught itself (one per failed attempt). A time-out followed by a successful retry would then look like a failure. With `2>&1` only the error the request function wrote is seen. `-ErrorAction Continue` keeps a caller with `$ErrorActionPreference = 'Stop'` from turning that error into an exception before it is read.
 - **The answer is returned even when the cache cannot be written:** the cache error is passed on, but the answer is valid.
 
+## The NVD API key
+
+- **Alternatives:** the key in the configuration file; the key in an environment variable; the key from a SecretManagement vault with `Get-Secret`.
+- **Choice:** `Get-Secret` by secret name only (`NvdApiKeySecretName`), in whichever vault the user registered. The key is optional: without it HeadStart goes on at the lower NVD rate, with one warning.
+- **Why:** a key in a file ends up in Git or a backup sooner or later; an environment variable is visible to every process of the user and easily lands in a log. A vault keeps the key encrypted, and `Get-Secret` returns it as a `SecureString`. By name only, the user picks the vault (SecretStore, Windows Credential Manager, a key vault) without a HeadStart setting for it.
+- **Two gaps from NVD's own limits:** 5 requests per 30 seconds without a key, 50 with one (R64), so 6000 and 600 milliseconds. They are settings, so a change of NVD's limits needs no code change.
+- **No password handling:** HeadStart never asks for the vault password. A locked vault makes `Get-Secret` fail, and the warning says to unlock it before the run.
+- **One warning, own text:** with no vault registered, `Get-Secret` writes a long warning of its own (seen in a test). It is silenced, and HeadStart writes one warning with the reason and the command to fix it: `Set-Secret -Name <name>`, which asks for the key without showing it (R65).
+- **SecretManagement is not required:** it is not in the module manifest, because HeadStart works without a key. A missing module is one of the reasons in the warning.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

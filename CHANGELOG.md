@@ -16,6 +16,9 @@ Work log: what was added, changed or improved each day.
 - Added the setting `CacheMaxAgeHours` (default 24).
 - Added `Get-HeadStartCacheEntry`: reads a saved answer back with its age and whether it is still fresh; a damaged file is ignored with a warning, with Pester tests.
 - Added `Invoke-HeadStartApiRequest`: one request to a data source through the cache and the rate limit, with an older saved answer when the source cannot be reached, with Pester tests.
+- Added the settings `NvdApiKeySecretName` (default `HeadStart-NvdApiKey`), `NvdIntervalMilliseconds` (default 6000) and `NvdApiKeyIntervalMilliseconds` (default 600).
+- Added `Get-HeadStartNvdAccess`: the NVD API key from a SecretManagement vault and the gap between NVD requests; without a usable key one warning and the slower gap, with Pester tests.
+- Added the NVD API key steps to the README.
 
 ## 2026-12-08
 

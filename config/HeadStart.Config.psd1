@@ -2,49 +2,61 @@
 # Only the settings below are allowed. Never put passwords, API keys or other secrets in this file.
 @{
     # SSH port for a host that has no port of its own. A whole number from 1 to 65535.
-    DefaultPort             = 22
+    DefaultPort                   = 22
 
     # Folder for the log files, absolute or relative to the current location. One file per run.
-    LogPath                 = 'logs'
+    LogPath                       = 'logs'
 
     # Lowest level written to the log: Error, Warning, Info or Verbose.
-    LogLevel                = 'Info'
+    LogLevel                      = 'Info'
 
     # Seconds to wait for a host name lookup, for the SSH port check and for an SSH connection.
     # A whole number from 1 to 60.
-    ConnectTimeoutSeconds   = 5
+    ConnectTimeoutSeconds         = 5
 
     # Seconds one command on a host may take in total, the SSH connection included. When the
     # time is up, the command is stopped and the host gets a status with the reason.
     # A whole number from 5 to 600, and at least ConnectTimeoutSeconds.
-    CommandTimeoutSeconds   = 60
+    CommandTimeoutSeconds         = 60
 
     # Number of hosts whose packages are collected at the same time. 1 collects the hosts one
     # after the other. A whole number from 1 to 64.
-    MaxParallelHosts        = 10
+    MaxParallelHosts              = 10
 
     # Seconds one attempt of a request to a vulnerability data source may take before it is
     # stopped. A whole number from 1 to 300.
-    HttpTimeoutSeconds      = 30
+    HttpTimeoutSeconds            = 30
 
     # Attempts for one request when the source is busy (HTTP 429), has a server error (500,
     # 502, 503, 504), times out or cannot be reached. 1 means no second attempt. A whole number
     # from 1 to 10.
-    HttpMaxAttempts         = 4
+    HttpMaxAttempts               = 4
 
     # Seconds to wait after the first failed attempt when the source does not say how long; the
     # wait doubles after every next attempt. A whole number from 1 to 60.
-    HttpRetryDelaySeconds   = 2
+    HttpRetryDelaySeconds         = 2
 
     # Longest wait between two attempts. When a source asks to wait longer (Retry-After), the
     # request stops instead. A whole number from 1 to 3600.
-    HttpMaxRetryWaitSeconds = 120
+    HttpMaxRetryWaitSeconds       = 120
 
     # Folder for the saved answers of the vulnerability data sources, one subfolder per source.
     # A relative path is read from the current location.
-    CachePath               = 'cache'
+    CachePath                     = 'cache'
 
     # Hours a saved answer is used without asking the data source again. An older answer is
     # only used when the source cannot be reached. A whole number from 1 to 720 (30 days).
-    CacheMaxAgeHours        = 24
+    CacheMaxAgeHours              = 24
+
+    # Name of the secret that holds the NVD API key, in a vault of
+    # Microsoft.PowerShell.SecretManagement. Only the name goes here, never the key itself.
+    NvdApiKeySecretName           = 'HeadStart-NvdApiKey'
+
+    # Milliseconds between two NVD requests without an API key. NVD allows 5 requests per
+    # 30 seconds without a key: 6000. A whole number from 100 to 60000.
+    NvdIntervalMilliseconds       = 6000
+
+    # Milliseconds between two NVD requests with an API key. NVD allows 50 requests per
+    # 30 seconds with a key: 600. A whole number from 100 to 60000.
+    NvdApiKeyIntervalMilliseconds = 600
 }
