@@ -10,6 +10,8 @@ Work log: what was added, changed or improved each day.
 - Added the settings `HttpTimeoutSeconds` (default 30), `HttpMaxAttempts` (default 4), `HttpRetryDelaySeconds` (default 2) and `HttpMaxRetryWaitSeconds` (default 120).
 - Added `Invoke-HeadStartHttpRequest`: one HTTPS request with a time limit per attempt, retries after HTTP 429, server errors, time-outs and connection failures, no redirects, and an error with its own ID for each kind of failure, with Pester tests.
 - Added `Wait-HeadStartRateLimit`: keeps a minimum gap between two requests to the same data source, with Pester tests.
+- Added the setting `CachePath` (default `cache`).
+- Added `Get-HeadStartCacheFile`: the path of the cache file for one request, named after the SHA-256 hash of the request, with Pester tests.
 
 ## 2026-12-08
 

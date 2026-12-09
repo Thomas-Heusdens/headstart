@@ -54,6 +54,7 @@ function Import-HeadStartConfig {
         HttpMaxAttempts         = @{ Default = 4; Type = [int]; Minimum = 1; Maximum = 10 }
         HttpRetryDelaySeconds   = @{ Default = 2; Type = [int]; Minimum = 1; Maximum = 60 }
         HttpMaxRetryWaitSeconds = @{ Default = 120; Type = [int]; Minimum = 1; Maximum = 3600 }
+        CachePath               = @{ Default = 'cache'; Type = [string] }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.

@@ -198,6 +198,14 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Never longer than the gap:** when the clock of the computer is set back, the last moment lies in the future; the wait is then cut to the gap itself instead of waiting for the clock to catch up.
 - **State in the module:** the last moment per source is kept in one dictionary in the module, so the callers do not have to pass it around. Source names ignore case.
 
+## Cache file names
+
+- **Alternatives:** one file per source with all answers; a file name made from the request itself (address and body with unsafe characters replaced); a file name that is a hash of the request.
+- **Choice:** one JSON file per answer in `<CachePath>/<Source>/`, named after the SHA-256 hash of the method, the address (query included) and the body, as 64 lowercase hex characters (R60, R61).
+- **Why:** one file per answer is written and replaced on its own, so one broken file costs one answer, not the whole cache. A name made from the request can be too long for the file system, needs every unsafe character replaced, and two requests could end up with the same name. A hash is always 64 characters, uses only `0-9a-f`, and two different requests practically never share it.
+- **Same request, same file:** the method is written in uppercase and the host name in lowercase before hashing, because HTTP ignores their case.
+- **Source name checked:** only 1 to 32 letters and digits, so `..` or a slash can never lead outside the cache folder.
+
 ## Factory functions and ShouldProcess
 
 - **Alternatives:** the verb `New-` with `SupportsShouldProcess`; another verb such as `Initialize-` or `ConvertTo-`; the verb `New-` with the PSScriptAnalyzer rule `PSUseShouldProcessForStateChangingFunctions` suppressed in the function.

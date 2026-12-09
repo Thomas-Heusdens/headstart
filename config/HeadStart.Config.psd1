@@ -39,4 +39,8 @@
     # Longest wait between two attempts. When a source asks to wait longer (Retry-After), the
     # request stops instead. A whole number from 1 to 3600.
     HttpMaxRetryWaitSeconds = 120
+
+    # Folder for the saved answers of the vulnerability data sources, one subfolder per source.
+    # A relative path is read from the current location.
+    CachePath               = 'cache'
 }
