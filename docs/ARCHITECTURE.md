@@ -8,12 +8,18 @@ HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
 │  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
 │  └─ Private/
+│     ├─ ConvertFrom-HeadStartDpkgOutput.ps1  reads the dpkg-query package list into one hashtable per installed package
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
+│     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
+│     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
+│     ├─ Invoke-HeadStartCollection.ps1  collects every Ready host, several at the same time, with a progress bar
+│     ├─ Invoke-HeadStartHostCollection.ps1  runs the collector for the operating system of one host; a failure gives a CollectFailed host
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
-│     ├─ Invoke-HeadStartSsh.ps1   runs one fixed, read-only command on a host over ssh and classifies failures
+│     ├─ Invoke-HeadStartProcess.ps1  runs a program with a time limit and returns its output, error lines and exit code
+│     ├─ Invoke-HeadStartSsh.ps1   runs one fixed, read-only command on a host over ssh, with a time limit, and classifies failures
 │     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
 │     ├─ New-HeadStartFinding.ps1  creates a HeadStart.Finding object
 │     ├─ New-HeadStartHost.ps1     creates a HeadStart.Host object
@@ -28,11 +34,17 @@ HeadStart/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
 │  │  └─ Private/
+│  │     ├─ ConvertFrom-HeadStartDpkgOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartDpkgOutput
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
+│  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
+│  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
+│  │     ├─ Invoke-HeadStartCollection.Tests.ps1  Pester tests for Invoke-HeadStartCollection
+│  │     ├─ Invoke-HeadStartHostCollection.Tests.ps1  Pester tests for Invoke-HeadStartHostCollection
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
+│  │     ├─ Invoke-HeadStartProcess.Tests.ps1  Pester tests for Invoke-HeadStartProcess
 │  │     ├─ Invoke-HeadStartSsh.Tests.ps1    Pester tests for Invoke-HeadStartSsh
 │  │     ├─ New-HeadStartAction.Tests.ps1    Pester tests for New-HeadStartAction
 │  │     ├─ New-HeadStartFinding.Tests.ps1   Pester tests for New-HeadStartFinding
@@ -45,9 +57,16 @@ HeadStart/
 │  │     ├─ Test-HeadStartHost.Tests.ps1     Pester tests for Test-HeadStartHost
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
 │  └─ Fixtures/
+│     ├─ dpkg/
+│     │  ├─ debian-12.txt          saved dpkg-query package list of Debian 12
+│     │  ├─ debian-12-multiarch-removed.txt  Debian 12 with a package for a second architecture and a removed package
+│     │  └─ ubuntu-24.04.txt       saved dpkg-query package list of Ubuntu 24.04
 │     ├─ os-release/
 │     │  ├─ *.os-release           saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
 │     │  └─ Ecosystems.psd1        the OSV ecosystem name of each saved Debian and Ubuntu release with a version number
+│     ├─ services/
+│     │  ├─ debian-12-systemd.txt  saved list of running services and their packages of Debian 12 with systemd
+│     │  └─ no-systemd.txt         saved service list of a host without systemd
 │     └─ ssh/
 │        └─ SshResults.psd1        saved ssh results (output, error lines, exit code) for success and each failure
 ├─ config/
@@ -76,10 +95,33 @@ HeadStart/
 | --- | --- | --- |
 | 1. Look up the host name | `Resolve-HeadStartHostName` → `Invoke-HeadStartHostNameLookup` | `NameNotResolved` |
 | 2. Test the SSH port with a TCP connection | `Test-Connection` | `PortUnreachable` |
-| 3. Log in with a key and read os-release | `Invoke-HeadStartSsh -Command OsRelease` | `NameNotResolved`, `PortUnreachable`, `LoginFailed` or `NotSupported`, from the ssh error |
+| 3. Log in with a key and read os-release | `Invoke-HeadStartSsh -Command OsRelease` → `Invoke-HeadStartProcess` | `NameNotResolved`, `PortUnreachable`, `LoginFailed` or `NotSupported`, from the ssh error; `LoginFailed` when ssh does not finish in time |
 | 4. Find the ecosystem | `ConvertFrom-HeadStartOsRelease` → `Get-HeadStartEcosystem` | `NotSupported` |
 
-When every step succeeds, the host is returned with status `Ready` and `Os`, `OsVersion` and `Ecosystem` filled in. The result is always a new `HeadStart.Host` made by `New-HeadStartHost`; the input is not changed. Each step waits at most `ConnectTimeoutSeconds`.
+When every step succeeds, the host is returned with status `Ready` and `Os`, `OsVersion` and `Ecosystem` filled in. The result is always a new `HeadStart.Host` made by `New-HeadStartHost`; the input is not changed. Each step waits at most `ConnectTimeoutSeconds` for its connection, and the ssh step takes at most `CommandTimeoutSeconds` in total.
+
+## Package collection
+
+`Invoke-HeadStartCollection` takes every host of the run and collects the `Ready` ones: one after the other when `MaxParallelHosts` is 1, otherwise up to `MaxParallelHosts` at the same time with `ForEach-Object -Parallel`, each in its own runspace. A progress bar shows how many `Ready` hosts are collected. It returns `@{ Hosts = ...; Packages = ... }`: every host in the order of the input (a host whose collection failed replaced by its `CollectFailed` host) and the packages of all hosts in host order.
+
+For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, picks the collector for its `Os` from a table (`debian` and `ubuntu`: `Get-HeadStartDebianPackage`) and returns `@{ Host = ...; Packages = ... }`:
+
+| Outcome | `Host` | `Packages` |
+| --- | --- | --- |
+| The collector succeeds | the input host itself | the packages, in a list |
+| The collector writes `HeadStartCollectFailed`, or there is no collector for the `Os` | a new host with status `CollectFailed` and the reason, same address, port, user and operating system | an empty list |
+
+### Debian and Ubuntu
+
+`Get-HeadStartDebianPackage` takes a `Ready` host and returns its `HeadStart.Package` objects.
+
+| Step | Function | On failure |
+| --- | --- | --- |
+| 1. Read the package list | `Invoke-HeadStartSsh -Command DpkgPackages` → `ConvertFrom-HeadStartDpkgOutput` | error `HeadStartCollectFailed` with the reason, no packages |
+| 2. Read the running services | `Invoke-HeadStartSsh -Command RunningServices` → `ConvertFrom-HeadStartServiceOutput` | a warning; every package gets `Running` `Unknown` |
+| 3. Create the packages | `New-HeadStartPackage` | |
+
+`Running` is `Yes` for a package that owns the program of a running service, `No` for the other packages when systemd answered, and `Unknown` when the services are not known.
 
 ## Standard objects
 
@@ -186,3 +228,5 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `LogPath` | string | folder for the log files, absolute or relative to the current location; default `logs` |
 | `LogLevel` | string | lowest level written to the log: `Error`, `Warning`, `Info` (default) or `Verbose` |
 | `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup, for the SSH port check and for an SSH connection, 1 to 60; default 5 |
+| `CommandTimeoutSeconds` | int | seconds one command on a host may take in total, the SSH connection included, 5 to 600 and at least `ConnectTimeoutSeconds`; default 60 |
+| `MaxParallelHosts` | int | number of hosts collected at the same time, 1 to 64; 1 collects them one after the other; default 10 |

@@ -25,22 +25,26 @@ Describe 'Test-HeadStartHost' {
         .PARAMETER Address
             One or more host addresses to check.
         .PARAMETER TimeoutSeconds
-            The time limit passed to Test-HeadStartHost.
+            The time limit per step passed to Test-HeadStartHost.
+        .PARAMETER CommandTimeoutSeconds
+            The time limit for the ssh command passed to Test-HeadStartHost.
         .EXAMPLE
             Invoke-HostCheck -Address 'host01.example.test'
-            Checks host01.example.test as scanuser on port 22 with a time limit of 5 seconds.
+            Checks host01.example.test as scanuser on port 22 with time limits of 5 and 60 seconds.
         #>
         function script:Invoke-HostCheck {
             param(
                 [string[]]$Address = @('host01.example.test'),
-                [int]$TimeoutSeconds = 5
+                [int]$TimeoutSeconds = 5,
+                [int]$CommandTimeoutSeconds = 60
             )
 
-            InModuleScope HeadStart -Parameters @{ Addresses = $Address; Timeout = $TimeoutSeconds } {
-                param($Addresses, $Timeout)
+            $parameters = @{ Addresses = $Address; Timeout = $TimeoutSeconds; CommandTimeout = $CommandTimeoutSeconds }
+            InModuleScope HeadStart -Parameters $parameters {
+                param($Addresses, $Timeout, $CommandTimeout)
                 $Addresses |
                     ForEach-Object { New-HeadStartHost -Address $_ -Port 22 -User 'scanuser' } |
-                    Test-HeadStartHost -TimeoutSeconds $Timeout
+                    Test-HeadStartHost -TimeoutSeconds $Timeout -CommandTimeoutSeconds $CommandTimeout
             }
         }
 
@@ -107,7 +111,7 @@ Describe 'Test-HeadStartHost' {
         It 'returns a new object and leaves the input host unchanged' {
             $outcome = InModuleScope HeadStart {
                 $inputHost = New-HeadStartHost -Address 'host01.example.test' -Port 22 -User 'scanuser'
-                $checked = Test-HeadStartHost -InputObject $inputHost -TimeoutSeconds 5
+                $checked = Test-HeadStartHost -InputObject $inputHost -TimeoutSeconds 5 -CommandTimeoutSeconds 60
                 @{ Input = $inputHost; Checked = $checked }
             }
 
@@ -133,12 +137,12 @@ Describe 'Test-HeadStartHost' {
             }
         }
 
-        It 'reads os-release over ssh with the address, port, user and time limit' {
-            Invoke-HostCheck -TimeoutSeconds 7 | Out-Null
+        It 'reads os-release over ssh with the address, port, user and both time limits' {
+            Invoke-HostCheck -TimeoutSeconds 7 -CommandTimeoutSeconds 90 | Out-Null
 
             Should -Invoke Invoke-HeadStartSsh -ModuleName HeadStart -Times 1 -Exactly -ParameterFilter {
                 $Address -eq 'host01.example.test' -and $Port -eq 22 -and $User -eq 'scanuser' -and
-                $Command -eq 'OsRelease' -and $TimeoutSeconds -eq 7
+                $Command -eq 'OsRelease' -and $ConnectTimeoutSeconds -eq 7 -and $CommandTimeoutSeconds -eq 90
             }
         }
 
@@ -244,6 +248,7 @@ Describe 'Test-HeadStartHost' {
             @{ ErrorId = 'HeadStartSshHostKeyRejected'; Status = 'LoginFailed' }
             @{ ErrorId = 'HeadStartSshLoginFailed'; Status = 'LoginFailed' }
             @{ ErrorId = 'HeadStartSshFailed'; Status = 'LoginFailed' }
+            @{ ErrorId = 'HeadStartSshTimedOut'; Status = 'LoginFailed' }
             @{ ErrorId = 'HeadStartSshCommandFailed'; Status = 'NotSupported' }
         ) {
             $script:sshErrorId = $ErrorId
@@ -294,17 +299,17 @@ Describe 'Test-HeadStartHost' {
         It 'rejects an object that is not a HeadStart.Host' {
             {
                 InModuleScope HeadStart {
-                    Test-HeadStartHost -InputObject ([PSCustomObject]@{ Address = 'host01.example.test' }) -TimeoutSeconds 5
+                    Test-HeadStartHost -InputObject ([PSCustomObject]@{ Address = 'host01.example.test' }) -TimeoutSeconds 5 -CommandTimeoutSeconds 60
                 }
             } | Should -Throw -ErrorId 'MismatchedPSTypeName*'
         }
 
         It 'rejects an empty input' {
-            { InModuleScope HeadStart { Test-HeadStartHost -InputObject $null -TimeoutSeconds 5 } } |
+            { InModuleScope HeadStart { Test-HeadStartHost -InputObject $null -TimeoutSeconds 5 -CommandTimeoutSeconds 60 } } |
                 Should -Throw -ErrorId 'ParameterArgumentValidationError*'
         }
 
-        It 'rejects a time limit of <Timeout> seconds' -ForEach @(
+        It 'rejects a time limit per step of <Timeout> seconds' -ForEach @(
             @{ Timeout = 0 }
             @{ Timeout = 61 }
         ) {
@@ -312,7 +317,20 @@ Describe 'Test-HeadStartHost' {
                 InModuleScope HeadStart -Parameters @{ Timeout = $Timeout } {
                     param($Timeout)
                     $inputHost = New-HeadStartHost -Address 'host01.example.test' -Port 22 -User 'scanuser'
-                    Test-HeadStartHost -InputObject $inputHost -TimeoutSeconds $Timeout
+                    Test-HeadStartHost -InputObject $inputHost -TimeoutSeconds $Timeout -CommandTimeoutSeconds 60
+                }
+            } | Should -Throw -ErrorId 'ParameterArgumentValidationError*'
+        }
+
+        It 'rejects a command time limit of <Timeout> seconds' -ForEach @(
+            @{ Timeout = 4 }
+            @{ Timeout = 601 }
+        ) {
+            {
+                InModuleScope HeadStart -Parameters @{ Timeout = $Timeout } {
+                    param($Timeout)
+                    $inputHost = New-HeadStartHost -Address 'host01.example.test' -Port 22 -User 'scanuser'
+                    Test-HeadStartHost -InputObject $inputHost -TimeoutSeconds 5 -CommandTimeoutSeconds $Timeout
                 }
             } | Should -Throw -ErrorId 'ParameterArgumentValidationError*'
         }

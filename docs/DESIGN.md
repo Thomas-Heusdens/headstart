@@ -58,6 +58,7 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Choice:** the last one. `Import-HeadStartConfig` holds every setting with its default, type and limits. It applies the configuration file over the defaults and the overrides over the file, so a value passed on the command line wins. `config/HeadStart.Config.psd1` lists the same settings and values for the user, and a test checks that the two match.
 - **Why:** one place defines every setting, so no number is hidden in the code, and a file only needs the settings it changes.
 - **Unknown settings are refused, not ignored:** a typo such as `MaxParalel` would otherwise silently keep the default, and a password or API key put in the file would be read. The error names the setting but never repeats its value, and lists every problem at once.
+- **Settings that depend on each other:** `CommandTimeoutSeconds` must be at least `ConnectTimeoutSeconds`, because the time for a command includes its connection; otherwise a slow connection would be stopped as a time-out of the command. The check runs on the final values, after the file and the overrides, so an override can fix a value from the file.
 - **Read as data:** the file is read with `Import-PowerShellDataFile`, which imports the data without running code (R34); `Invoke-Expression` or dot-sourcing would run any command in the file. A value must already have the right type (`'22'` as text is refused for a port) instead of being converted.
 - **Result as an object:** the settings are returned as a `HeadStart.Config` object instead of a hashtable, so the fields have a fixed order and a function can check what it receives, like the other objects.
 
@@ -97,9 +98,10 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Choice:** the last one. `Invoke-HeadStartSsh` is the only function that starts ssh. It returns the output lines on success and otherwise writes one error with its own ID (`HeadStartSshNameNotResolved`, `HeadStartSshConnectFailed`, `HeadStartSshHostKeyRejected`, `HeadStartSshLoginFailed`, `HeadStartSshCommandFailed`, `HeadStartSshFailed`), the reason, what to check and the last ssh message. Exit code 255 is an ssh error, any other code comes from the remote command (R45).
 - **Why:** the knowledge of ssh's messages sits in one file, so every function that runs a command on a host gets the same reasons. The messages were captured from a real ssh against a test container (`tests/Fixtures/ssh/SshResults.psd1`), and the tests replay them.
 - **Fixed options:** `BatchMode=yes`, so ssh never asks for a password or for confirmation of a new host key; `ConnectTimeout` from `ConnectTimeoutSeconds`; port and user as separate options (`-p`, `-l`) instead of `user@host`, and `--` before the address, so no value can be read as an option (R45, R46).
-- **Fixed commands:** the caller picks a command by name (`OsRelease`); the command text lives in the function and only reads. No value from outside is added to it.
+- **Fixed commands:** the caller picks a command by name (`OsRelease`, `DpkgPackages`, `RunningServices`); the command text lives in the function and only reads. No value from outside is added to it. The tests compare each command with its exact text, so a change to a remote command always changes a test too.
 - **Host keys:** HeadStart leaves `StrictHostKeyChecking` at the default of ssh, which never adds a new key without confirmation and refuses a changed key (R46); with `BatchMode` an unknown key is refused. Rejected: `accept-new` (silently trusts the first key it sees, and writes to the user's `known_hosts`) and `no` (also accepts a changed key, so a man-in-the-middle would go unnoticed). A changed key gets its own reason, because it can mean an attack.
-- **Exit codes, not exceptions:** `$PSNativeCommandUseErrorActionPreference` is `$false` in the function, so a non-zero exit code never becomes an exception by itself (R47); the function reads `$LASTEXITCODE`. Standard error is captured with `2>&1`, where each line arrives as an error record.
+- **Through `Invoke-HeadStartProcess`:** ssh runs without a shell and with an empty standard input, and its output lines, error lines and exit code come back as data. With the call operator `&`, a non-zero exit code can become an exception when `$PSNativeCommandUseErrorActionPreference` is on (R47), standard error arrives mixed into the output as error records, and nothing limits how long ssh runs.
+- **Time limit:** the whole ssh call, connection included, takes at most `CommandTimeoutSeconds` (default 60). `ConnectTimeout` only limits the connection: a host that accepts it and then stops answering would keep the run waiting. When the time is up, ssh is stopped and the error `HeadStartSshTimedOut` names the host, port, command and limit, and says what to do.
 - **Text from the host:** the ssh message in a reason is cut to one line of at most 200 characters, without control characters, because a remote command's error text comes from the host.
 
 ## Host check
@@ -107,8 +109,64 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Alternatives:** let ssh find every problem (it also reports an unknown name or a closed port); or check the name and the port first, each as its own step, before ssh logs in.
 - **Choice:** the last one. `Test-HeadStartHost` runs name lookup, port check (`Test-Connection -TcpPort`, one TCP connection attempt, R48), ssh login with os-release, and the ecosystem check, and stops at the first step that fails.
 - **Why:** each failure gets its own status from a step that tests only that one thing, also when the ssh client gives an unclear message (on Windows, a closed port shows as "Connection to UNKNOWN port -1"). The port check needs no login, so a closed port never looks like a login problem. The ssh errors are still mapped to a status, because a name or a port can change between two steps: a host key or login problem gives `LoginFailed`, a missing os-release file gives `NotSupported` (an unknown system is never treated as supported).
+- **Time-out is `LoginFailed`:** a host where ssh does not finish within `CommandTimeoutSeconds` gets `LoginFailed`, because the step "log in and read os-release" did not succeed; the reason says it timed out. A separate status was the alternative, but the status names the failing step and the reason already gives the cause, like the other ssh errors of that step.
 - **Status, not error:** a failing host writes no error and never stops the run; its status and reason are in the returned object. Only a missing ssh program stops the run, because then no host can be checked.
 - **New object:** every result is made by `New-HeadStartHost`, so its checks apply (a failure status always has a reason, `Ready` never has one), and the host from the host list is not changed.
+
+## Running a program with a time limit
+
+- **Alternatives:** the call operator `&` (waits as long as the program runs, with no time limit); `Start-Process` (can only send the output to files); a thread job with `Wait-Job -Timeout` (runs in another runspace, where Pester mocks do not apply); a .NET `Process` started and watched by the function itself.
+- **Choice:** the last one. `Invoke-HeadStartProcess` starts the program without a shell, waits at most `TimeoutSeconds` and returns the output lines, the error lines, the exit code and whether the time limit was reached (R49, R50).
+- **Why:** a program that hangs must never hold up the run. When the time is up, the program and every process it started are stopped (`Kill(true)`, R50), also when the run itself is stopped, so nothing keeps running in the background.
+- **Arguments as a list:** each argument goes into `ArgumentList`, which escapes it itself (R49). No command line is built by hand, so a space, quote or semicolon in an argument cannot split it or add another one.
+- **Empty standard input:** the program gets a standard input that is closed at once. A program that tries to read input, such as a password prompt, gets "end of input" instead of waiting.
+- **Both streams at the same time:** standard output and standard error are read in the background together. Reading one after the other can block for good when the program fills the other one first (R49).
+- **UTF-8:** the output is decoded as UTF-8, the encoding Debian and Ubuntu use, instead of the code page of the scanning computer.
+
+## Reading the dpkg package list
+
+- **Alternatives for the source:** the default output of `dpkg -l` (columns for people, with names cut off); reading `/var/lib/dpkg/status` directly; `dpkg-query -W` with a format of its own.
+- **Choice:** the last one. `ConvertFrom-HeadStartDpkgOutput` reads one line per package with five fields separated by tabs: the status abbreviation, the package name, its version, the source package name and the source version (R12). The source fields are kept, because OSV lists Debian and Ubuntu packages by source package (R13, `docs/ANALYSIS.md`).
+- **Which packages:** a package is kept when its files can be on disk, also in a broken or unfinished state (half-installed, unpacked), because such a package can still be vulnerable. Skipped are packages that are not installed and removed packages whose configuration files are left (status `rc`), because their programs are gone (R12).
+- **One package per version:** dpkg lists a package installed for two architectures (`libc6` for `amd64` and `i386`) once per architecture, with the same name and version. It is returned once, so it is looked up and reported once.
+- **Strict checks:** every value comes from the host. Names must follow the Debian rules for package names and versions the rules for version numbers (R51), so a value with a space, a quote or a command never gets further.
+- **Error per line:** an invalid line gets the error `HeadStartDpkgLineInvalid` with the line number, the reason and the line (one line of at most 200 characters, without control characters), and the other lines are still read. Rejected: stopping at the first bad line (the caller loses the whole list) and skipping it without an error (a package would silently be missing). The caller decides with `-ErrorAction` what an invalid line means.
+- **Tested on real output:** the tests read saved output of Debian 12, Ubuntu 24.04 and a Debian 12 with a second architecture and a removed package (`tests/Fixtures/dpkg/`).
+
+## Reading the service list
+
+- **Format:** one line per running service with three fields separated by tabs: the service name, the program it starts and the packages that own that program. A host without systemd gives only the line `HEADSTART-NO-SYSTEMD`. `ConvertFrom-HeadStartServiceOutput` returns whether systemd answered and the package names, sorted and each once.
+- **Packages, not services:** a service only counts through the package that owns its program. A service without a program, or with a program that belongs to no package (such as `/opt/app`), adds nothing and gets a verbose message.
+- **Owners as dpkg gives them:** the architecture is removed (`libc6:amd64` is `libc6`), and a file owned by several packages (`a, b`) counts for each of them.
+- **Empty is not "no services":** a host with systemd always runs services (the journal at least), so an empty list gets the error `HeadStartServiceOutputEmpty` and no result. Rejected: an empty list meaning that nothing runs, which would mark every package as not in use.
+- **Strict checks:** service names follow the systemd rules for unit names and end in `.service` (R52), programs are absolute paths without spaces, and package names follow the Debian rules (R51). An invalid line gets `HeadStartServiceLineInvalid` with its line number, like the dpkg package list; the caller decides with `-ErrorAction`.
+
+## Debian collector
+
+- **Two ssh calls:** `Get-HeadStartDebianPackage` reads the package list (`DpkgPackages`) and the running services (`RunningServices`) in two separate calls. Rejected: one combined call, where a failing `systemctl` would also lose the package list.
+- **Package list required:** when the list cannot be read, has an invalid line or is empty, the host gets no packages and the error `HeadStartCollectFailed`. Rejected: keeping the valid lines with a warning, because a missing package could hide a vulnerability while the host looks fully scanned. dpkg itself never writes an invalid line, so one means something is wrong on the host.
+- **Running services optional:** when the service list cannot be read or the host does not run systemd (such as a plain container), every package gets `Running` `Unknown` and one warning names the host and the reason. Never `No`: a missing answer does not mean nothing runs.
+- **Which programs:** the remote script takes the program from each running service's `ExecStart` and asks `dpkg-query -S` which package owns it, also under the other path when `/usr` is merged with `/` (`/lib/systemd/...` and `/usr/lib/systemd/...`). Rejected: `/proc/<pid>/exe`, which an account without administrator rights cannot read for other users' processes.
+- **Known limit:** only the package of the program itself gets `Yes`. A library a service loads, such as `libssl3`, gets `No`.
+
+## Choosing the collector
+
+- **Alternatives:** an `if` or `switch` on the operating system where the packages are needed; one collector that handles every operating system; a table from operating system to collector.
+- **Choice:** the last one. `Invoke-HeadStartHostCollection` looks up the `Os` of the host in a table (`debian` and `ubuntu` → `Get-HeadStartDebianPackage`) and calls that function.
+- **Why:** each collector only returns `HeadStart.Package` objects, so the rest of HeadStart does not know where they come from. A new operating system needs a new collector and one line in the table; no existing collector changes.
+- **Result per host:** a hashtable with `Host` and `Packages`. Rejected: one output stream with hosts and packages mixed, split again by type afterwards (easy to get wrong); a new standard object only for this pair.
+- **Failure is a status:** a collector error, or an `Os` without a collector, gives a new host with status `CollectFailed` and the reason, and keeps the operating system fields. The host from the host check is not changed, so earlier results stay as they were.
+
+## Parallel collection
+
+- **Alternatives:** one host after the other; a thread job per host (`Start-ThreadJob`); `ForEach-Object -Parallel`; a runspace pool built by hand.
+- **Choice:** `ForEach-Object -Parallel` with `-ThrottleLimit` from `MaxParallelHosts` (default 10, 1 to 64), in `Invoke-HeadStartCollection` (R53).
+- **Why:** most of the time of a host goes to waiting for ssh, so hosts that wait at the same time make a large fleet faster. The limit keeps the scanning computer and the network from being flooded. A runspace pool by hand would need much more code for the same result. On the local test containers, where a host takes about half a second, 8 hosts took about 3 seconds both ways: each runspace first loads the module, which costs as much as it saves there.
+- **One at a time at 1:** `MaxParallelHosts` 1 runs the hosts in the current runspace. Pester mocks do not reach other runspaces, so all the logic is tested this way; the parallel path is tested with hosts that fail without network.
+- **Time limit per host, not per run:** each ssh call has its own `CommandTimeoutSeconds`. `-TimeoutSeconds` of `ForEach-Object` is one limit for all hosts together and would drop the hosts that are still waiting (R53).
+- **Same objects:** `-Parallel` passes the objects themselves, not copies (R53), so a package from a runspace still refers to the host object in `Hosts`. Every result is put back in the place of its host, so the order does not depend on which host finishes first.
+- **Loading the module:** a new runspace has no HeadStart functions, so it loads the module from its own folder. The runspaces load it one at a time, with a lock on one shared object: once, in a manual test, one of three runspaces that loaded the same files at the same moment failed with "An item with the same key has already been added". It could not be reproduced, but the lock costs only a fraction of a second per runspace.
+- **Errors as data:** a stopping error in one runspace only ends that runspace (R53), and `-Parallel` refused `-ErrorAction` in a test. So each runspace returns its error as data, and `Invoke-HeadStartCollection` throws it, which stops the run and the other runspaces. Only an error that is not about one host gets there, such as a missing ssh program.
 
 ## Factory functions and ShouldProcess
 

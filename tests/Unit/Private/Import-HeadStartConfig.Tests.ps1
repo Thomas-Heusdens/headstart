@@ -53,7 +53,7 @@ Describe 'Import-HeadStartConfig' {
         }
 
         $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
-        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds'
+        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts'
     }
 
     Context 'without a configuration file' {
@@ -76,6 +76,8 @@ Describe 'Import-HeadStartConfig' {
             $result.LogPath | Should -Be 'logs'
             $result.LogLevel | Should -Be 'Info'
             $result.ConnectTimeoutSeconds | Should -Be 5
+            $result.CommandTimeoutSeconds | Should -Be 60
+            $result.MaxParallelHosts | Should -Be 10
         }
     }
 
@@ -193,7 +195,7 @@ Describe 'Import-HeadStartConfig' {
             $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
-                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds.*"
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts.*"
         }
 
         It 'never repeats the value of an unknown setting, so a secret is not shown' {
@@ -250,6 +252,66 @@ Describe 'Import-HeadStartConfig' {
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
                 Should -Throw -ExpectedMessage "*'ConnectTimeoutSeconds'*must be a whole number from 1 to 60*"
+        }
+
+        It 'uses a command timeout from the file' {
+            $path = New-ConfigFile -Content '@{ CommandTimeoutSeconds = 120 }'
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.CommandTimeoutSeconds | Should -Be 120
+        }
+
+        It 'rejects command timeout <Seconds>, outside 5 to 600' -ForEach @(
+            @{ Seconds = 4 }
+            @{ Seconds = 601 }
+        ) {
+            $path = New-ConfigFile -Content "@{ CommandTimeoutSeconds = $Seconds }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'CommandTimeoutSeconds'*must be a whole number from 5 to 600*"
+        }
+
+        It 'rejects a command timeout shorter than the connection timeout' {
+            $path = New-ConfigFile -Content '@{ ConnectTimeoutSeconds = 30; CommandTimeoutSeconds = 20 }'
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'CommandTimeoutSeconds' (20) must be at least 'ConnectTimeoutSeconds' (30)*"
+        }
+
+        It 'checks the two timeouts after the overrides are applied' {
+            $path = New-ConfigFile -Content '@{ ConnectTimeoutSeconds = 30; CommandTimeoutSeconds = 20 }'
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path; Override = @{ CommandTimeoutSeconds = 30 } }
+
+            $result.CommandTimeoutSeconds | Should -Be 30
+        }
+
+        It 'accepts a command timeout equal to the connection timeout' {
+            $result = Invoke-ImportConfig -Parameters @{ Override = @{ ConnectTimeoutSeconds = 10; CommandTimeoutSeconds = 10 } }
+
+            $result.CommandTimeoutSeconds | Should -Be 10
+        }
+
+        It 'uses <Hosts> parallel host(s) from the file' -ForEach @(
+            @{ Hosts = 1 }
+            @{ Hosts = 64 }
+        ) {
+            $path = New-ConfigFile -Content "@{ MaxParallelHosts = $Hosts }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.MaxParallelHosts | Should -Be $Hosts
+        }
+
+        It 'rejects <Hosts> parallel hosts, outside 1 to 64' -ForEach @(
+            @{ Hosts = 0 }
+            @{ Hosts = 65 }
+        ) {
+            $path = New-ConfigFile -Content "@{ MaxParallelHosts = $Hosts }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'MaxParallelHosts'*must be a whole number from 1 to 64*"
         }
 
         It 'rejects a log level that does not exist' {

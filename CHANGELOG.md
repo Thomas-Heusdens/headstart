@@ -2,12 +2,31 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-09
+
+- Added the setting `MaxParallelHosts` (default 10, 1 to 64).
+- Added `Invoke-HeadStartCollection`: collects every Ready host, up to `MaxParallelHosts` at the same time, with a progress bar, and returns the hosts and packages in host order, with Pester tests.
+
+## 2026-12-08
+
+- Added the setting `CommandTimeoutSeconds` (default 60, at least `ConnectTimeoutSeconds`).
+- Changed `Invoke-HeadStartSsh`: runs ssh through `Invoke-HeadStartProcess` with a time limit per command and writes `HeadStartSshTimedOut` when it is reached; `-TimeoutSeconds` renamed to `-ConnectTimeoutSeconds`.
+- Changed `Test-HeadStartHost`: passes `CommandTimeoutSeconds` to ssh; a host where ssh does not finish in time gets `LoginFailed`.
+- Added `ConvertFrom-HeadStartDpkgOutput`: reads the `dpkg-query` package list into name, version, source name and source version per installed package, checks every value and reports an invalid line with its line number, with Pester tests.
+- Added `dpkg-query` fixtures of Debian 12, Ubuntu 24.04 and Debian 12 with a second architecture and a removed package.
+- Added `ConvertFrom-HeadStartServiceOutput`: reads the list of running services into the names of the packages that run them, checks every value and reports an invalid line with its line number, with Pester tests.
+- Added service list fixtures of Debian 12 with systemd and of a host without systemd.
+- Changed `Invoke-HeadStartSsh`: new fixed commands `DpkgPackages` and `RunningServices`.
+- Added `Get-HeadStartDebianPackage`: collects the packages of a Debian or Ubuntu host as `HeadStart.Package` objects with `Running` from the running services, with Pester tests.
+- Added `Invoke-HeadStartHostCollection`: runs the collector for the operating system of a host and turns a failure into a host with status `CollectFailed`, with Pester tests.
+
 ## 2026-12-07
 
 - Added `Get-HeadStartEcosystem`: turns the os-release fields into an OSV ecosystem name (`Debian:12`, `Ubuntu:22.04:LTS`) and refuses other systems with a reason, with Pester tests.
 - Added `Invoke-HeadStartSsh`: runs one fixed command on a host over ssh and gives each kind of failure its own error and reason, with Pester tests on saved ssh results.
 - Changed `ConnectTimeoutSeconds`: also the time limit for the SSH port check and an SSH connection.
 - Added `Test-HeadStartHost`: checks a host in four steps (name, SSH port, key login with os-release, operating system) and returns it with a status and a reason, with Pester tests.
+- Added `Invoke-HeadStartProcess`: runs a program with a time limit, an empty standard input and its arguments passed one by one, and stops it with every process it started when the time is up, with Pester tests.
 
 ## 2026-12-06
 
