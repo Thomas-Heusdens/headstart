@@ -19,6 +19,7 @@ HeadStart/
 │     ├─ Invoke-HeadStartCollection.ps1  collects every Ready host, several at the same time, with a progress bar
 │     ├─ Invoke-HeadStartHostCollection.ps1  runs the collector for the operating system of one host; a failure gives a CollectFailed host
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
+│     ├─ Invoke-HeadStartHttpRequest.ps1  sends one HTTPS request with a time limit and retries, and returns the body
 │     ├─ Invoke-HeadStartProcess.ps1  runs a program with a time limit and returns its output, error lines and exit code
 │     ├─ Invoke-HeadStartSsh.ps1   runs one fixed, read-only command on a host over ssh, with a time limit, and classifies failures
 │     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
@@ -46,6 +47,7 @@ HeadStart/
 │  │     ├─ Invoke-HeadStartCollection.Tests.ps1  Pester tests for Invoke-HeadStartCollection
 │  │     ├─ Invoke-HeadStartHostCollection.Tests.ps1  Pester tests for Invoke-HeadStartHostCollection
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
+│  │     ├─ Invoke-HeadStartHttpRequest.Tests.ps1  Pester tests for Invoke-HeadStartHttpRequest
 │  │     ├─ Invoke-HeadStartProcess.Tests.ps1  Pester tests for Invoke-HeadStartProcess
 │  │     ├─ Invoke-HeadStartSsh.Tests.ps1    Pester tests for Invoke-HeadStartSsh
 │  │     ├─ New-HeadStartAction.Tests.ps1    Pester tests for New-HeadStartAction
@@ -124,6 +126,20 @@ For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, pi
 | 3. Create the packages | `New-HeadStartPackage` | |
 
 `Running` is `Yes` for a package that owns the program of a running service, `No` for the other packages when systemd answered, and `Unknown` when the services are not known.
+
+## HTTP requests
+
+`Invoke-HeadStartHttpRequest` sends one GET or POST request to an `https` address and returns the body as text. Each attempt takes at most `HttpTimeoutSeconds`; a failure that can pass is tried again, up to `HttpMaxAttempts` attempts, after the wait `Get-HeadStartRetryDelay` gives.
+
+| Outcome | Tried again | Result |
+| --- | --- | --- |
+| Any 2xx status | | the body |
+| HTTP 429 | yes | error `HeadStartHttpRateLimited` after the last attempt |
+| HTTP 500, 502, 503, 504 | yes | error `HeadStartHttpServerError` after the last attempt |
+| No answer within `HttpTimeoutSeconds` | yes | error `HeadStartHttpTimedOut` after the last attempt |
+| No connection | yes | error `HeadStartHttpConnectFailed` after the last attempt |
+| The source asks to wait longer than `HttpMaxRetryWaitSeconds` | no | the error of that answer at once |
+| Any other status, or a redirect | no | error `HeadStartHttpRequestFailed` at once |
 
 ## Standard objects
 
@@ -232,3 +248,7 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup, for the SSH port check and for an SSH connection, 1 to 60; default 5 |
 | `CommandTimeoutSeconds` | int | seconds one command on a host may take in total, the SSH connection included, 5 to 600 and at least `ConnectTimeoutSeconds`; default 60 |
 | `MaxParallelHosts` | int | number of hosts collected at the same time, 1 to 64; 1 collects them one after the other; default 10 |
+| `HttpTimeoutSeconds` | int | seconds one attempt of an HTTP request may take, 1 to 300; default 30 |
+| `HttpMaxAttempts` | int | attempts of an HTTP request in total, 1 to 10; default 4 |
+| `HttpRetryDelaySeconds` | int | wait after the first failed attempt when the source does not say how long, doubled after every next attempt, 1 to 60; default 2 |
+| `HttpMaxRetryWaitSeconds` | int | longest wait between two attempts, 1 to 3600; default 120 |

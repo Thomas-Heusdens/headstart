@@ -168,6 +168,17 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Loading the module:** a new runspace has no HeadStart functions, so it loads the module from its own folder. The runspaces load it one at a time, with a lock on one shared object: once, in a manual test, one of three runspaces that loaded the same files at the same moment failed with "An item with the same key has already been added". It could not be reproduced, but the lock costs only a fraction of a second per runspace.
 - **Errors as data:** a stopping error in one runspace only ends that runspace (R53), and `-Parallel` refused `-ErrorAction` in a test. So each runspace returns its error as data, and `Invoke-HeadStartCollection` throws it, which stops the run and the other runspaces. Only an error that is not about one host gets there, such as a missing ssh program.
 
+## HTTP requests
+
+- **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.
+- **Choice:** the last one. `Invoke-HeadStartHttpRequest` is the only function that sends an HTTP request. It calls `Invoke-WebRequest` once per attempt with `-SkipHttpErrorCheck`, so a 4xx or 5xx answer comes back as a response with its status and headers, and decides itself whether to try again (R59).
+- **Why not `Invoke-RestMethod`:** it turns a JSON body into objects at once. The body is returned as text, so it can be stored as it arrived.
+- **Why not the built-in retries:** they retry every status from 400 to 599 and 304 (R59), also a 404 that will never change, and they wait as long as a 429's `Retry-After` asks, without an upper limit. A retry loop in HeadStart only retries what can pass (429, 500, 502, 503, 504, a time-out, a failed connection), stops when the wait would be too long, writes a verbose message per failed attempt, and can be tested: `Invoke-WebRequest` and `Start-Sleep` are mocked, so every case runs without network and without waiting.
+- **Time limit:** `-ConnectionTimeoutSeconds` limits the whole request until the answer arrives, and `-OperationTimeoutSeconds` a pause while the body is read (R59); both get `HttpTimeoutSeconds`. A test against a local server that never answered stopped after exactly the limit. A host name lookup can take up to 15 seconds whatever the limit (R59).
+- **No redirects:** on a redirect, `Invoke-WebRequest` only removes the `Authorization` header (R59); any other header, such as an API key, would go along to the new address. With `-MaximumRedirection 0` a redirect is an error, and the address in the settings has to be corrected.
+- **No debug output:** with the debug preference on, `Invoke-WebRequest` writes every request header to the debug stream, an API key included (seen in a test against a real API). HeadStart calls it with `-Debug:$false`.
+- **One error per failure, with its own ID:** `HeadStartHttpRateLimited`, `HeadStartHttpServerError`, `HeadStartHttpTimedOut`, `HeadStartHttpConnectFailed` and `HeadStartHttpRequestFailed`, like the ssh errors. The caller can tell a source that is unreachable for now from a request that is wrong. Any other exception is not an HTTP problem and is passed on.
+
 ## Waiting before the next attempt
 
 - **Alternatives:** the same wait after every failed attempt; a wait that doubles with every attempt; the wait the server asks for in `Retry-After`.

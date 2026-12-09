@@ -7,6 +7,8 @@ Work log: what was added, changed or improved each day.
 - Added the setting `MaxParallelHosts` (default 10, 1 to 64).
 - Added `Invoke-HeadStartCollection`: collects every Ready host, up to `MaxParallelHosts` at the same time, with a progress bar, and returns the hosts and packages in host order, with Pester tests.
 - Added `Get-HeadStartRetryDelay`: the seconds to wait before the next attempt of an HTTP request, from the `Retry-After` value (seconds or HTTP date) or a doubling delay, never longer than a maximum, with Pester tests.
+- Added the settings `HttpTimeoutSeconds` (default 30), `HttpMaxAttempts` (default 4), `HttpRetryDelaySeconds` (default 2) and `HttpMaxRetryWaitSeconds` (default 120).
+- Added `Invoke-HeadStartHttpRequest`: one HTTPS request with a time limit per attempt, retries after HTTP 429, server errors, time-outs and connection failures, no redirects, and an error with its own ID for each kind of failure, with Pester tests.
 
 ## 2026-12-08
 

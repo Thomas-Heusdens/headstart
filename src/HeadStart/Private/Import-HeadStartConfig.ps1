@@ -44,12 +44,16 @@ function Import-HeadStartConfig {
     # Every setting with its default, its type and its limits. This is the only place where the
     # defaults are defined; config/HeadStart.Config.psd1 lists the same values for the user.
     $settings = [ordered]@{
-        DefaultPort           = @{ Default = 22; Type = [int]; Minimum = 1; Maximum = 65535 }
-        LogPath               = @{ Default = 'logs'; Type = [string] }
-        LogLevel              = @{ Default = 'Info'; Type = [string]; Allowed = @('Error', 'Warning', 'Info', 'Verbose') }
-        ConnectTimeoutSeconds = @{ Default = 5; Type = [int]; Minimum = 1; Maximum = 60 }
-        CommandTimeoutSeconds = @{ Default = 60; Type = [int]; Minimum = 5; Maximum = 600 }
-        MaxParallelHosts      = @{ Default = 10; Type = [int]; Minimum = 1; Maximum = 64 }
+        DefaultPort             = @{ Default = 22; Type = [int]; Minimum = 1; Maximum = 65535 }
+        LogPath                 = @{ Default = 'logs'; Type = [string] }
+        LogLevel                = @{ Default = 'Info'; Type = [string]; Allowed = @('Error', 'Warning', 'Info', 'Verbose') }
+        ConnectTimeoutSeconds   = @{ Default = 5; Type = [int]; Minimum = 1; Maximum = 60 }
+        CommandTimeoutSeconds   = @{ Default = 60; Type = [int]; Minimum = 5; Maximum = 600 }
+        MaxParallelHosts        = @{ Default = 10; Type = [int]; Minimum = 1; Maximum = 64 }
+        HttpTimeoutSeconds      = @{ Default = 30; Type = [int]; Minimum = 1; Maximum = 300 }
+        HttpMaxAttempts         = @{ Default = 4; Type = [int]; Minimum = 1; Maximum = 10 }
+        HttpRetryDelaySeconds   = @{ Default = 2; Type = [int]; Minimum = 1; Maximum = 60 }
+        HttpMaxRetryWaitSeconds = @{ Default = 120; Type = [int]; Minimum = 1; Maximum = 3600 }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.
