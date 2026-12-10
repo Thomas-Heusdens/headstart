@@ -2,6 +2,10 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-10
+
+- Added `Group-HeadStartPackageVersion`: groups packages into unique lookup keys of ecosystem, source package and source version, sorted in ordinal order, with Pester tests.
+
 ## 2026-12-09
 
 - Added the setting `MaxParallelHosts` (default 10, 1 to 64).

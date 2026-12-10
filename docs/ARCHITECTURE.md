@@ -17,6 +17,7 @@ HeadStart/
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
+│     ├─ Group-HeadStartPackageVersion.ps1  groups packages into unique, sorted lookup keys: ecosystem, source package and source version
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
 │     ├─ Invoke-HeadStartApiRequest.ps1  sends one request to a data source through the cache, with a stale answer as fallback
@@ -51,6 +52,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Get-HeadStartNvdAccess.Tests.ps1  Pester tests for Get-HeadStartNvdAccess
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
+│  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
 │  │     ├─ Invoke-HeadStartApiRequest.Tests.ps1  Pester tests for Invoke-HeadStartApiRequest
@@ -138,6 +140,19 @@ For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, pi
 | 3. Create the packages | `New-HeadStartPackage` | |
 
 `Running` is `Yes` for a package that owns the program of a running service, `No` for the other packages when systemd answered, and `Unknown` when the services are not known.
+
+## Lookup keys
+
+`Group-HeadStartPackageVersion` takes the collected packages and returns one `List` of hashtables, one per unique combination of OSV ecosystem (from the package's host), source package name and source version:
+
+| Key | Content |
+| --- | --- |
+| `Ecosystem` | OSV ecosystem of the hosts (`Debian:12`) |
+| `Name` | source package name (`openssl`) |
+| `Version` | source package version |
+| `Packages` | every `HeadStart.Package` with this ecosystem, source name and source version, in input order (references) |
+
+The keys are sorted by ecosystem, name and version in ordinal order. A package whose host has no ecosystem is refused.
 
 ## HTTP requests
 

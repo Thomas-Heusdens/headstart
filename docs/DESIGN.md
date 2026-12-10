@@ -168,6 +168,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Loading the module:** a new runspace has no HeadStart functions, so it loads the module from its own folder. The runspaces load it one at a time, with a lock on one shared object: once, in a manual test, one of three runspaces that loaded the same files at the same moment failed with "An item with the same key has already been added". It could not be reproduced, but the lock costs only a fraction of a second per runspace.
 - **Errors as data:** a stopping error in one runspace only ends that runspace (R53), and `-Parallel` refused `-ErrorAction` in a test. So each runspace returns its error as data, and `Invoke-HeadStartCollection` throws it, which stops the run and the other runspaces. Only an error that is not about one host gets there, such as a missing ssh program.
 
+## Lookup keys
+
+- **Alternatives:** one lookup per package on each host; one lookup per binary package; one lookup per unique combination of ecosystem, source package and source version.
+- **Choice:** the last one. `Group-HeadStartPackageVersion` returns each combination once, with the packages it covers.
+- **Why:** the same version is often installed on many hosts, and several binary packages (`libssl3`, `openssl`) come from one source package, so a version on 1,000 hosts is looked up once. OSV lists Debian and Ubuntu packages by source package and source version (`docs/ANALYSIS.md`); the binary version can differ (`bash` `5.2.15-2+b13` is built from source version `5.2.15-2`). The ecosystem is part of the key, because the same version can be vulnerable on one release and fixed on another.
+- **Sorted, ordinal:** the alternatives were no order (the order of the input, which depends on the host list) and a culture-sensitive sort (the language settings of the computer can change the result, R67). Ordinal order compares character by character and is never affected by the culture (R67), so the same packages always give the same keys in the same order, and the same requests to a data source.
+- **Packages as references:** each key keeps the package objects themselves, so a result for a key can be linked back to every package and host it covers.
+- **Fast enough for a large fleet:** 132,000 packages (132 per host on 1,000 hosts) take about 2.5 seconds. Reading a key with the indexer instead of `TryGetValue` with `[ref]` made the loop more than twice as fast.
+- **A package without an ecosystem is refused:** only a host that passed the check has an ecosystem, and a package that cannot be looked up must never pass unnoticed. Parameter validation stops the call with the reason.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.
