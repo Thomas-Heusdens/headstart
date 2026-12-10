@@ -12,6 +12,7 @@ Work log: what was added, changed or improved each day.
 - Fixed: `Invoke-HeadStartOsvQueryBatch` refuses an answer that is a JSON list around one answer object.
 - Added the setting `OsvMaxParallelRequests` (default 8, 1 to 32).
 - Added `Get-HeadStartOsvRecordSet`: fetches the OSV record of many IDs, each once, with a fixed number of parallel workers and a progress bar, with Pester tests.
+- Added `Compare-HeadStartDebianVersion`: compares two Debian version numbers by the rules of Debian Policy, with Pester tests checked against dpkg.
 
 ## 2026-12-09
 

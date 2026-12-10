@@ -169,6 +169,14 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Loading the module:** a new runspace has no HeadStart functions, so it loads the module from its own folder. The runspaces load it one at a time, with a lock on one shared object: once, in a manual test, one of three runspaces that loaded the same files at the same moment failed with "An item with the same key has already been added". It could not be reproduced, but the lock costs only a fraction of a second per runspace.
 - **Errors as data:** a stopping error in one runspace only ends that runspace (R53), and `-Parallel` refused `-ErrorAction` in a test. So each runspace returns its error as data, and `Invoke-HeadStartCollection` throws it, which stops the run and the other runspaces. Only an error that is not about one host gets there, such as a missing ssh program.
 
+## Comparing Debian versions
+
+- **Alternatives:** compare versions as text or as `[version]`; ask `dpkg --compare-versions` on the host; compare in PowerShell by the rules of Debian Policy.
+- **Choice:** `Compare-HeadStartDebianVersion` follows Debian Policy 5.6.12 (R51): epoch as a number, then upstream version, then revision (after the last hyphen); in each, parts without digits (`~` first, then the end, then letters, then other characters) and parts with digits (as numbers) in turn.
+- **Why:** text puts `1.10` before `1.9`, and `[version]` cannot read `2.36-9+deb12u4` or `1.0~rc1`. Asking the host would send a value from OSV into a command on the host, and HeadStart only runs fixed commands there. Numbers are compared without their leading zeros, first by length, so a number of any length works.
+- **Checked against dpkg:** 32 pairs in the tests, both ways round, and 600 random pairs of real version numbers from the saved package lists and an OSV record all give the same result as `dpkg --compare-versions` on Debian 12.
+- **Strict input:** a version with an empty epoch, upstream version or revision (`:1.0`, `-1`, `1.0-`) is refused, as dpkg does.
+
 ## Lookup keys
 
 - **Alternatives:** one lookup per package on each host; one lookup per binary package; one lookup per unique combination of ecosystem, source package and source version.
