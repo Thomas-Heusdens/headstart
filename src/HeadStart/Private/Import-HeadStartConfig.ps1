@@ -61,6 +61,7 @@ function Import-HeadStartConfig {
         NvdApiKeyIntervalMilliseconds = @{ Default = 600; Type = [int]; Minimum = 100; Maximum = 60000 }
         OsvApiUrl                     = @{ Default = 'https://api.osv.dev'; Type = [string]; HttpsAddress = $true }
         OsvBatchSize                  = @{ Default = 1000; Type = [int]; Minimum = 1; Maximum = 1000 }
+        OsvMaxParallelRequests        = @{ Default = 8; Type = [int]; Minimum = 1; Maximum = 32 }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.

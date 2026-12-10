@@ -67,4 +67,8 @@
     # Most package versions in one request to OSV. OSV sends large answers in pages, which
     # HeadStart follows. A whole number from 1 to 1000.
     OsvBatchSize                  = 1000
+
+    # Number of OSV records fetched at the same time. OSV gives the details of each
+    # vulnerability in its own request. A whole number from 1 to 32; 1 fetches one at a time.
+    OsvMaxParallelRequests        = 8
 }

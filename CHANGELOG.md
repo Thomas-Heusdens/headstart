@@ -10,6 +10,8 @@ Work log: what was added, changed or improved each day.
 - Added `-WithoutVersion` to `Invoke-HeadStartOsvQueryBatch`: shows whether OSV has any record of a package in its ecosystem.
 - Added `Get-HeadStartOsvRecord`: fetches the full OSV record of one vulnerability ID through the cache, with Pester tests and a saved record as fixture.
 - Fixed: `Invoke-HeadStartOsvQueryBatch` refuses an answer that is a JSON list around one answer object.
+- Added the setting `OsvMaxParallelRequests` (default 8, 1 to 32).
+- Added `Get-HeadStartOsvRecordSet`: fetches the OSV record of many IDs, each once, with a fixed number of parallel workers and a progress bar, with Pester tests.
 
 ## 2026-12-09
 

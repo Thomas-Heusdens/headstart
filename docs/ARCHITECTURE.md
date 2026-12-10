@@ -16,6 +16,7 @@ HeadStart/
 │     ├─ Get-HeadStartCacheFile.ps1  returns the path of the cache file for one request to a data source
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
 │     ├─ Get-HeadStartOsvRecord.ps1  fetches the full OSV record of one vulnerability ID
+│     ├─ Get-HeadStartOsvRecordSet.ps1  fetches the OSV record of many IDs, each once, several at the same time, with a progress bar
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
 │     ├─ Group-HeadStartPackageVersion.ps1  groups packages into unique, sorted lookup keys: ecosystem, source package and source version
@@ -54,6 +55,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Get-HeadStartNvdAccess.Tests.ps1  Pester tests for Get-HeadStartNvdAccess
 │  │     ├─ Get-HeadStartOsvRecord.Tests.ps1  Pester tests for Get-HeadStartOsvRecord
+│  │     ├─ Get-HeadStartOsvRecordSet.Tests.ps1  Pester tests for Get-HeadStartOsvRecordSet
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
 │  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
@@ -196,6 +198,16 @@ With `-WithoutVersion`, each query holds only ecosystem and name, so OSV lists e
 | `Reason` | why the record is `Failed`; `$null` otherwise |
 
 A record is only used when it is a JSON object whose `id` is exactly the ID asked for. A failure writes no warning; it is in `Status` and `Reason`.
+
+`Get-HeadStartOsvRecordSet` runs `Get-HeadStartOsvRecord` once for every different ID (compared exactly, letter case included) and returns one `Dictionary` from each ID to its result. With `OsvMaxParallelRequests` 1 it fetches one record at a time in the current runspace; with more, that many workers in their own runspaces (`ForEach-Object -Parallel`) take IDs from one shared queue until it is empty. The progress bar counts the records fetched.
+
+| Situation | Result |
+| --- | --- |
+| Records fail | they stay `Failed` with their reason; one warning with the number, the first ID and its reason |
+| Records come from older saved answers | they stay `Stale`; one warning with the number and the time of the oldest |
+| A request writes a warning | not passed on; the two warnings above count the records instead |
+| A request writes an error | the first error of each kind is passed on; one warning counts the others |
+| An exception that is not about one record | the run stops |
 
 ## HTTP requests
 
@@ -346,3 +358,4 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `NvdApiKeyIntervalMilliseconds` | int | milliseconds between two NVD requests with an API key, 100 to 60000; default 600 |
 | `OsvApiUrl` | string | address of the OSV API, absolute `https` without a query or fragment; default `https://api.osv.dev` |
 | `OsvBatchSize` | int | most package versions in one request to OSV, 1 to 1000; default 1000 |
+| `OsvMaxParallelRequests` | int | number of OSV records fetched at the same time, 1 to 32; default 8 |

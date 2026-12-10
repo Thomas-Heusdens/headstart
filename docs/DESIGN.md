@@ -197,8 +197,17 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Choice:** `Get-HeadStartOsvRecord` fetches the full record of one ID with `GET /v1/vulns/<ID>` (R17), through `Invoke-HeadStartApiRequest`.
 - **Why:** querybatch returns only the ID and `modified` of each vulnerability (R16); the fixed version and the CVE are only in the full record. OSV has no request for many records at once. Each record is cached on its own, so a record shared by many package versions is fetched once: 59 records took 28 seconds the first time and 0.3 seconds from the cache.
 - **Exactly this record:** the answer is only used when it is a JSON object whose `id` is exactly the ID asked for, also in letter case, because OSV IDs are case-sensitive (R17). The ID itself is checked before it goes into the address.
-- **No warning per record:** a failed record is reported in `Status` and `Reason` only. A run can fetch thousands of records; when OSV cannot be reached, the caller reports them in one warning instead of one per record.
+- **No warning per record:** a failed record is reported in `Status` and `Reason` only. A run can fetch thousands of records; when OSV cannot be reached, `Get-HeadStartOsvRecordSet` reports them in one warning instead of one per record.
 - **Lists stay lists:** the JSON of an OSV answer is read with `-NoEnumerate`, so a list with one object is never taken for that object.
+
+## Fetching many OSV records
+
+- **Alternatives:** one record at a time; one `ForEach-Object -Parallel` iteration per ID; a fixed number of workers that share one queue of IDs.
+- **Choice:** `Get-HeadStartOsvRecordSet` starts `OsvMaxParallelRequests` workers (default 8, 1 to 32); each takes IDs from one `ConcurrentQueue` until it is empty (R69). With 1 it fetches one record at a time in the current runspace. Each runspace loads the module one at a time, with the same lock as the parallel collection.
+- **Why parallel:** an old Linux kernel version has more than 12,000 records, and each is its own request. On the test network a new connection took about 0.4 to 1.3 seconds; one at a time that is hours.
+- **Why a queue:** starting a `-Parallel` script block cost about 20 ms on the test machine, so one per ID would cost minutes on 12,000 records. A worker that waits for a slow connection does not hold the other IDs back: the other workers keep taking them from the queue. Each worker sends every result on at once, so the progress bar still counts per record (R53). Measured on the test network with 8 workers: 200 new records in 36 seconds (180 ms each), against 470 ms each with one iteration per ID and 1,288 ms each one at a time. Loading the module in 8 runspaces costs about 7 seconds once per run.
+- **One warning, not thousands:** the warnings of each request are not passed on. One warning counts the failed records, with the first ID and reason, and one the records from older saved answers, with the oldest time. Of the errors, the first of each kind is shown and a warning counts the rest.
+- **Each ID once:** IDs are compared exactly, letter case included, because OSV IDs are case-sensitive (R17).
 
 ## Does OSV know the package?
 
