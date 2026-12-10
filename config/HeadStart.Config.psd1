@@ -59,4 +59,12 @@
     # Milliseconds between two NVD requests with an API key. NVD allows 50 requests per
     # 30 seconds with a key: 600. A whole number from 100 to 60000.
     NvdApiKeyIntervalMilliseconds = 600
+
+    # Address of the OSV API, which tells which package versions have a known vulnerability.
+    # Only https, without a query; HeadStart adds the path of each request (/v1/querybatch).
+    OsvApiUrl                     = 'https://api.osv.dev'
+
+    # Most package versions in one request to OSV. OSV sends large answers in pages, which
+    # HeadStart follows. A whole number from 1 to 1000.
+    OsvBatchSize                  = 1000
 }

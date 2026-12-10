@@ -59,6 +59,7 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Why:** one place defines every setting, so no number is hidden in the code, and a file only needs the settings it changes.
 - **Unknown settings are refused, not ignored:** a typo such as `MaxParalel` would otherwise silently keep the default, and a password or API key put in the file would be read. The error names the setting but never repeats its value, and lists every problem at once.
 - **Settings that depend on each other:** `CommandTimeoutSeconds` must be at least `ConnectTimeoutSeconds`, because the time for a command includes its connection; otherwise a slow connection would be stopped as a time-out of the command. The check runs on the final values, after the file and the overrides, so an override can fix a value from the file.
+- **Addresses:** a data source address (`OsvApiUrl`) must be an absolute `https` address without a query or fragment, because HeadStart adds the path of each request to it. A wrong address stops the run before any host is scanned, not at the first request.
 - **Read as data:** the file is read with `Import-PowerShellDataFile`, which imports the data without running code (R34); `Invoke-Expression` or dot-sourcing would run any command in the file. A value must already have the right type (`'22'` as text is refused for a port) instead of being converted.
 - **Result as an object:** the settings are returned as a `HeadStart.Config` object instead of a hashtable, so the fields have a fixed order and a function can check what it receives, like the other objects.
 
@@ -177,6 +178,18 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Packages as references:** each key keeps the package objects themselves, so a result for a key can be linked back to every package and host it covers.
 - **Fast enough for a large fleet:** 132,000 packages (132 per host on 1,000 hosts) take about 2.5 seconds. Reading a key with the indexer instead of `TryGetValue` with `[ref]` made the loop more than twice as fast.
 - **A package without an ecosystem is refused:** only a host that passed the check has an ecosystem, and a package that cannot be looked up must never pass unnoticed. Parameter validation stops the call with the reason.
+
+## Asking OSV
+
+- **Alternatives:** one `POST /v1/query` per package version (R15); one `POST /v1/querybatch` with every package version; `querybatch` in batches of at most `OsvBatchSize`.
+- **Choice:** the last one, in `Invoke-HeadStartOsvQueryBatch`, through `Invoke-HeadStartApiRequest` with source `OSV` (R16).
+- **Why:** one request answers many package versions: the 154 package versions of a Debian 12 and an Ubuntu 24.04 host take one request instead of 154. The OSV documentation gives no maximum number of queries per request (R16); `OsvBatchSize` (default and maximum 1,000) keeps each request and its answer at a known size, so a large fleet never depends on a limit OSV does not promise.
+- **No gap between requests:** the OSV documentation states no rate limit, so the minimum gap is 0. A 429 is still handled by the retries.
+- **Every page:** OSV splits a result above 1,000 vulnerabilities per query, or 3,000 per request, into pages, and marks a result that continues with a `next_page_token` (R16). HeadStart asks again for those package versions only, with the token, until none is left. Measured: an old Linux kernel version has 12,448 vulnerability IDs in 13 pages.
+- **Cached like any request:** the same query always gave the same token in a test, so a follow-up page is saved and read from the cache like the first one. A run with the same package versions within `CacheMaxAgeHours` sent no request: 16 answers in 0.6 seconds instead of 62. The JSON of a request is built from ordered dictionaries (`[ordered]`), because the order of the keys of a normal hashtable is not fixed (R68); otherwise the same request could get another text and another cache file.
+- **A failure stays local:** a request that fails, or an answer that is not one result per query, fails only the package versions of that request, with one warning and the reason; the other requests still go out. A result that cannot be read fails only its own package version. The same token twice fails that package version instead of asking for the same page forever.
+- **IDs checked:** an ID is put in the address of a later request, so only IDs of letters, digits, `.`, `_` and `-` are accepted. A value from the answer is never repeated in a reason or warning.
+- **Empty is not failed:** an answer without vulnerabilities for a package version gives an empty ID list with status `Fresh` or `Stale`; only a missing or unusable answer gives `Failed`.
 
 ## HTTP requests
 

@@ -25,6 +25,7 @@ HeadStart/
 │     ├─ Invoke-HeadStartHostCollection.ps1  runs the collector for the operating system of one host; a failure gives a CollectFailed host
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
 │     ├─ Invoke-HeadStartHttpRequest.ps1  sends one HTTPS request with a time limit and retries, and returns the body
+│     ├─ Invoke-HeadStartOsvQueryBatch.ps1  asks OSV which vulnerabilities affect each lookup key, in batches, following every page
 │     ├─ Invoke-HeadStartProcess.ps1  runs a program with a time limit and returns its output, error lines and exit code
 │     ├─ Invoke-HeadStartSsh.ps1   runs one fixed, read-only command on a host over ssh, with a time limit, and classifies failures
 │     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
@@ -60,6 +61,7 @@ HeadStart/
 │  │     ├─ Invoke-HeadStartHostCollection.Tests.ps1  Pester tests for Invoke-HeadStartHostCollection
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
 │  │     ├─ Invoke-HeadStartHttpRequest.Tests.ps1  Pester tests for Invoke-HeadStartHttpRequest
+│  │     ├─ Invoke-HeadStartOsvQueryBatch.Tests.ps1  Pester tests for Invoke-HeadStartOsvQueryBatch
 │  │     ├─ Invoke-HeadStartProcess.Tests.ps1  Pester tests for Invoke-HeadStartProcess
 │  │     ├─ Invoke-HeadStartSsh.Tests.ps1    Pester tests for Invoke-HeadStartSsh
 │  │     ├─ New-HeadStartAction.Tests.ps1    Pester tests for New-HeadStartAction
@@ -79,6 +81,10 @@ HeadStart/
 │     │  ├─ debian-12.txt          saved dpkg-query package list of Debian 12
 │     │  ├─ debian-12-multiarch-removed.txt  Debian 12 with a package for a second architecture and a removed package
 │     │  └─ ubuntu-24.04.txt       saved dpkg-query package list of Ubuntu 24.04
+│     ├─ osv/
+│     │  ├─ querybatch.json        saved OSV querybatch answer for three package versions: one with vulnerabilities, two without
+│     │  ├─ querybatch-page-1.json  saved first page of a large OSV result, with a next_page_token
+│     │  └─ querybatch-page-last.json  saved last page of the same result, without a token
 │     ├─ os-release/
 │     │  ├─ *.os-release           saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
 │     │  └─ Ecosystems.psd1        the OSV ecosystem name of each saved Debian and Ubuntu release with a version number
@@ -153,6 +159,25 @@ For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, pi
 | `Packages` | every `HeadStart.Package` with this ecosystem, source name and source version, in input order (references) |
 
 The keys are sorted by ecosystem, name and version in ordinal order. A package whose host has no ecosystem is refused.
+
+## Asking OSV
+
+`Invoke-HeadStartOsvQueryBatch` sends the lookup keys to `<OsvApiUrl>/v1/querybatch`, at most `OsvBatchSize` per request, through `Invoke-HeadStartApiRequest` (source `OSV`, no gap between requests). When a result has a `next_page_token`, it asks again for those keys only, with the token, until no token is left. It returns one `List` of hashtables, one per key in input order:
+
+| Field | Content |
+| --- | --- |
+| `Key` | the lookup key (a reference) |
+| `Status` | `Fresh`, `Stale` (an older saved answer was used for at least one page) or `Failed` (no usable answer) |
+| `RetrievedAt` | when the oldest answer used for the key arrived (UTC); `$null` without an answer |
+| `VulnIds` | the IDs of the vulnerabilities OSV lists for the key, each once; empty when it lists none |
+| `Reason` | why the key is `Failed`; `$null` otherwise |
+
+| Situation | Result |
+| --- | --- |
+| OSV answers | `Fresh` or `Stale`, with the IDs of every page |
+| The request fails (after the retries, and without a saved answer) | every key of that request `Failed`, one warning |
+| The answer is not one result per query in the documented form | every key of that request `Failed`, one warning |
+| The result of one key is not in the documented form, holds an invalid ID or repeats the token of the page before | that key `Failed` (IDs already found are kept), one warning |
 
 ## HTTP requests
 
@@ -301,3 +326,5 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `NvdApiKeySecretName` | string | name of the SecretManagement secret that holds the NVD API key; default `HeadStart-NvdApiKey` |
 | `NvdIntervalMilliseconds` | int | milliseconds between two NVD requests without an API key, 100 to 60000; default 6000 |
 | `NvdApiKeyIntervalMilliseconds` | int | milliseconds between two NVD requests with an API key, 100 to 60000; default 600 |
+| `OsvApiUrl` | string | address of the OSV API, absolute `https` without a query or fragment; default `https://api.osv.dev` |
+| `OsvBatchSize` | int | most package versions in one request to OSV, 1 to 1000; default 1000 |
