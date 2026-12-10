@@ -188,9 +188,10 @@ function Invoke-HeadStartOsvQueryBatch {
                 $PSCmdlet.WriteError($record)
             }
 
+            # -NoEnumerate: without it, a JSON list with one object would come out as that object.
             $data = $null
             try {
-                $data = ConvertFrom-Json -InputObject $answer.Content -AsHashtable -ErrorAction Stop
+                $data = ConvertFrom-Json -InputObject $answer.Content -AsHashtable -NoEnumerate -ErrorAction Stop
             } catch {
                 Write-Verbose "The answer of OSV is not valid JSON: $($_.Exception.Message)"
             }

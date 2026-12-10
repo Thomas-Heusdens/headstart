@@ -388,6 +388,7 @@ Describe 'Invoke-HeadStartOsvQueryBatch' {
             @{ Case = 'no results field'; Content = '{"other":[]}' }
             @{ Case = 'results that are not a list'; Content = '{"results":"none"}' }
             @{ Case = 'a JSON list instead of an object'; Content = '[{},{}]' }
+            @{ Case = 'a JSON list around one answer object'; Content = '[{"results":[{},{}]}]' }
         ) {
             $script:content = $Content
             Mock Invoke-HeadStartApiRequest -ModuleName HeadStart {

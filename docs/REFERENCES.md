@@ -20,7 +20,7 @@ Every source that something in this project is based on; code adapted from a sou
 | R14 | [OSV ecosystems list](https://osv-vulnerabilities.storage.googleapis.com/ecosystems.txt) (OSV.dev) | 2026-12-03 | `docs/ANALYSIS.md` |
 | R15 | [POST /v1/query](https://google.github.io/osv.dev/post-v1-query/) (OSV.dev API documentation) | 2026-12-03 | `docs/ANALYSIS.md` (test queries), `docs/DESIGN.md` (asking OSV) |
 | R16 | [POST /v1/querybatch](https://google.github.io/osv.dev/post-v1-querybatch/) (OSV.dev API documentation) | 2026-12-10 | `docs/ANALYSIS.md`, `src/HeadStart/Private/Invoke-HeadStartOsvQueryBatch.ps1`, `docs/DESIGN.md` (batch query, pagination with `page_token`, no documented maximum of queries) |
-| R17 | [GET /v1/vulns/{id}](https://google.github.io/osv.dev/get-v1-vulns/) (OSV.dev API documentation) | 2026-12-03 | `docs/ANALYSIS.md` |
+| R17 | [GET /v1/vulns/{id}](https://google.github.io/osv.dev/get-v1-vulns/) (OSV.dev API documentation) | 2026-12-10 | `docs/ANALYSIS.md`, `src/HeadStart/Private/Get-HeadStartOsvRecord.ps1`, `docs/DESIGN.md` (one record per ID; IDs are case-sensitive) |
 | R18 | [Vulnerability APIs](https://nvd.nist.gov/developers/vulnerabilities) (NVD) | 2026-12-03 | `docs/ANALYSIS.md` (CVE API 2.0, `cveIds`, CVSS metrics, KEV fields) |
 | R19 | [Getting Started](https://nvd.nist.gov/developers/start-here) (NVD developers) | 2026-12-03 | `docs/ANALYSIS.md` (rate limits, pause between requests) |
 | R20 | [CVEDB API - Fast Vulnerability Lookups](https://cvedb.shodan.io/) (Shodan) | 2026-12-03 | `docs/ANALYSIS.md` (fields, cost, update frequency) |

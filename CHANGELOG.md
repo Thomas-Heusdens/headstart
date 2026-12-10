@@ -8,6 +8,8 @@ Work log: what was added, changed or improved each day.
 - Added the settings `OsvApiUrl` (default `https://api.osv.dev`, checked as an https address) and `OsvBatchSize` (default 1000, 1 to 1000).
 - Added `Invoke-HeadStartOsvQueryBatch`: asks OSV which vulnerabilities affect each lookup key, in batches, following every page, with Pester tests and saved OSV answers as fixtures.
 - Added `-WithoutVersion` to `Invoke-HeadStartOsvQueryBatch`: shows whether OSV has any record of a package in its ecosystem.
+- Added `Get-HeadStartOsvRecord`: fetches the full OSV record of one vulnerability ID through the cache, with Pester tests and a saved record as fixture.
+- Fixed: `Invoke-HeadStartOsvQueryBatch` refuses an answer that is a JSON list around one answer object.
 
 ## 2026-12-09
 

@@ -191,6 +191,15 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **IDs checked:** an ID is put in the address of a later request, so only IDs of letters, digits, `.`, `_` and `-` are accepted. A value from the answer is never repeated in a reason or warning.
 - **Empty is not failed:** an answer without vulnerabilities for a package version gives an empty ID list with status `Fresh` or `Stale`; only a missing or unusable answer gives `Failed`.
 
+## OSV records
+
+- **Alternatives:** read the version ranges from the querybatch answer; fetch the full record per ID.
+- **Choice:** `Get-HeadStartOsvRecord` fetches the full record of one ID with `GET /v1/vulns/<ID>` (R17), through `Invoke-HeadStartApiRequest`.
+- **Why:** querybatch returns only the ID and `modified` of each vulnerability (R16); the fixed version and the CVE are only in the full record. OSV has no request for many records at once. Each record is cached on its own, so a record shared by many package versions is fetched once: 59 records took 28 seconds the first time and 0.3 seconds from the cache.
+- **Exactly this record:** the answer is only used when it is a JSON object whose `id` is exactly the ID asked for, also in letter case, because OSV IDs are case-sensitive (R17). The ID itself is checked before it goes into the address.
+- **No warning per record:** a failed record is reported in `Status` and `Reason` only. A run can fetch thousands of records; when OSV cannot be reached, the caller reports them in one warning instead of one per record.
+- **Lists stay lists:** the JSON of an OSV answer is read with `-NoEnumerate`, so a list with one object is never taken for that object.
+
 ## Does OSV know the package?
 
 - **Alternatives:** treat every package version without a match as not vulnerable; ask OSV again without the version; keep a list of packages OSV covers.

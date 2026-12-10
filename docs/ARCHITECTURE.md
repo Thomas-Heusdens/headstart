@@ -15,6 +15,7 @@ HeadStart/
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
 │     ├─ Get-HeadStartCacheFile.ps1  returns the path of the cache file for one request to a data source
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
+│     ├─ Get-HeadStartOsvRecord.ps1  fetches the full OSV record of one vulnerability ID
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
 │     ├─ Group-HeadStartPackageVersion.ps1  groups packages into unique, sorted lookup keys: ecosystem, source package and source version
@@ -52,6 +53,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartCacheFile.Tests.ps1  Pester tests for Get-HeadStartCacheFile
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Get-HeadStartNvdAccess.Tests.ps1  Pester tests for Get-HeadStartNvdAccess
+│  │     ├─ Get-HeadStartOsvRecord.Tests.ps1  Pester tests for Get-HeadStartOsvRecord
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
 │  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
@@ -85,7 +87,8 @@ HeadStart/
 │     │  ├─ querybatch.json        saved OSV querybatch answer for three package versions: one with vulnerabilities, two without
 │     │  ├─ querybatch-page-1.json  saved first page of a large OSV result, with a next_page_token
 │     │  ├─ querybatch-page-last.json  saved last page of the same result, without a token
-│     │  └─ querybatch-without-version.json  saved OSV answer without versions: a package with records, one without, and an unknown name
+│     │  ├─ querybatch-without-version.json  saved OSV answer without versions: a package with records, one without, and an unknown name
+│     │  └─ vuln-DEBIAN-CVE-2010-4756.json  saved full OSV record of one vulnerability
 │     ├─ os-release/
 │     │  ├─ *.os-release           saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
 │     │  └─ Ecosystems.psd1        the OSV ecosystem name of each saved Debian and Ubuntu release with a version number
@@ -181,6 +184,18 @@ The keys are sorted by ecosystem, name and version in ordinal order. A package w
 | The result of one key is not in the documented form, holds an invalid ID or repeats the token of the page before | that key `Failed` (IDs already found are kept), one warning |
 
 With `-WithoutVersion`, each query holds only ecosystem and name, so OSV lists every record it has for the package, whatever the version. An empty `VulnIds` then means OSV has no record of the package in that ecosystem. One ID is enough to know that, so a next page is only asked for while a key has no ID yet; `VulnIds` holds the records found so far, not the vulnerabilities of the version.
+
+`Get-HeadStartOsvRecord` fetches the full record of one ID from `<OsvApiUrl>/v1/vulns/<ID>`, through `Invoke-HeadStartApiRequest` (source `OSV`, no gap). It returns one hashtable:
+
+| Field | Content |
+| --- | --- |
+| `Id` | the ID that was asked for |
+| `Status` | `Fresh`, `Stale` (an older saved answer was used) or `Failed` (no usable record) |
+| `RetrievedAt` | when the answer arrived (UTC); `$null` without an answer |
+| `Record` | the record as a hashtable, read from the JSON of the answer; `$null` when `Failed` |
+| `Reason` | why the record is `Failed`; `$null` otherwise |
+
+A record is only used when it is a JSON object whose `id` is exactly the ID asked for. A failure writes no warning; it is in `Status` and `Reason`.
 
 ## HTTP requests
 
