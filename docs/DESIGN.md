@@ -191,6 +191,14 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **IDs checked:** an ID is put in the address of a later request, so only IDs of letters, digits, `.`, `_` and `-` are accepted. A value from the answer is never repeated in a reason or warning.
 - **Empty is not failed:** an answer without vulnerabilities for a package version gives an empty ID list with status `Fresh` or `Stale`; only a missing or unusable answer gives `Failed`.
 
+## Does OSV know the package?
+
+- **Alternatives:** treat every package version without a match as not vulnerable; ask OSV again without the version; keep a list of packages OSV covers.
+- **Choice:** ask again without the version, with `Invoke-HeadStartOsvQueryBatch -WithoutVersion`, only for the package versions that got no match.
+- **Why:** an empty answer for a version does not say whether OSV looked at the package at all. Without the version, OSV lists every record of the package in its ecosystem, so an empty answer means OSV has no record of it. Measured on a Debian 12 and an Ubuntu 24.04 host: 102 of 154 package versions had no match; asked without the version, 39 of them have records in OSV and 63 have none (for example `adduser` and `base-files` on Debian 12). A list of covered packages would go out of date; the extra request is one batch (3.4 seconds for both steps together, then cached).
+- **Limit:** no record can also mean the package never had a vulnerability. OSV cannot tell the two apart, so a package without a record is never reported as safe.
+- **One ID is enough:** without the version, a key with an ID needs no next page. A page without IDs can still carry a token when the whole request passes the page limit (R16), so that key is asked again.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.

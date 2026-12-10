@@ -22,6 +22,11 @@
     A failed request or an answer that cannot be read only fails the keys it was for, with one
     warning; the other keys are still asked. An empty ID list means OSV answered and lists no
     vulnerability for that version, never that the request failed.
+
+    With -WithoutVersion, the version is left out of each query, so OSV lists every record it has
+    for the package in that ecosystem, whatever the version. This shows whether OSV knows the
+    package at all: one ID is enough, so the next page is only asked for while a key has no ID
+    yet. VulnIds then holds the records found so far, not the vulnerabilities of the version.
 .PARAMETER LookupKey
     The lookup keys: hashtables with Ecosystem, Name and Version, as Group-HeadStartPackageVersion
     returns them. May be empty.
@@ -29,6 +34,9 @@
     The address of the OSV API, https only: the OsvApiUrl setting. /v1/querybatch is added to it.
 .PARAMETER BatchSize
     The most package versions in one request, 1 to 1000: the OsvBatchSize setting.
+.PARAMETER WithoutVersion
+    Leaves the version out of each query, to find out whether OSV has any record of the package
+    in its ecosystem.
 .PARAMETER CachePath
     The cache folder: the CachePath setting.
 .PARAMETER CacheMaxAgeHours
@@ -47,6 +55,11 @@
     $results | ForEach-Object { '{0} {1}: {2} {3}' -f $_.Key.Name, $_.Key.Version, $_.Status, $_.VulnIds.Count }
 
     Asks OSV about every lookup key and shows the status and number of vulnerabilities of each.
+.EXAMPLE
+    $known = Invoke-HeadStartOsvQueryBatch -LookupKey $keys -ApiUrl 'https://api.osv.dev' -BatchSize 1000 -WithoutVersion @http
+    $known | Where-Object { $_.Status -ne 'Failed' -and $_.VulnIds.Count -eq 0 } | ForEach-Object { $_.Key.Name }
+
+    Shows the packages OSV has no record of at all in their ecosystem.
 #>
 function Invoke-HeadStartOsvQueryBatch {
     [CmdletBinding()]
@@ -69,6 +82,9 @@ function Invoke-HeadStartOsvQueryBatch {
         [Parameter(Mandatory)]
         [ValidateRange(1, 1000)]
         [int]$BatchSize,
+
+        [Parameter()]
+        [switch]$WithoutVersion,
 
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
@@ -138,7 +154,9 @@ function Invoke-HeadStartOsvQueryBatch {
             $queries = foreach ($state in $pending) {
                 $query = [ordered]@{
                     package = [ordered]@{ ecosystem = $state.Key.Ecosystem; name = $state.Key.Name }
-                    version = $state.Key.Version
+                }
+                if (-not $WithoutVersion) {
+                    $query['version'] = $state.Key.Version
                 }
                 if ($state.Token) {
                     $query['page_token'] = $state.Token
@@ -241,7 +259,10 @@ function Invoke-HeadStartOsvQueryBatch {
                     }
                 }
 
-                if ($token) {
+                # Without the version, one ID shows that OSV knows the package: no next page needed.
+                # A page without IDs can still have a token, when the whole request passes the
+                # page limit, so that key is asked again.
+                if ($token -and -not ($WithoutVersion -and $state.VulnIds.Count -gt 0)) {
                     # The same token twice would ask for the same page forever.
                     if ($token -ceq $state.Token) {
                         $state.Status = 'Failed'

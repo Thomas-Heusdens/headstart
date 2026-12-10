@@ -11,6 +11,7 @@ BeforeAll {
     $script:firstPage = Get-Content -LiteralPath (Join-Path $fixtureDirectory 'querybatch-page-1.json') -Raw
     $script:lastPage = Get-Content -LiteralPath (Join-Path $fixtureDirectory 'querybatch-page-last.json') -Raw
     $script:firstPageToken = ($script:firstPage | ConvertFrom-Json).results[0].next_page_token
+    $script:withoutVersionAnswer = Get-Content -LiteralPath (Join-Path $fixtureDirectory 'querybatch-without-version.json') -Raw
 }
 
 AfterAll {
@@ -52,6 +53,8 @@ Describe 'Invoke-HeadStartOsvQueryBatch' {
             Maximum number of queries per request.
         .PARAMETER ApiUrl
             The OSV API address.
+        .PARAMETER WithoutVersion
+            Asks without the version.
         .EXAMPLE
             Invoke-QueryBatch -LookupKey @(New-Key -Name 'glibc' -Version '2.36-9')
             Asks OSV about one key with the current mock.
@@ -60,14 +63,15 @@ Describe 'Invoke-HeadStartOsvQueryBatch' {
             param(
                 [AllowEmptyCollection()][object[]]$LookupKey,
                 [int]$BatchSize = 1000,
-                [string]$ApiUrl = 'https://osv.example.test'
+                [string]$ApiUrl = 'https://osv.example.test',
+                [switch]$WithoutVersion
             )
 
-            $arguments = @{ LookupKey = $LookupKey; BatchSize = $BatchSize; ApiUrl = $ApiUrl }
+            $arguments = @{ LookupKey = $LookupKey; BatchSize = $BatchSize; ApiUrl = $ApiUrl; WithoutVersion = [bool]$WithoutVersion }
             InModuleScope HeadStart -Parameters $arguments {
-                param($LookupKey, $BatchSize, $ApiUrl)
+                param($LookupKey, $BatchSize, $ApiUrl, $WithoutVersion)
                 $settings = @{ CachePath = 'TestDrive:/cache'; CacheMaxAgeHours = 24; TimeoutSeconds = 30; MaxAttempts = 4; RetryDelaySeconds = 2; MaxRetryWaitSeconds = 120 }
-                $records = @(Invoke-HeadStartOsvQueryBatch -LookupKey $LookupKey -ApiUrl $ApiUrl -BatchSize $BatchSize @settings 2>&1 3>&1)
+                $records = @(Invoke-HeadStartOsvQueryBatch -LookupKey $LookupKey -ApiUrl $ApiUrl -BatchSize $BatchSize -WithoutVersion:$WithoutVersion @settings 2>&1 3>&1)
                 @{
                     Output   = @($records | Where-Object { $_ -is [System.Collections.Generic.List[hashtable]] })
                     Errors   = @($records | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
@@ -263,6 +267,70 @@ Describe 'Invoke-HeadStartOsvQueryBatch' {
             $result.Output[0][0].Reason | Should -BeLike '*same page*'
             $result.Output[0][0].VulnIds.Count | Should -Be 1000
             $result.Warnings.Count | Should -Be 1
+        }
+    }
+
+    Context 'without the version' {
+        It 'sends every key without its version, as fixed JSON' {
+            $keys = @(
+                New-Key -Name 'bash' -Version '5.2.15-2'
+                New-Key -Name 'base-files' -Version '12.4+deb12u15'
+            )
+
+            $null = Invoke-QueryBatch -LookupKey $keys -WithoutVersion
+
+            $script:sentBodies[0] | Should -BeExactly '{"queries":[{"package":{"ecosystem":"Debian:12","name":"bash"}},{"package":{"ecosystem":"Debian:12","name":"base-files"}}]}'
+        }
+
+        It 'returns the record IDs for a known package and none for a package without records (real answer)' {
+            Mock Invoke-HeadStartApiRequest -ModuleName HeadStart {
+                @{ Content = $script:withoutVersionAnswer; Status = 'Fresh'; RetrievedAt = $script:now; FromCache = $false }
+            }
+            $keys = @(
+                New-Key -Name 'bash' -Version '5.2.15-2'
+                New-Key -Name 'base-files' -Version '12.4+deb12u15'
+                New-Key -Name 'headstart-no-such-package' -Version '1.0-1'
+            )
+
+            $result = Invoke-QueryBatch -LookupKey $keys -WithoutVersion
+
+            $result.Output[0][0].VulnIds.Count | Should -Be 16
+            $result.Output[0][1].VulnIds.Count | Should -Be 0
+            $result.Output[0][2].VulnIds.Count | Should -Be 0
+            @($result.Output[0] | ForEach-Object { $_.Status }) | Should -Be @('Fresh', 'Fresh', 'Fresh')
+        }
+
+        It 'does not ask for the next page of a key that already has an ID' {
+            Mock Invoke-HeadStartApiRequest -ModuleName HeadStart {
+                $first = ($script:firstPage | ConvertFrom-Json).results[0] | ConvertTo-Json -Depth 5 -Compress
+                @{ Content = "{""results"":[$first]}"; Status = 'Fresh'; RetrievedAt = $script:now; FromCache = $false }
+            }
+
+            $result = Invoke-QueryBatch -LookupKey @(New-Key -Name 'linux' -Version '6.1.27-1') -WithoutVersion
+
+            Should -Invoke Invoke-HeadStartApiRequest -ModuleName HeadStart -Times 1 -Exactly
+            $result.Output[0][0].VulnIds.Count | Should -Be 1000
+            $result.Output[0][0].Status | Should -BeExactly 'Fresh'
+        }
+
+        It 'asks for the next page, without the version, of a key whose page had no ID but a token' {
+            # When a request passes 3,000 vulnerabilities in total, OSV can return a query's
+            # first page empty with a token; that is not "no record".
+            Mock Invoke-HeadStartApiRequest -ModuleName HeadStart {
+                $script:sentBodies.Add($Body)
+                if ($Body -match 'page_token') {
+                    @{ Content = '{"results":[{"vulns":[{"id":"DEBIAN-CVE-2022-3715"}],"next_page_token":"next-2"}]}'; Status = 'Fresh'; RetrievedAt = $script:now; FromCache = $false }
+                } else {
+                    @{ Content = '{"results":[{"next_page_token":"next-1"},{}]}'; Status = 'Fresh'; RetrievedAt = $script:now; FromCache = $false }
+                }
+            }
+
+            $result = Invoke-QueryBatch -LookupKey @((New-Key -Name 'bash' -Version '5.2.15-2'), (New-Key -Name 'base-files' -Version '12.4+deb12u15')) -WithoutVersion
+
+            $script:sentBodies.Count | Should -Be 2
+            $script:sentBodies[1] | Should -BeExactly '{"queries":[{"package":{"ecosystem":"Debian:12","name":"bash"},"page_token":"next-1"}]}'
+            $result.Output[0][0].VulnIds | Should -Be @('DEBIAN-CVE-2022-3715')
+            $result.Output[0][1].VulnIds.Count | Should -Be 0
         }
     }
 

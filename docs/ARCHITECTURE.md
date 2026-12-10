@@ -84,7 +84,8 @@ HeadStart/
 │     ├─ osv/
 │     │  ├─ querybatch.json        saved OSV querybatch answer for three package versions: one with vulnerabilities, two without
 │     │  ├─ querybatch-page-1.json  saved first page of a large OSV result, with a next_page_token
-│     │  └─ querybatch-page-last.json  saved last page of the same result, without a token
+│     │  ├─ querybatch-page-last.json  saved last page of the same result, without a token
+│     │  └─ querybatch-without-version.json  saved OSV answer without versions: a package with records, one without, and an unknown name
 │     ├─ os-release/
 │     │  ├─ *.os-release           saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
 │     │  └─ Ecosystems.psd1        the OSV ecosystem name of each saved Debian and Ubuntu release with a version number
@@ -178,6 +179,8 @@ The keys are sorted by ecosystem, name and version in ordinal order. A package w
 | The request fails (after the retries, and without a saved answer) | every key of that request `Failed`, one warning |
 | The answer is not one result per query in the documented form | every key of that request `Failed`, one warning |
 | The result of one key is not in the documented form, holds an invalid ID or repeats the token of the page before | that key `Failed` (IDs already found are kept), one warning |
+
+With `-WithoutVersion`, each query holds only ecosystem and name, so OSV lists every record it has for the package, whatever the version. An empty `VulnIds` then means OSV has no record of the package in that ecosystem. One ID is enough to know that, so a next page is only asked for while a key has no ID yet; `VulnIds` holds the records found so far, not the vulnerabilities of the version.
 
 ## HTTP requests
 
