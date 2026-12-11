@@ -23,6 +23,7 @@ HeadStart/
 │     ├─ Get-HeadStartOsvRecordSet.ps1  fetches the OSV record of many IDs, each once, several at the same time, with a progress bar
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
 │     ├─ Get-HeadStartNvdCvss.ps1  asks the NVD for the CVSS score of each CVE, in batches, and gives the state of the NVD
+│     ├─ Get-HeadStartSeverityFactor.ps1  the severity factor of a finding: its CVSS score / 10, or the assumed CVSS / 10 without a score
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
 │     ├─ Group-HeadStartPackageVersion.ps1  groups packages into unique, sorted lookup keys: ecosystem, source package and source version
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
@@ -68,6 +69,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartOsvRecord.Tests.ps1  Pester tests for Get-HeadStartOsvRecord
 │  │     ├─ Get-HeadStartOsvRecordSet.Tests.ps1  Pester tests for Get-HeadStartOsvRecordSet
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
+│  │     ├─ Get-HeadStartSeverityFactor.Tests.ps1  Pester tests for Get-HeadStartSeverityFactor
 │  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
@@ -293,6 +295,14 @@ The version decides first (3.1, then 3.0, then 4.0, then 2.0); within a version 
 
 `$null` means not known; it is never an empty set, which would mean that no CVE is on the catalog.
 
+## Ranking factors
+
+Each ranking factor is one function that takes `-Finding` (a `HeadStart.Finding` with status `Vulnerable`) and `-Config` (the `HeadStart.Config`) and returns a `double` from 0 to 1. A `NotAssessed` finding is refused: it is not scored.
+
+| Factor | Function | Value |
+| --- | --- | --- |
+| Severity | `Get-HeadStartSeverityFactor` | `Cvss` / 10; without a CVSS score, `AssumedCvss` / 10 |
+
 ## HTTP requests
 
 `Invoke-HeadStartApiRequest` is the one entry point for a request to a data source:
@@ -446,3 +456,4 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `OsvBatchSize` | int | most package versions in one request to OSV, 1 to 1000; default 1000 |
 | `OsvMaxParallelRequests` | int | number of OSV records fetched at the same time, 1 to 32; default 8 |
 | `KevCatalogUrl` | string | address of the CISA KEV catalog as one JSON file, absolute `https` without a query or fragment; default `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` |
+| `AssumedCvss` | double | CVSS score used to rank a vulnerability without one, 0 to 10 (`7` and `7.0` are both accepted); default 7.0 |

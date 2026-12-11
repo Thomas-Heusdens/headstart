@@ -61,6 +61,7 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Settings that depend on each other:** `CommandTimeoutSeconds` must be at least `ConnectTimeoutSeconds`, because the time for a command includes its connection; otherwise a slow connection would be stopped as a time-out of the command. The check runs on the final values, after the file and the overrides, so an override can fix a value from the file.
 - **Addresses:** a data source address (`OsvApiUrl`) must be an absolute `https` address without a query or fragment, because HeadStart adds the path of each request to it. A wrong address stops the run before any host is scanned, not at the first request.
 - **Read as data:** the file is read with `Import-PowerShellDataFile`, which imports the data without running code (R34); `Invoke-Expression` or dot-sourcing would run any command in the file. A value must already have the right type (`'22'` as text is refused for a port) instead of being converted.
+- **Numbers with decimals:** a CVSS score has one decimal, so `AssumedCvss` is a `double` setting. Rejected: whole numbers in tenths (`70` for 7.0), which a user misreads. The data file gives `7` as an `int` and `7.0` as a `double`, so both are accepted and kept as a `double`; text, `$true`, a decimal literal (`7.0d`), NaN and infinity are refused.
 - **Result as an object:** the settings are returned as a `HeadStart.Config` object instead of a hashtable, so the fields have a fixed order and a function can check what it receives, like the other objects.
 
 ## Logging
@@ -267,6 +268,14 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Choice:** `Get-HeadStartKevCatalog` downloads the JSON file of CISA in one request through the cache and keeps only the CVE IDs, in a `HashSet`.
 - **Why:** the catalog is the source itself, so a CVE whose NVD score could not be fetched can still be checked against KEV. The file holds the whole catalog (1,825 CVEs, 1.9 MB, measured), so one request a day is enough, and looking up a CVE in the set takes the same time however large it is.
 - **The whole catalog or nothing:** every entry needs a `cveID` in the form of the CISA schema (R71). One entry that cannot be read makes the whole catalog unusable, because its CVE would otherwise look "not on KEV". A catalog that cannot be downloaded or read gives `$null`, never an empty set, so no CVE is counted as "not exploited" without proof.
+
+## Ranking factors
+
+- **Alternatives:** each factor takes only its own values (`-Cvss`, `-AssumedCvss`); every factor takes the same two objects, the finding and the settings.
+- **Choice:** the second. `Get-HeadStartSeverityFactor -Finding -Config` returns a number from 0 to 1, and reads the fields it needs itself.
+- **Why:** every factor is called the same way, so another factor is one new function with the same parameters, and a factor that later needs another field does not change how it is called. The objects are already checked by their factories, so the factor does not repeat those checks.
+- **No CVSS score is not safe:** a finding without a score gets `AssumedCvss` (default 7.0, the median of the scored CVEs measured), never 0 and never 10. CVSS 0.0 is a real score and stays 0.
+- **Exact division:** the score is divided by 10 as a `decimal`. In a `double`, 4.6 / 10 gives 0.45999999999999996; a CVSS score has one decimal, so the decimal division is exact.
 
 ## HTTP requests
 

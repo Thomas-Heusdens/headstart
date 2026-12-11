@@ -53,7 +53,7 @@ Describe 'Import-HeadStartConfig' {
         }
 
         $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
-        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests,KevCatalogUrl'
+        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests,KevCatalogUrl,AssumedCvss'
     }
 
     Context 'without a configuration file' {
@@ -93,6 +93,8 @@ Describe 'Import-HeadStartConfig' {
             $result.OsvBatchSize | Should -Be 1000
             $result.OsvMaxParallelRequests | Should -Be 8
             $result.KevCatalogUrl | Should -Be 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
+            $result.AssumedCvss | Should -Be 7.0
+            $result.AssumedCvss | Should -BeOfType [double]
         }
     }
 
@@ -210,7 +212,7 @@ Describe 'Import-HeadStartConfig' {
             $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
-                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests, KevCatalogUrl.*"
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests, KevCatalogUrl, AssumedCvss.*"
         }
 
         It 'never repeats the value of an unknown setting, so a secret is not shown' {
@@ -426,6 +428,44 @@ Describe 'Import-HeadStartConfig' {
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
                 Should -Throw -ExpectedMessage "*'OsvApiUrl'*must be an absolute https address*"
+        }
+
+        It 'uses AssumedCvss <Text> from the file, as a double' -ForEach @(
+            @{ Text = '0'; Expected = 0.0 }
+            @{ Text = '10'; Expected = 10.0 }
+            @{ Text = '10.0'; Expected = 10.0 }
+            @{ Text = '6.5'; Expected = 6.5 }
+            @{ Text = '8'; Expected = 8.0 }
+        ) {
+            $path = New-ConfigFile -Content "@{ AssumedCvss = $Text }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.AssumedCvss | Should -Be $Expected
+            $result.AssumedCvss | Should -BeOfType [double]
+        }
+
+        It 'rejects AssumedCvss <Text> in the file' -ForEach @(
+            @{ Text = '-0.1' }
+            @{ Text = '10.1' }
+            @{ Text = '11' }
+            @{ Text = "'7.0'" }
+            @{ Text = '$true' }
+            @{ Text = '$null' }
+            @{ Text = '7.0d' }
+        ) {
+            $path = New-ConfigFile -Content "@{ AssumedCvss = $Text }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'AssumedCvss'*must be a number from 0 to 10*"
+        }
+
+        It 'rejects an AssumedCvss override of <Name>' -ForEach @(
+            @{ Name = 'NaN'; Value = [double]::NaN }
+            @{ Name = 'infinity'; Value = [double]::PositiveInfinity }
+        ) {
+            { Invoke-ImportConfig -Parameters @{ Override = @{ AssumedCvss = $Value } } } |
+                Should -Throw -ExpectedMessage "*'AssumedCvss' in the overrides must be a number from 0 to 10*"
         }
 
         It 'uses an https address for the KEV catalog from the file' {

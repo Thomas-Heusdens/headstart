@@ -8,7 +8,8 @@
     keeps its default.
 
     Every value is checked for its type and limits, and CommandTimeoutSeconds must be at least
-    ConnectTimeoutSeconds. An unknown setting is refused, so a typo in
+    ConnectTimeoutSeconds. A setting that takes a number with decimals, such as AssumedCvss,
+    accepts 7 as well as 7.0 and is always returned as a double. An unknown setting is refused, so a typo in
     a setting name, or a password or key put in the file, stops the run instead of being ignored.
     All problems are reported together in one error, without repeating any value from the file.
 
@@ -65,6 +66,7 @@ function Import-HeadStartConfig {
         OsvBatchSize                  = @{ Default = 1000; Type = [int]; Minimum = 1; Maximum = 1000 }
         OsvMaxParallelRequests        = @{ Default = 8; Type = [int]; Minimum = 1; Maximum = 32 }
         KevCatalogUrl                 = @{ Default = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'; Type = [string]; HttpsAddress = $true }
+        AssumedCvss                   = @{ Default = 7.0; Type = [double]; Minimum = 0.0; Maximum = 10.0 }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.
@@ -108,7 +110,16 @@ function Import-HeadStartConfig {
             $setting = $settings[$name]
             $value = $layer.Values[$key]
 
-            $isValid = $value -is $setting.Type
+            if ($setting.Type -eq [double]) {
+                # A number without a decimal point, such as 7, is read from the file as an int.
+                # Text, $true and other types are refused; the value is kept as a double.
+                $isValid = $value -is [double] -or $value -is [int]
+                if ($isValid) {
+                    $value = [double]$value
+                }
+            } else {
+                $isValid = $value -is $setting.Type
+            }
             if ($isValid -and $value -is [string]) {
                 $isValid = -not [string]::IsNullOrWhiteSpace($value)
             }
@@ -134,6 +145,8 @@ function Import-HeadStartConfig {
                     $rule = 'an absolute https address without a query or fragment, such as https://api.osv.dev'
                 } elseif ($setting.Type -eq [int]) {
                     $rule = "a whole number from $($setting.Minimum) to $($setting.Maximum)"
+                } elseif ($setting.Type -eq [double]) {
+                    $rule = "a number from $($setting.Minimum) to $($setting.Maximum)"
                 } else {
                     $rule = 'text that is not empty'
                 }
