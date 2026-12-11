@@ -8,15 +8,20 @@ HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
 │  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
 │  └─ Private/
+│     ├─ Compare-HeadStartDebianVersion.ps1  compares two Debian version numbers by the rules of Debian Policy: -1, 0 or 1
 │     ├─ ConvertFrom-HeadStartDpkgOutput.ps1  reads the dpkg-query package list into one hashtable per installed package
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
+│     ├─ ConvertFrom-HeadStartOsvRecord.ps1  reads the CVEs and the fixed version for one installed package version from an OSV record
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
 │     ├─ Get-HeadStartCacheFile.ps1  returns the path of the cache file for one request to a data source
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
+│     ├─ Get-HeadStartOsvRecord.ps1  fetches the full OSV record of one vulnerability ID
+│     ├─ Get-HeadStartOsvRecordSet.ps1  fetches the OSV record of many IDs, each once, several at the same time, with a progress bar
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
+│     ├─ Group-HeadStartPackageVersion.ps1  groups packages into unique, sorted lookup keys: ecosystem, source package and source version
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
 │     ├─ Invoke-HeadStartApiRequest.ps1  sends one request to a data source through the cache, with a stale answer as fallback
@@ -24,6 +29,8 @@ HeadStart/
 │     ├─ Invoke-HeadStartHostCollection.ps1  runs the collector for the operating system of one host; a failure gives a CollectFailed host
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
 │     ├─ Invoke-HeadStartHttpRequest.ps1  sends one HTTPS request with a time limit and retries, and returns the body
+│     ├─ Invoke-HeadStartOsvMatching.ps1  turns the collected packages into findings with OSV, and gives the state of OSV
+│     ├─ Invoke-HeadStartOsvQueryBatch.ps1  asks OSV which vulnerabilities affect each lookup key, in batches, following every page
 │     ├─ Invoke-HeadStartProcess.ps1  runs a program with a time limit and returns its output, error lines and exit code
 │     ├─ Invoke-HeadStartSsh.ps1   runs one fixed, read-only command on a host over ssh, with a time limit, and classifies failures
 │     ├─ New-HeadStartAction.ps1   creates a HeadStart.Action object
@@ -42,15 +49,20 @@ HeadStart/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
 │  │  └─ Private/
+│  │     ├─ Compare-HeadStartDebianVersion.Tests.ps1  Pester tests for Compare-HeadStartDebianVersion, with results checked with dpkg
 │  │     ├─ ConvertFrom-HeadStartDpkgOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartDpkgOutput
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
+│  │     ├─ ConvertFrom-HeadStartOsvRecord.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsvRecord
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
 │  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
 │  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
 │  │     ├─ Get-HeadStartCacheFile.Tests.ps1  Pester tests for Get-HeadStartCacheFile
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Get-HeadStartNvdAccess.Tests.ps1  Pester tests for Get-HeadStartNvdAccess
+│  │     ├─ Get-HeadStartOsvRecord.Tests.ps1  Pester tests for Get-HeadStartOsvRecord
+│  │     ├─ Get-HeadStartOsvRecordSet.Tests.ps1  Pester tests for Get-HeadStartOsvRecordSet
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
+│  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
 │  │     ├─ Invoke-HeadStartApiRequest.Tests.ps1  Pester tests for Invoke-HeadStartApiRequest
@@ -58,6 +70,8 @@ HeadStart/
 │  │     ├─ Invoke-HeadStartHostCollection.Tests.ps1  Pester tests for Invoke-HeadStartHostCollection
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
 │  │     ├─ Invoke-HeadStartHttpRequest.Tests.ps1  Pester tests for Invoke-HeadStartHttpRequest
+│  │     ├─ Invoke-HeadStartOsvMatching.Tests.ps1  Pester tests for Invoke-HeadStartOsvMatching
+│  │     ├─ Invoke-HeadStartOsvQueryBatch.Tests.ps1  Pester tests for Invoke-HeadStartOsvQueryBatch
 │  │     ├─ Invoke-HeadStartProcess.Tests.ps1  Pester tests for Invoke-HeadStartProcess
 │  │     ├─ Invoke-HeadStartSsh.Tests.ps1    Pester tests for Invoke-HeadStartSsh
 │  │     ├─ New-HeadStartAction.Tests.ps1    Pester tests for New-HeadStartAction
@@ -77,6 +91,16 @@ HeadStart/
 │     │  ├─ debian-12.txt          saved dpkg-query package list of Debian 12
 │     │  ├─ debian-12-multiarch-removed.txt  Debian 12 with a package for a second architecture and a removed package
 │     │  └─ ubuntu-24.04.txt       saved dpkg-query package list of Ubuntu 24.04
+│     ├─ osv/
+│     │  ├─ querybatch.json        saved OSV querybatch answer for three package versions: one with vulnerabilities, two without
+│     │  ├─ querybatch-page-1.json  saved first page of a large OSV result, with a next_page_token
+│     │  ├─ querybatch-page-last.json  saved last page of the same result, without a token
+│     │  ├─ querybatch-without-version.json  saved OSV answer without versions: a package with records, one without, and an unknown name
+│     │  ├─ vuln-DEBIAN-CVE-2010-4756.json  saved full OSV record of one vulnerability, without a fix
+│     │  ├─ vuln-DLA-4213-1.json  saved OSV record of a Debian advisory without a CVE
+│     │  ├─ vuln-DLA-4975-1.json  saved OSV record of a Debian advisory with four CVEs and a fixed version
+│     │  ├─ vuln-UBUNTU-CVE-2016-2781.json  saved OSV record of an Ubuntu CVE without a fix
+│     │  └─ vuln-USN-9444-1.json  saved OSV record of an Ubuntu advisory with a fixed version per Ubuntu release
 │     ├─ os-release/
 │     │  ├─ *.os-release           saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
 │     │  └─ Ecosystems.psd1        the OSV ecosystem name of each saved Debian and Ubuntu release with a version number
@@ -138,6 +162,86 @@ For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, pi
 | 3. Create the packages | `New-HeadStartPackage` | |
 
 `Running` is `Yes` for a package that owns the program of a running service, `No` for the other packages when systemd answered, and `Unknown` when the services are not known.
+
+## Lookup keys
+
+`Group-HeadStartPackageVersion` takes the collected packages and returns one `List` of hashtables, one per unique combination of OSV ecosystem (from the package's host), source package name and source version:
+
+| Key | Content |
+| --- | --- |
+| `Ecosystem` | OSV ecosystem of the hosts (`Debian:12`) |
+| `Name` | source package name (`openssl`) |
+| `Version` | source package version |
+| `Packages` | every `HeadStart.Package` with this ecosystem, source name and source version, in input order (references) |
+
+The keys are sorted by ecosystem, name and version in ordinal order. A package whose host has no ecosystem is refused.
+
+## Asking OSV
+
+`Invoke-HeadStartOsvQueryBatch` sends the lookup keys to `<OsvApiUrl>/v1/querybatch`, at most `OsvBatchSize` per request, through `Invoke-HeadStartApiRequest` (source `OSV`, no gap between requests). When a result has a `next_page_token`, it asks again for those keys only, with the token, until no token is left. It returns one `List` of hashtables, one per key in input order:
+
+| Field | Content |
+| --- | --- |
+| `Key` | the lookup key (a reference) |
+| `Status` | `Fresh`, `Stale` (an older saved answer was used for at least one page) or `Failed` (no usable answer) |
+| `RetrievedAt` | when the oldest answer used for the key arrived (UTC); `$null` without an answer |
+| `VulnIds` | the IDs of the vulnerabilities OSV lists for the key, each once; empty when it lists none |
+| `Reason` | why the key is `Failed`; `$null` otherwise |
+
+| Situation | Result |
+| --- | --- |
+| OSV answers | `Fresh` or `Stale`, with the IDs of every page |
+| The request fails (after the retries, and without a saved answer) | every key of that request `Failed`, one warning |
+| The answer is not one result per query in the documented form | every key of that request `Failed`, one warning |
+| The result of one key is not in the documented form, holds an invalid ID or repeats the token of the page before | that key `Failed` (IDs already found are kept), one warning |
+
+With `-WithoutVersion`, each query holds only ecosystem and name, so OSV lists every record it has for the package, whatever the version. An empty `VulnIds` then means OSV has no record of the package in that ecosystem. One ID is enough to know that, so a next page is only asked for while a key has no ID yet; `VulnIds` holds the records found so far, not the vulnerabilities of the version.
+
+`Get-HeadStartOsvRecord` fetches the full record of one ID from `<OsvApiUrl>/v1/vulns/<ID>`, through `Invoke-HeadStartApiRequest` (source `OSV`, no gap). It returns one hashtable:
+
+| Field | Content |
+| --- | --- |
+| `Id` | the ID that was asked for |
+| `Status` | `Fresh`, `Stale` (an older saved answer was used) or `Failed` (no usable record) |
+| `RetrievedAt` | when the answer arrived (UTC); `$null` without an answer |
+| `Record` | the record as a hashtable, read from the JSON of the answer; `$null` when `Failed` |
+| `Reason` | why the record is `Failed`; `$null` otherwise |
+
+A record is only used when it is a JSON object whose `id` is exactly the ID asked for. A failure writes no warning; it is in `Status` and `Reason`.
+
+`Get-HeadStartOsvRecordSet` runs `Get-HeadStartOsvRecord` once for every different ID (compared exactly, letter case included) and returns one `Dictionary` from each ID to its result. With `OsvMaxParallelRequests` 1 it fetches one record at a time in the current runspace; with more, that many workers in their own runspaces (`ForEach-Object -Parallel`) take IDs from one shared queue until it is empty. The progress bar counts the records fetched.
+
+| Situation | Result |
+| --- | --- |
+| Records fail | they stay `Failed` with their reason; one warning with the number, the first ID and its reason |
+| Records come from older saved answers | they stay `Stale`; one warning with the number and the time of the oldest |
+| A request writes a warning | not passed on; the two warnings above count the records instead |
+| A request writes an error | the first error of each kind is passed on; one warning counts the others |
+| An exception that is not about one record | the run stops |
+
+`ConvertFrom-HeadStartOsvRecord` reads one record for one installed package version that OSV matched with it, in a Debian or Ubuntu ecosystem. It returns one hashtable:
+
+| Field | Content |
+| --- | --- |
+| `Id` | the ID of the record |
+| `Cves` | the CVE IDs from the record ID, `aliases` and `upstream`, in the order of the record and each once (a `string[]`, empty when the record has no CVE) |
+| `FixedVersion` | the lowest `fixed` version above the installed one, from the `ECOSYSTEM` ranges of the entries for exactly this ecosystem and package name; `$null` when no fix is known |
+
+Parts of the record that are not in the OSV format, and fixed versions that are not Debian version numbers, are skipped. The function writes no error or warning.
+
+## Matching
+
+`Invoke-HeadStartOsvMatching` takes the collected packages and returns one hashtable with `Findings` (a `List` of `HeadStart.Finding`) and `Source` (the `HeadStart.Source` of OSV). It groups the packages into lookup keys, asks OSV about every key, asks again without the version for the keys without a record, fetches every record once and reads it. Every package of a key gets the findings of that key, in the order of the keys.
+
+| Answer of OSV for the version | Answer without the version | Result for each package of the version |
+| --- | --- | --- |
+| Records | | one `Vulnerable` finding per CVE, with every record that names it and the highest fixed version any of them names; one `Vulnerable` finding without a CVE per record that names none or could not be fetched |
+| No record | records | not vulnerable: no finding |
+| No record | no record | `NotAssessed`: OSV has no record of the package (never reported, or not tracked by OSV) |
+| No record | failed | `NotAssessed` with the reason |
+| Failed | | `NotAssessed` with the reason |
+
+`Source` is `Unavailable` when no version got an answer, `Stale` when an older saved answer was used for any request, and `Fresh` otherwise; `RetrievedAt` is the time of the oldest answer used. Without packages, OSV is not asked and `Source` is `$null`.
 
 ## HTTP requests
 
@@ -204,14 +308,14 @@ Created by `New-HeadStartPackage`. One object per installed package per host.
 
 ### HeadStart.Finding
 
-Created by `New-HeadStartFinding`. One object per CVE per package, or one `NotAssessed` object for a package that could not be looked up. A field that is not known is `$null`, never 0.
+Created by `New-HeadStartFinding`. One object per CVE per package, one per OSV record without a CVE, or one `NotAssessed` object for a package that could not be looked up. A field that is not known is `$null`, never 0.
 
 | Field | Type | Content |
 | --- | --- | --- |
 | `Package` | HeadStart.Package | the package the finding is about (a reference, not a copy) |
 | `Status` | string | `Vulnerable` or `NotAssessed` |
-| `Cve` | string | CVE identifier (`CVE-2023-4911`); required for `Vulnerable`, `$null` for `NotAssessed` |
-| `OsvIds` | string[] | OSV records that report the CVE (`DSA-5514-1`); required for `Vulnerable`, `$null` for `NotAssessed` |
+| `Cve` | string | CVE identifier (`CVE-2023-4911`); `$null` for `NotAssessed`, and for `Vulnerable` when the OSV record names no CVE or could not be fetched |
+| `OsvIds` | string[] | OSV records that report the vulnerability (`DSA-5514-1`); required for `Vulnerable`, `$null` for `NotAssessed` |
 | `FixedVersion` | string | first fixed package version; `$null` when unknown |
 | `Cvss` | double | CVSS base score, 0.0 to 10.0; `$null` when not scored |
 | `CvssVersion` | string | `2.0`, `3.0`, `3.1` or `4.0`; set together with `Cvss` |
@@ -286,3 +390,6 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `NvdApiKeySecretName` | string | name of the SecretManagement secret that holds the NVD API key; default `HeadStart-NvdApiKey` |
 | `NvdIntervalMilliseconds` | int | milliseconds between two NVD requests without an API key, 100 to 60000; default 6000 |
 | `NvdApiKeyIntervalMilliseconds` | int | milliseconds between two NVD requests with an API key, 100 to 60000; default 600 |
+| `OsvApiUrl` | string | address of the OSV API, absolute `https` without a query or fragment; default `https://api.osv.dev` |
+| `OsvBatchSize` | int | most package versions in one request to OSV, 1 to 1000; default 1000 |
+| `OsvMaxParallelRequests` | int | number of OSV records fetched at the same time, 1 to 32; default 8 |

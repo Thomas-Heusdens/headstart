@@ -117,6 +117,15 @@ Describe 'New-HeadStartFinding' {
             (Invoke-NewFinding -Parameters $parameters).CvssVersion | Should -Be $_
         }
 
+        It 'creates a Vulnerable finding without a CVE, for an OSV record that names none' {
+            $result = Invoke-NewFinding -Parameters @{ Status = 'Vulnerable'; OsvIds = @('DLA-4213-1') }
+
+            $result.Status | Should -Be 'Vulnerable'
+            $result.Cve | Should -BeExactly $null
+            $result.OsvIds | Should -BeExactly @('DLA-4213-1')
+            $result.OnKev | Should -Be 'Unknown'
+        }
+
         It 'creates a NotAssessed finding with an explanation and nothing else' {
             $result = Invoke-NewFinding -Parameters @{ Status = 'NotAssessed'; Explanation = 'Package unknown to OSV.' }
 
@@ -140,11 +149,11 @@ Describe 'New-HeadStartFinding' {
             } | Should -Throw -ExpectedMessage '*HeadStart.Package*'
         }
 
-        It 'throws when a Vulnerable finding has no <_>' -ForEach @('Cve', 'OsvIds') {
+        It 'throws when a Vulnerable finding has no OsvIds' {
             $parameters = $script:vulnerable.Clone()
-            $parameters.Remove($_)
+            $parameters.Remove('OsvIds')
 
-            { Invoke-NewFinding -Parameters $parameters } | Should -Throw -ExpectedMessage "*needs $_*"
+            { Invoke-NewFinding -Parameters $parameters } | Should -Throw -ExpectedMessage '*needs OsvIds*'
         }
 
         It 'throws when a NotAssessed finding has <Name>' -ForEach @(

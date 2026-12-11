@@ -59,6 +59,9 @@ function Import-HeadStartConfig {
         NvdApiKeySecretName           = @{ Default = 'HeadStart-NvdApiKey'; Type = [string] }
         NvdIntervalMilliseconds       = @{ Default = 6000; Type = [int]; Minimum = 100; Maximum = 60000 }
         NvdApiKeyIntervalMilliseconds = @{ Default = 600; Type = [int]; Minimum = 100; Maximum = 60000 }
+        OsvApiUrl                     = @{ Default = 'https://api.osv.dev'; Type = [string]; HttpsAddress = $true }
+        OsvBatchSize                  = @{ Default = 1000; Type = [int]; Minimum = 1; Maximum = 1000 }
+        OsvMaxParallelRequests        = @{ Default = 8; Type = [int]; Minimum = 1; Maximum = 32 }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.
@@ -112,10 +115,20 @@ function Import-HeadStartConfig {
             if ($isValid -and $setting.ContainsKey('Allowed')) {
                 $isValid = $value -in $setting.Allowed
             }
+            if ($isValid -and $setting.ContainsKey('HttpsAddress')) {
+                # A base address: HeadStart adds the path of each request to it, so a query or a
+                # fragment would end up in the middle of the address.
+                $address = $null
+                $isValid = [uri]::TryCreate($value, [System.UriKind]::Absolute, [ref]$address) -and
+                $address.Scheme -eq 'https' -and $address.Host -ne '' -and
+                $address.Query -eq '' -and $address.Fragment -eq ''
+            }
 
             if (-not $isValid) {
                 if ($setting.ContainsKey('Allowed')) {
                     $rule = "one of: $($setting.Allowed -join ', ')"
+                } elseif ($setting.ContainsKey('HttpsAddress')) {
+                    $rule = 'an absolute https address without a query or fragment, such as https://api.osv.dev'
                 } elseif ($setting.Type -eq [int]) {
                     $rule = "a whole number from $($setting.Minimum) to $($setting.Maximum)"
                 } else {

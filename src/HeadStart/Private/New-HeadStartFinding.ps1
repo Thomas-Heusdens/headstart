@@ -3,8 +3,10 @@
     Creates a HeadStart.Finding object.
 .DESCRIPTION
     Builds the standard object for one result of the vulnerability lookup for one package:
-    either one CVE that affects the package (status Vulnerable) or the fact that the package
-    could not be assessed (status NotAssessed, with an explanation of why).
+    either one vulnerability that affects the package (status Vulnerable) or the fact that the
+    package could not be assessed (status NotAssessed, with an explanation of why). A Vulnerable
+    finding is normally about one CVE; it has no CVE when its OSV record names none or could not
+    be fetched, and then the record ID in OsvIds says which vulnerability it is.
 
     Missing data is never treated as safe. Fields that are not known stay $null: no CVSS score
     means "not scored", never 0. A Vulnerable finding whose KEV status was not given has OnKev
@@ -14,9 +16,10 @@
 .PARAMETER Package
     The HeadStart.Package object the finding is about.
 .PARAMETER Status
-    Vulnerable (a CVE affects the package) or NotAssessed (the package could not be looked up).
+    Vulnerable (a vulnerability affects the package) or NotAssessed (the package could not be
+    looked up).
 .PARAMETER Cve
-    The CVE identifier, for example CVE-2023-4911. Required for Vulnerable, not allowed for
+    The CVE identifier, for example CVE-2023-4911. Optional for Vulnerable, not allowed for
     NotAssessed.
 .PARAMETER OsvIds
     The OSV record identifiers that report this CVE for the package, for example DSA-5514-1.
@@ -44,6 +47,10 @@
     New-HeadStartFinding -Package $package -Status 'NotAssessed' -Explanation 'Package unknown to OSV.'
 
     Creates a NotAssessed finding for the same package.
+.EXAMPLE
+    New-HeadStartFinding -Package $package -Status 'Vulnerable' -OsvIds 'DLA-4213-1'
+
+    Creates a Vulnerable finding without a CVE, for an OSV record that names none.
 #>
 function New-HeadStartFinding {
     # Adapted from [R1], see docs/REFERENCES.md
@@ -91,10 +98,9 @@ function New-HeadStartFinding {
     $given = $PSBoundParameters
 
     if ($Status -eq 'Vulnerable') {
-        foreach ($name in @('Cve', 'OsvIds')) {
-            if (-not $given.ContainsKey($name)) {
-                throw "$prefix status 'Vulnerable' needs $name."
-            }
+        # The OSV records are always known; a CVE is not, when the record names none.
+        if (-not $given.ContainsKey('OsvIds')) {
+            throw "$prefix status 'Vulnerable' needs OsvIds."
         }
     } else {
         foreach ($name in @('Cve', 'OsvIds', 'FixedVersion', 'Cvss', 'CvssVersion', 'OnKev', 'Score')) {

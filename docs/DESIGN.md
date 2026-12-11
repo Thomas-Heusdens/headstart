@@ -59,6 +59,7 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Why:** one place defines every setting, so no number is hidden in the code, and a file only needs the settings it changes.
 - **Unknown settings are refused, not ignored:** a typo such as `MaxParalel` would otherwise silently keep the default, and a password or API key put in the file would be read. The error names the setting but never repeats its value, and lists every problem at once.
 - **Settings that depend on each other:** `CommandTimeoutSeconds` must be at least `ConnectTimeoutSeconds`, because the time for a command includes its connection; otherwise a slow connection would be stopped as a time-out of the command. The check runs on the final values, after the file and the overrides, so an override can fix a value from the file.
+- **Addresses:** a data source address (`OsvApiUrl`) must be an absolute `https` address without a query or fragment, because HeadStart adds the path of each request to it. A wrong address stops the run before any host is scanned, not at the first request.
 - **Read as data:** the file is read with `Import-PowerShellDataFile`, which imports the data without running code (R34); `Invoke-Expression` or dot-sourcing would run any command in the file. A value must already have the right type (`'22'` as text is refused for a port) instead of being converted.
 - **Result as an object:** the settings are returned as a `HeadStart.Config` object instead of a hashtable, so the fields have a fixed order and a function can check what it receives, like the other objects.
 
@@ -167,6 +168,79 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Same objects:** `-Parallel` passes the objects themselves, not copies (R53), so a package from a runspace still refers to the host object in `Hosts`. Every result is put back in the place of its host, so the order does not depend on which host finishes first.
 - **Loading the module:** a new runspace has no HeadStart functions, so it loads the module from its own folder. The runspaces load it one at a time, with a lock on one shared object: once, in a manual test, one of three runspaces that loaded the same files at the same moment failed with "An item with the same key has already been added". It could not be reproduced, but the lock costs only a fraction of a second per runspace.
 - **Errors as data:** a stopping error in one runspace only ends that runspace (R53), and `-Parallel` refused `-ErrorAction` in a test. So each runspace returns its error as data, and `Invoke-HeadStartCollection` throws it, which stops the run and the other runspaces. Only an error that is not about one host gets there, such as a missing ssh program.
+
+## Comparing Debian versions
+
+- **Alternatives:** compare versions as text or as `[version]`; ask `dpkg --compare-versions` on the host; compare in PowerShell by the rules of Debian Policy.
+- **Choice:** `Compare-HeadStartDebianVersion` follows Debian Policy 5.6.12 (R51): epoch as a number, then upstream version, then revision (after the last hyphen); in each, parts without digits (`~` first, then the end, then letters, then other characters) and parts with digits (as numbers) in turn.
+- **Why:** text puts `1.10` before `1.9`, and `[version]` cannot read `2.36-9+deb12u4` or `1.0~rc1`. Asking the host would send a value from OSV into a command on the host, and HeadStart only runs fixed commands there. Numbers are compared without their leading zeros, first by length, so a number of any length works.
+- **Checked against dpkg:** 32 pairs in the tests, both ways round, and 600 random pairs of real version numbers from the saved package lists and an OSV record all give the same result as `dpkg --compare-versions` on Debian 12.
+- **Strict input:** a version with an empty epoch, upstream version or revision (`:1.0`, `-1`, `1.0-`) is refused, as dpkg does.
+
+## Lookup keys
+
+- **Alternatives:** one lookup per package on each host; one lookup per binary package; one lookup per unique combination of ecosystem, source package and source version.
+- **Choice:** the last one. `Group-HeadStartPackageVersion` returns each combination once, with the packages it covers.
+- **Why:** the same version is often installed on many hosts, and several binary packages (`libssl3`, `openssl`) come from one source package, so a version on 1,000 hosts is looked up once. OSV lists Debian and Ubuntu packages by source package and source version (`docs/ANALYSIS.md`); the binary version can differ (`bash` `5.2.15-2+b13` is built from source version `5.2.15-2`). The ecosystem is part of the key, because the same version can be vulnerable on one release and fixed on another.
+- **Sorted, ordinal:** the alternatives were no order (the order of the input, which depends on the host list) and a culture-sensitive sort (the language settings of the computer can change the result, R67). Ordinal order compares character by character and is never affected by the culture (R67), so the same packages always give the same keys in the same order, and the same requests to a data source.
+- **Packages as references:** each key keeps the package objects themselves, so a result for a key can be linked back to every package and host it covers.
+- **Fast enough for a large fleet:** 132,000 packages (132 per host on 1,000 hosts) take about 2.5 seconds. Reading a key with the indexer instead of `TryGetValue` with `[ref]` made the loop more than twice as fast.
+- **A package without an ecosystem is refused:** only a host that passed the check has an ecosystem, and a package that cannot be looked up must never pass unnoticed. Parameter validation stops the call with the reason.
+
+## Asking OSV
+
+- **Alternatives:** one `POST /v1/query` per package version (R15); one `POST /v1/querybatch` with every package version; `querybatch` in batches of at most `OsvBatchSize`.
+- **Choice:** the last one, in `Invoke-HeadStartOsvQueryBatch`, through `Invoke-HeadStartApiRequest` with source `OSV` (R16).
+- **Why:** one request answers many package versions: the 154 package versions of a Debian 12 and an Ubuntu 24.04 host take one request instead of 154. The OSV documentation gives no maximum number of queries per request (R16); `OsvBatchSize` (default and maximum 1,000) keeps each request and its answer at a known size, so a large fleet never depends on a limit OSV does not promise.
+- **No gap between requests:** the OSV documentation states no rate limit, so the minimum gap is 0. A 429 is still handled by the retries.
+- **Every page:** OSV splits a result above 1,000 vulnerabilities per query, or 3,000 per request, into pages, and marks a result that continues with a `next_page_token` (R16). HeadStart asks again for those package versions only, with the token, until none is left. Measured: an old Linux kernel version has 12,448 vulnerability IDs in 13 pages.
+- **Cached like any request:** the same query always gave the same token in a test, so a follow-up page is saved and read from the cache like the first one. A run with the same package versions within `CacheMaxAgeHours` sent no request: 16 answers in 0.6 seconds instead of 62. The JSON of a request is built from ordered dictionaries (`[ordered]`), because the order of the keys of a normal hashtable is not fixed (R68); otherwise the same request could get another text and another cache file.
+- **A failure stays local:** a request that fails, or an answer that is not one result per query, fails only the package versions of that request, with one warning and the reason; the other requests still go out. A result that cannot be read fails only its own package version. The same token twice fails that package version instead of asking for the same page forever.
+- **IDs checked:** an ID is put in the address of a later request, so only IDs of letters, digits, `.`, `_` and `-` are accepted. A value from the answer is never repeated in a reason or warning.
+- **Empty is not failed:** an answer without vulnerabilities for a package version gives an empty ID list with status `Fresh` or `Stale`; only a missing or unusable answer gives `Failed`.
+
+## OSV records
+
+- **Alternatives:** read the version ranges from the querybatch answer; fetch the full record per ID.
+- **Choice:** `Get-HeadStartOsvRecord` fetches the full record of one ID with `GET /v1/vulns/<ID>` (R17), through `Invoke-HeadStartApiRequest`.
+- **Why:** querybatch returns only the ID and `modified` of each vulnerability (R16); the fixed version and the CVE are only in the full record. OSV has no request for many records at once. Each record is cached on its own, so a record shared by many package versions is fetched once: 59 records took 28 seconds the first time and 0.3 seconds from the cache.
+- **Exactly this record:** the answer is only used when it is a JSON object whose `id` is exactly the ID asked for, also in letter case, because OSV IDs are case-sensitive (R17). The ID itself is checked before it goes into the address.
+- **No warning per record:** a failed record is reported in `Status` and `Reason` only. A run can fetch thousands of records; when OSV cannot be reached, `Get-HeadStartOsvRecordSet` reports them in one warning instead of one per record.
+- **Lists stay lists:** the JSON of an OSV answer is read with `-NoEnumerate`, so a list with one object is never taken for that object.
+
+## Reading an OSV record
+
+- **Alternatives:** check the version ranges of each record again with the OSV evaluation rules (R13); take OSV's match as given and only read what HeadStart needs.
+- **Choice:** `ConvertFrom-HeadStartOsvRecord` takes OSV's match as given. It reads the CVE IDs from the record ID, `aliases` and `upstream`, and the fixed version: the lowest `fixed` event above the installed version in the `ECOSYSTEM` ranges of the entries for exactly this ecosystem and package name.
+- **Why trust the match:** OSV returned the record because it affects the installed version, and a second check could never turn it into "not affected": missing or unclear data is never safe. On the 52 saved package and record pairs of a Debian 12 and an Ubuntu 24.04 host, the ranges agree with OSV every time.
+- **Which CVEs:** `aliases` are the same vulnerability and `upstream` the vulnerabilities an advisory such as a DLA or USN is about; `related` are other vulnerabilities and are not read (R13). Only text that is exactly a CVE ID counts, so `DEBIAN-CVE-…` and `UBUNTU-CVE-…` are not taken for one. A record without a CVE, such as a regression update, gives an empty list and stays a result.
+- **Which fixed version:** the exact ecosystem, because one record holds a different fix per release (`Ubuntu:24.04:LTS` and `Ubuntu:26.04:LTS` in USN-9444-1), and fixes for `Ubuntu:Pro:…` are not in a normal Ubuntu repository. Only `ECOSYSTEM` ranges hold package versions (`GIT` ranges hold commits), and `last_affected` or `limit` is not a fix. A fixed version that is not newer than the installed one belongs to an earlier range. Without a usable fixed version the result says no fix is known.
+- **Debian and Ubuntu only:** the versions are compared with `Compare-HeadStartDebianVersion`, so another ecosystem is refused instead of compared by the wrong rules.
+
+## Matching packages with OSV
+
+- **Three states:** every package version is vulnerable (findings), not vulnerable (no finding: OSV knows the package but lists no record for the version) or not assessed (a `NotAssessed` finding with the reason). An unknown package is never counted as safe.
+- **A record that could not be fetched:** OSV did list it for the version, so it becomes a `Vulnerable` finding without a CVE, with the record ID in `OsvIds`. Alternative: `NotAssessed`, which would report a known vulnerability as not assessed. The same goes for a record that names no CVE, such as a regression update; `New-HeadStartFinding` therefore allows a `Vulnerable` finding without a CVE, never without `OsvIds`.
+- **One CVE, several records:** a Debian CVE record and a DLA, or an Ubuntu CVE record and a USN, can name the same CVE. They become one finding with all record IDs. Of their fixed versions the highest is kept: installing it closes the CVE according to every record that names a fix. Alternatives: the lowest (a record may still call it vulnerable) or none when they differ (hides a real update). On a Debian 12 and an Ubuntu 24.04 host, 30 of 261 CVEs came from more than one record, all with the same fixed version.
+- **State of OSV:** set by the answers that were used. A version that failed gets a `NotAssessed` finding with the reason, so the source is not also marked `Stale` for it; `Stale` keeps one meaning: an older saved answer was used.
+- **Lab run:** two Debian 12 lab hosts, 243 packages: 968 `Vulnerable` findings (136 with a fixed version) and 56 `NotAssessed`, in 65 seconds; 5 seconds the second time, from the cache.
+
+## Fetching many OSV records
+
+- **Alternatives:** one record at a time; one `ForEach-Object -Parallel` iteration per ID; a fixed number of workers that share one queue of IDs.
+- **Choice:** `Get-HeadStartOsvRecordSet` starts `OsvMaxParallelRequests` workers (default 8, 1 to 32); each takes IDs from one `ConcurrentQueue` until it is empty (R69). With 1 it fetches one record at a time in the current runspace. Each runspace loads the module one at a time, with the same lock as the parallel collection.
+- **Why parallel:** an old Linux kernel version has more than 12,000 records, and each is its own request. On the test network a new connection took about 0.4 to 1.3 seconds; one at a time that is hours.
+- **Why a queue:** starting a `-Parallel` script block cost about 20 ms on the test machine, so one per ID would cost minutes on 12,000 records. A worker that waits for a slow connection does not hold the other IDs back: the other workers keep taking them from the queue. Each worker sends every result on at once, so the progress bar still counts per record (R53). Measured on the test network with 8 workers: 200 new records in 36 seconds (180 ms each), against 470 ms each with one iteration per ID and 1,288 ms each one at a time. Loading the module in 8 runspaces costs about 7 seconds once per run.
+- **One warning, not thousands:** the warnings of each request are not passed on. One warning counts the failed records, with the first ID and reason, and one the records from older saved answers, with the oldest time. Of the errors, the first of each kind is shown and a warning counts the rest.
+- **Each ID once:** IDs are compared exactly, letter case included, because OSV IDs are case-sensitive (R17).
+
+## Does OSV know the package?
+
+- **Alternatives:** treat every package version without a match as not vulnerable; ask OSV again without the version; keep a list of packages OSV covers.
+- **Choice:** ask again without the version, with `Invoke-HeadStartOsvQueryBatch -WithoutVersion`, only for the package versions that got no match.
+- **Why:** an empty answer for a version does not say whether OSV looked at the package at all. Without the version, OSV lists every record of the package in its ecosystem, so an empty answer means OSV has no record of it. Measured on a Debian 12 and an Ubuntu 24.04 host: 102 of 154 package versions had no match; asked without the version, 39 of them have records in OSV and 63 have none (for example `adduser` and `base-files` on Debian 12). A list of covered packages would go out of date; the extra request is one batch (3.4 seconds for both steps together, then cached).
+- **Limit:** no record can also mean the package never had a vulnerability. OSV cannot tell the two apart, so a package without a record is never reported as safe.
+- **One ID is enough:** without the version, a key with an ID needs no next page. A page without IDs can still carry a token when the whole request passes the page limit (R16), so that key is asked again.
 
 ## HTTP requests
 

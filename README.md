@@ -4,7 +4,7 @@ Know which vulnerable software to patch first.
 
 HeadStart is a PowerShell 7 module that determines, for a list of Linux servers, which installed software has a known vulnerability and which update to apply first. It works agentless over SSH: nothing is installed or changed on the servers.
 
-**Status:** in development. The repository contains the module with its first internal functions (`New-HeadStartHost`, `New-HeadStartPackage`, `New-HeadStartFinding`, `New-HeadStartAction`, `New-HeadStartSource`, `New-HeadStartRunResult`, `Import-HeadStartConfig`, `Write-HeadStartLog`, `Test-HeadStartAddress`, `Import-HeadStartHostList`, `Invoke-HeadStartHostNameLookup`, `Resolve-HeadStartHostName`, `ConvertFrom-HeadStartOsRelease`, `Get-HeadStartCacheEntry`, `Get-HeadStartCacheFile`, `Get-HeadStartEcosystem`, `Get-HeadStartNvdAccess`, `Get-HeadStartRetryDelay`, `Invoke-HeadStartApiRequest`, `Invoke-HeadStartHttpRequest`, `Wait-HeadStartRateLimit`, `Save-HeadStartCacheEntry`, `ConvertFrom-HeadStartDpkgOutput`, `ConvertFrom-HeadStartServiceOutput`, `Get-HeadStartDebianPackage`, `Invoke-HeadStartHostCollection`, `Invoke-HeadStartCollection`, `Invoke-HeadStartSsh`, `Test-HeadStartHost`, `Invoke-HeadStartProcess`) and their tests, the configuration file, the quality checks, the analysis and the documentation. Project for the course System Automation & Scripting, by Thomas Heusdens.
+**Status:** in development. The repository contains the module with its first internal functions (`New-HeadStartHost`, `New-HeadStartPackage`, `New-HeadStartFinding`, `New-HeadStartAction`, `New-HeadStartSource`, `New-HeadStartRunResult`, `Import-HeadStartConfig`, `Write-HeadStartLog`, `Test-HeadStartAddress`, `Import-HeadStartHostList`, `Invoke-HeadStartHostNameLookup`, `Resolve-HeadStartHostName`, `ConvertFrom-HeadStartOsRelease`, `Get-HeadStartCacheEntry`, `Get-HeadStartCacheFile`, `Get-HeadStartEcosystem`, `Get-HeadStartNvdAccess`, `Get-HeadStartOsvRecord`, `Get-HeadStartOsvRecordSet`, `Get-HeadStartRetryDelay`, `Group-HeadStartPackageVersion`, `Invoke-HeadStartApiRequest`, `Invoke-HeadStartHttpRequest`, `Invoke-HeadStartOsvMatching`, `Invoke-HeadStartOsvQueryBatch`, `Wait-HeadStartRateLimit`, `Save-HeadStartCacheEntry`, `Compare-HeadStartDebianVersion`, `ConvertFrom-HeadStartDpkgOutput`, `ConvertFrom-HeadStartOsvRecord`, `ConvertFrom-HeadStartServiceOutput`, `Get-HeadStartDebianPackage`, `Invoke-HeadStartHostCollection`, `Invoke-HeadStartCollection`, `Invoke-HeadStartSsh`, `Test-HeadStartHost`, `Invoke-HeadStartProcess`) and their tests, the configuration file, the quality checks, the analysis and the documentation. Project for the course System Automation & Scripting, by Thomas Heusdens.
 
 ## Why
 
@@ -14,7 +14,7 @@ An attacker who sees `Server: Apache/2.2.8` looks the version up and finds known
 
 | Tool | Tested version |
 | --- | --- |
-| PowerShell | 7.6.10 (Windows 11) |
+| PowerShell | 7.6.11 (Windows 11) |
 | PSScriptAnalyzer | 1.25.0 |
 | Pester | 5.9.1 (5.x required: the tests use Pester 5 syntax) |
 | Microsoft.PowerShell.SecretManagement | 1.1.2 (optional: only for the NVD API key) |

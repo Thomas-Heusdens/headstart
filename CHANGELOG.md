@@ -2,6 +2,25 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-11
+
+- Added `ConvertFrom-HeadStartOsvRecord`: reads the CVEs and the fixed version for one installed package version from an OSV record, with Pester tests on four more saved OSV records.
+- Tested with PowerShell 7.6.11.
+- Added `Invoke-HeadStartOsvMatching`: turns the collected packages into findings with OSV (vulnerable, not vulnerable or not assessed) and gives the state of OSV, with Pester tests.
+- Changed `New-HeadStartFinding`: a `Vulnerable` finding may have no CVE when its OSV record names none or could not be fetched; it still needs `OsvIds`.
+
+## 2026-12-10
+
+- Added `Group-HeadStartPackageVersion`: groups packages into unique lookup keys of ecosystem, source package and source version, sorted in ordinal order, with Pester tests.
+- Added the settings `OsvApiUrl` (default `https://api.osv.dev`, checked as an https address) and `OsvBatchSize` (default 1000, 1 to 1000).
+- Added `Invoke-HeadStartOsvQueryBatch`: asks OSV which vulnerabilities affect each lookup key, in batches, following every page, with Pester tests and saved OSV answers as fixtures.
+- Added `-WithoutVersion` to `Invoke-HeadStartOsvQueryBatch`: shows whether OSV has any record of a package in its ecosystem.
+- Added `Get-HeadStartOsvRecord`: fetches the full OSV record of one vulnerability ID through the cache, with Pester tests and a saved record as fixture.
+- Fixed: `Invoke-HeadStartOsvQueryBatch` refuses an answer that is a JSON list around one answer object.
+- Added the setting `OsvMaxParallelRequests` (default 8, 1 to 32).
+- Added `Get-HeadStartOsvRecordSet`: fetches the OSV record of many IDs, each once, with a fixed number of parallel workers and a progress bar, with Pester tests.
+- Added `Compare-HeadStartDebianVersion`: compares two Debian version numbers by the rules of Debian Policy, with Pester tests checked against dpkg.
+
 ## 2026-12-09
 
 - Added the setting `MaxParallelHosts` (default 10, 1 to 64).
