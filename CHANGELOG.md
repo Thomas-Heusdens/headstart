@@ -2,6 +2,11 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-11
+
+- Added `ConvertFrom-HeadStartOsvRecord`: reads the CVEs and the fixed version for one installed package version from an OSV record, with Pester tests on four more saved OSV records.
+- Tested with PowerShell 7.6.11.
+
 ## 2026-12-10
 
 - Added `Group-HeadStartPackageVersion`: groups packages into unique lookup keys of ecosystem, source package and source version, sorted in ordinal order, with Pester tests.

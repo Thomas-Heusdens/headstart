@@ -208,6 +208,15 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **No warning per record:** a failed record is reported in `Status` and `Reason` only. A run can fetch thousands of records; when OSV cannot be reached, `Get-HeadStartOsvRecordSet` reports them in one warning instead of one per record.
 - **Lists stay lists:** the JSON of an OSV answer is read with `-NoEnumerate`, so a list with one object is never taken for that object.
 
+## Reading an OSV record
+
+- **Alternatives:** check the version ranges of each record again with the OSV evaluation rules (R13); take OSV's match as given and only read what HeadStart needs.
+- **Choice:** `ConvertFrom-HeadStartOsvRecord` takes OSV's match as given. It reads the CVE IDs from the record ID, `aliases` and `upstream`, and the fixed version: the lowest `fixed` event above the installed version in the `ECOSYSTEM` ranges of the entries for exactly this ecosystem and package name.
+- **Why trust the match:** OSV returned the record because it affects the installed version, and a second check could never turn it into "not affected": missing or unclear data is never safe. On the 52 saved package and record pairs of a Debian 12 and an Ubuntu 24.04 host, the ranges agree with OSV every time.
+- **Which CVEs:** `aliases` are the same vulnerability and `upstream` the vulnerabilities an advisory such as a DLA or USN is about; `related` are other vulnerabilities and are not read (R13). Only text that is exactly a CVE ID counts, so `DEBIAN-CVE-…` and `UBUNTU-CVE-…` are not taken for one. A record without a CVE, such as a regression update, gives an empty list and stays a result.
+- **Which fixed version:** the exact ecosystem, because one record holds a different fix per release (`Ubuntu:24.04:LTS` and `Ubuntu:26.04:LTS` in USN-9444-1), and fixes for `Ubuntu:Pro:…` are not in a normal Ubuntu repository. Only `ECOSYSTEM` ranges hold package versions (`GIT` ranges hold commits), and `last_affected` or `limit` is not a fix. A fixed version that is not newer than the installed one belongs to an earlier range. Without a usable fixed version the result says no fix is known.
+- **Debian and Ubuntu only:** the versions are compared with `Compare-HeadStartDebianVersion`, so another ecosystem is refused instead of compared by the wrong rules.
+
 ## Fetching many OSV records
 
 - **Alternatives:** one record at a time; one `ForEach-Object -Parallel` iteration per ID; a fixed number of workers that share one queue of IDs.

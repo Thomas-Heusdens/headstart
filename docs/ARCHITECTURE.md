@@ -11,6 +11,7 @@ HeadStart/
 │     ├─ Compare-HeadStartDebianVersion.ps1  compares two Debian version numbers by the rules of Debian Policy: -1, 0 or 1
 │     ├─ ConvertFrom-HeadStartDpkgOutput.ps1  reads the dpkg-query package list into one hashtable per installed package
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
+│     ├─ ConvertFrom-HeadStartOsvRecord.ps1  reads the CVEs and the fixed version for one installed package version from an OSV record
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
@@ -50,6 +51,7 @@ HeadStart/
 │  │     ├─ Compare-HeadStartDebianVersion.Tests.ps1  Pester tests for Compare-HeadStartDebianVersion, with results checked with dpkg
 │  │     ├─ ConvertFrom-HeadStartDpkgOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartDpkgOutput
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
+│  │     ├─ ConvertFrom-HeadStartOsvRecord.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsvRecord
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
 │  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
 │  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
@@ -92,7 +94,11 @@ HeadStart/
 │     │  ├─ querybatch-page-1.json  saved first page of a large OSV result, with a next_page_token
 │     │  ├─ querybatch-page-last.json  saved last page of the same result, without a token
 │     │  ├─ querybatch-without-version.json  saved OSV answer without versions: a package with records, one without, and an unknown name
-│     │  └─ vuln-DEBIAN-CVE-2010-4756.json  saved full OSV record of one vulnerability
+│     │  ├─ vuln-DEBIAN-CVE-2010-4756.json  saved full OSV record of one vulnerability, without a fix
+│     │  ├─ vuln-DLA-4213-1.json  saved OSV record of a Debian advisory without a CVE
+│     │  ├─ vuln-DLA-4975-1.json  saved OSV record of a Debian advisory with four CVEs and a fixed version
+│     │  ├─ vuln-UBUNTU-CVE-2016-2781.json  saved OSV record of an Ubuntu CVE without a fix
+│     │  └─ vuln-USN-9444-1.json  saved OSV record of an Ubuntu advisory with a fixed version per Ubuntu release
 │     ├─ os-release/
 │     │  ├─ *.os-release           saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
 │     │  └─ Ecosystems.psd1        the OSV ecosystem name of each saved Debian and Ubuntu release with a version number
@@ -210,6 +216,16 @@ A record is only used when it is a JSON object whose `id` is exactly the ID aske
 | A request writes a warning | not passed on; the two warnings above count the records instead |
 | A request writes an error | the first error of each kind is passed on; one warning counts the others |
 | An exception that is not about one record | the run stops |
+
+`ConvertFrom-HeadStartOsvRecord` reads one record for one installed package version that OSV matched with it, in a Debian or Ubuntu ecosystem. It returns one hashtable:
+
+| Field | Content |
+| --- | --- |
+| `Id` | the ID of the record |
+| `Cves` | the CVE IDs from the record ID, `aliases` and `upstream`, in the order of the record and each once (a `string[]`, empty when the record has no CVE) |
+| `FixedVersion` | the lowest `fixed` version above the installed one, from the `ECOSYSTEM` ranges of the entries for exactly this ecosystem and package name; `$null` when no fix is known |
+
+Parts of the record that are not in the OSV format, and fixed versions that are not Debian version numbers, are skipped. The function writes no error or warning.
 
 ## HTTP requests
 
