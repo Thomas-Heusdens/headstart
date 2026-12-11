@@ -60,6 +60,14 @@
     # 30 seconds with a key: 600. A whole number from 100 to 60000.
     NvdApiKeyIntervalMilliseconds = 600
 
+    # Address of the NVD API, which gives the CVSS score of each CVE. Only https, without a
+    # query; HeadStart adds the path of each request (/rest/json/cves/2.0).
+    NvdApiUrl                     = 'https://services.nvd.nist.gov'
+
+    # Most CVE IDs in one request to the NVD. The NVD accepts at most 100. A whole number from
+    # 1 to 100.
+    NvdBatchSize                  = 100
+
     # Address of the OSV API, which tells which package versions have a known vulnerability.
     # Only https, without a query; HeadStart adds the path of each request (/v1/querybatch).
     OsvApiUrl                     = 'https://api.osv.dev'

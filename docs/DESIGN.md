@@ -251,6 +251,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **No score is `$null`:** a CVE the NVD has not scored (70 of the 100 newest kernel CVEs probed) gets no score, never 0.
 - **Strict reading:** only the four `cvssMetricV…` lists are read; other metrics, such as SSVC, are not. An entry is skipped when its source type is not exactly `Primary` or `Secondary`, its `cvssData` version does not match its list, or its base score is not a number from 0 to 10.
 
+## Asking the NVD
+
+- **Alternatives:** one request per CVE (`cveIds` with one ID); requests of up to 100 CVE IDs.
+- **Choice:** `Get-HeadStartNvdCvss` sends up to `NvdBatchSize` IDs per request (default and maximum 100, the limit of `cveIds`, R18), through `Invoke-HeadStartApiRequest` with source `NVD`.
+- **Why:** without an API key the NVD allows one request every 6 seconds (R64). 1,761 CVEs one by one take about three hours; in requests of 100 they take 18 requests. Measured: 253 real CVEs in 3 requests, 13 seconds without a key, and no time at all the second run, from the cache. One page holds up to 2,000 CVEs (R18), so 100 IDs always fit in one answer.
+- **Sorted, each once:** the IDs are sorted in ordinal order, so the same CVEs always give the same requests and the cache can answer them. Known limit: one new CVE moves the IDs after it to another request, so those requests are asked again once.
+- **No score is not a failure:** a CVE the NVD does not know is simply missing from the answer (HTTP 200, seen in a probe), and a CVE without a score has no metrics. Both get no score with the status of the answer. Only a request without an answer, or an answer that cannot be read, gives `Failed` with the reason, so a lost answer never looks like "no score".
+- **The whole answer or nothing:** when any part of an answer is not in the documented form, the whole answer is not used. A CVE whose entry cannot be read would otherwise look like a CVE the NVD does not know. An answer whose `totalResults` is larger than its list holds only part of the result and is refused for the same reason.
+- **The API key:** it stays a `SecureString` until the `apiKey` header is built (R64), and a test checks that it appears in no warning, error or verbose message. The cache key and the cache file never hold headers, so a run with a key and one without share the same saved answers.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.

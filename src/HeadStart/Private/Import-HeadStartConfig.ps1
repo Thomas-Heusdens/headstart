@@ -59,6 +59,8 @@ function Import-HeadStartConfig {
         NvdApiKeySecretName           = @{ Default = 'HeadStart-NvdApiKey'; Type = [string] }
         NvdIntervalMilliseconds       = @{ Default = 6000; Type = [int]; Minimum = 100; Maximum = 60000 }
         NvdApiKeyIntervalMilliseconds = @{ Default = 600; Type = [int]; Minimum = 100; Maximum = 60000 }
+        NvdApiUrl                     = @{ Default = 'https://services.nvd.nist.gov'; Type = [string]; HttpsAddress = $true }
+        NvdBatchSize                  = @{ Default = 100; Type = [int]; Minimum = 1; Maximum = 100 }
         OsvApiUrl                     = @{ Default = 'https://api.osv.dev'; Type = [string]; HttpsAddress = $true }
         OsvBatchSize                  = @{ Default = 1000; Type = [int]; Minimum = 1; Maximum = 1000 }
         OsvMaxParallelRequests        = @{ Default = 8; Type = [int]; Minimum = 1; Maximum = 32 }

@@ -21,6 +21,7 @@ HeadStart/
 │     ├─ Get-HeadStartOsvRecord.ps1  fetches the full OSV record of one vulnerability ID
 │     ├─ Get-HeadStartOsvRecordSet.ps1  fetches the OSV record of many IDs, each once, several at the same time, with a progress bar
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
+│     ├─ Get-HeadStartNvdCvss.ps1  asks the NVD for the CVSS score of each CVE, in batches, and gives the state of the NVD
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
 │     ├─ Group-HeadStartPackageVersion.ps1  groups packages into unique, sorted lookup keys: ecosystem, source package and source version
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
@@ -61,6 +62,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartCacheFile.Tests.ps1  Pester tests for Get-HeadStartCacheFile
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Get-HeadStartNvdAccess.Tests.ps1  Pester tests for Get-HeadStartNvdAccess
+│  │     ├─ Get-HeadStartNvdCvss.Tests.ps1  Pester tests for Get-HeadStartNvdCvss
 │  │     ├─ Get-HeadStartOsvRecord.Tests.ps1  Pester tests for Get-HeadStartOsvRecord
 │  │     ├─ Get-HeadStartOsvRecordSet.Tests.ps1  Pester tests for Get-HeadStartOsvRecordSet
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
@@ -262,6 +264,19 @@ Parts of the record that are not in the OSV format, and fixed versions that are 
 
 The version decides first (3.1, then 3.0, then 4.0, then 2.0); within a version a `Primary` score comes before a `Secondary` one, and of several scores of the same type the highest is taken. Entries that are not in the documented form are skipped; the function writes no error or warning.
 
+`Get-HeadStartNvdCvss` takes CVE IDs and asks `<NvdApiUrl>/rest/json/cves/2.0?cveIds=…` about each ID once, sorted in ordinal order, at most `NvdBatchSize` IDs per request, through `Invoke-HeadStartApiRequest` (source `NVD`, with the gap from `Get-HeadStartNvdAccess` and the API key in the `apiKey` header when there is one). It reads each answer with `ConvertFrom-HeadStartNvdCve` and returns one hashtable with `Scores` and `Source`.
+
+`Scores` is a `Dictionary` from each CVE ID (compared exactly) to a hashtable with `Id`, `Status`, `RetrievedAt`, `Reason` and the score fields above:
+
+| Situation | `Status` | Score fields | `Reason` |
+| --- | --- | --- | --- |
+| The NVD answered and scored the CVE | `Fresh` or `Stale` | the chosen score | `$null` |
+| The NVD answered without a score, or does not know the CVE | `Fresh` or `Stale` | `$null` | `$null` |
+| The request failed (after the retries, and without a saved answer), with one warning | `Failed` | `$null` | the error of the request |
+| The answer, or any part of it, is not in the documented form, with one warning | `Failed` | `$null` | the answer could not be read |
+
+`Source` is the `HeadStart.Source` of the NVD: `Unavailable` when no request got an answer, `Stale` when an older saved answer was used, and `Fresh` otherwise; `RetrievedAt` is the time of the oldest answer used. Without CVE IDs, the NVD is not asked and `Source` is `$null`.
+
 ## HTTP requests
 
 `Invoke-HeadStartApiRequest` is the one entry point for a request to a data source:
@@ -409,6 +424,8 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `NvdApiKeySecretName` | string | name of the SecretManagement secret that holds the NVD API key; default `HeadStart-NvdApiKey` |
 | `NvdIntervalMilliseconds` | int | milliseconds between two NVD requests without an API key, 100 to 60000; default 6000 |
 | `NvdApiKeyIntervalMilliseconds` | int | milliseconds between two NVD requests with an API key, 100 to 60000; default 600 |
+| `NvdApiUrl` | string | address of the NVD API, absolute `https` without a query or fragment; default `https://services.nvd.nist.gov` |
+| `NvdBatchSize` | int | most CVE IDs in one request to the NVD, 1 to 100; default 100 |
 | `OsvApiUrl` | string | address of the OSV API, absolute `https` without a query or fragment; default `https://api.osv.dev` |
 | `OsvBatchSize` | int | most package versions in one request to OSV, 1 to 1000; default 1000 |
 | `OsvMaxParallelRequests` | int | number of OSV records fetched at the same time, 1 to 32; default 8 |

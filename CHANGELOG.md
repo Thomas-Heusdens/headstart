@@ -9,6 +9,8 @@ Work log: what was added, changed or improved each day.
 - Added `Invoke-HeadStartOsvMatching`: turns the collected packages into findings with OSV (vulnerable, not vulnerable or not assessed) and gives the state of OSV, with Pester tests.
 - Changed `New-HeadStartFinding`: a `Vulnerable` finding may have no CVE when its OSV record names none or could not be fetched; it still needs `OsvIds`.
 - Added `ConvertFrom-HeadStartNvdCve`: picks one CVSS score from one CVE of an NVD answer, with Pester tests and a saved NVD answer as fixture.
+- Added the settings `NvdApiUrl` (default `https://services.nvd.nist.gov`, checked as an https address) and `NvdBatchSize` (default 100, 1 to 100).
+- Added `Get-HeadStartNvdCvss`: asks the NVD for the CVSS score of each CVE in batches through the cache, with the API key when there is one, and gives the state of the NVD, with Pester tests.
 
 ## 2026-12-10
 

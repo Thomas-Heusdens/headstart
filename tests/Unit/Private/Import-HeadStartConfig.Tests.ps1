@@ -53,7 +53,7 @@ Describe 'Import-HeadStartConfig' {
         }
 
         $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
-        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests'
+        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests'
     }
 
     Context 'without a configuration file' {
@@ -87,6 +87,8 @@ Describe 'Import-HeadStartConfig' {
             $result.NvdApiKeySecretName | Should -Be 'HeadStart-NvdApiKey'
             $result.NvdIntervalMilliseconds | Should -Be 6000
             $result.NvdApiKeyIntervalMilliseconds | Should -Be 600
+            $result.NvdApiUrl | Should -Be 'https://services.nvd.nist.gov'
+            $result.NvdBatchSize | Should -Be 100
             $result.OsvApiUrl | Should -Be 'https://api.osv.dev'
             $result.OsvBatchSize | Should -Be 1000
             $result.OsvMaxParallelRequests | Should -Be 8
@@ -207,7 +209,7 @@ Describe 'Import-HeadStartConfig' {
             $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
-                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests.*"
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests.*"
         }
 
         It 'never repeats the value of an unknown setting, so a secret is not shown' {
@@ -341,6 +343,8 @@ Describe 'Import-HeadStartConfig' {
             @{ Name = 'NvdIntervalMilliseconds'; Value = 60000; Minimum = 100; Maximum = 60000 }
             @{ Name = 'NvdApiKeyIntervalMilliseconds'; Value = 100; Minimum = 100; Maximum = 60000 }
             @{ Name = 'NvdApiKeyIntervalMilliseconds'; Value = 60000; Minimum = 100; Maximum = 60000 }
+            @{ Name = 'NvdBatchSize'; Value = 1; Minimum = 1; Maximum = 100 }
+            @{ Name = 'NvdBatchSize'; Value = 100; Minimum = 1; Maximum = 100 }
             @{ Name = 'OsvBatchSize'; Value = 1; Minimum = 1; Maximum = 1000 }
             @{ Name = 'OsvBatchSize'; Value = 1000; Minimum = 1; Maximum = 1000 }
             @{ Name = 'OsvMaxParallelRequests'; Value = 1; Minimum = 1; Maximum = 32 }
@@ -368,6 +372,8 @@ Describe 'Import-HeadStartConfig' {
             @{ Name = 'NvdIntervalMilliseconds'; Value = 60001; Minimum = 100; Maximum = 60000 }
             @{ Name = 'NvdApiKeyIntervalMilliseconds'; Value = 99; Minimum = 100; Maximum = 60000 }
             @{ Name = 'NvdApiKeyIntervalMilliseconds'; Value = 60001; Minimum = 100; Maximum = 60000 }
+            @{ Name = 'NvdBatchSize'; Value = 0; Minimum = 1; Maximum = 100 }
+            @{ Name = 'NvdBatchSize'; Value = 101; Minimum = 1; Maximum = 100 }
             @{ Name = 'OsvBatchSize'; Value = 0; Minimum = 1; Maximum = 1000 }
             @{ Name = 'OsvBatchSize'; Value = 1001; Minimum = 1; Maximum = 1000 }
             @{ Name = 'OsvMaxParallelRequests'; Value = 0; Minimum = 1; Maximum = 32 }
@@ -419,6 +425,25 @@ Describe 'Import-HeadStartConfig' {
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
                 Should -Throw -ExpectedMessage "*'OsvApiUrl'*must be an absolute https address*"
+        }
+
+        It 'uses an https address for the NVD API from the file' {
+            $path = New-ConfigFile -Content "@{ NvdApiUrl = 'https://nvd.example.test/mirror' }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.NvdApiUrl | Should -BeExactly 'https://nvd.example.test/mirror'
+        }
+
+        It 'rejects the NVD API address <Value>' -ForEach @(
+            @{ Value = 'http://services.nvd.nist.gov' }
+            @{ Value = 'services.nvd.nist.gov' }
+            @{ Value = 'https://services.nvd.nist.gov/?cveIds=CVE-2023-4911' }
+        ) {
+            $path = New-ConfigFile -Content "@{ NvdApiUrl = '$Value' }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'NvdApiUrl'*must be an absolute https address*"
         }
 
         It 'rejects an OSV API address with a query or a fragment' -ForEach @(
