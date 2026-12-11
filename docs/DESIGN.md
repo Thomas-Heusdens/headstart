@@ -242,6 +242,15 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Limit:** no record can also mean the package never had a vulnerability. OSV cannot tell the two apart, so a package without a record is never reported as safe.
 - **One ID is enough:** without the version, a key with an ID needs no next page. A page without IDs can still carry a token when the whole request passes the page limit (R16), so that key is asked again.
 
+## Choosing one CVSS score
+
+- **Alternatives for the order:** the newest CVSS version first; a `Primary` source first, whatever the version; the highest score of all.
+- **Choice:** `ConvertFrom-HeadStartNvdCve` takes the version first: 3.1, then 3.0, then 4.0, then 2.0. Within that version a `Primary` score comes before a `Secondary` one (R18). When the chosen score is `Secondary` and a `Primary` source scored an older version, that score is returned too, so both can be shown.
+- **Why the version first:** most scored CVEs have a v3.1 score (634 of 700 in `docs/ANALYSIS.md`), so the scores of different CVEs stay on one scale. v4.0 comes after v3.0 because the two versions give different numbers for the same CVE. The highest score of all would let one outlier decide. On a real CVE on the test hosts (CVE-2016-2781), the newest version is a `Secondary` 4.6 (v3.1) and the `Primary` one an older 6.5 (v3.0); both are kept, so neither is hidden.
+- **Several scores of one type in one version:** the highest is taken. It never understates the risk, and the result does not depend on the order of the NVD answer, which the documentation does not promise. Seen in 1 of 203 probed CVEs (7.0 and 7.1).
+- **No score is `$null`:** a CVE the NVD has not scored (70 of the 100 newest kernel CVEs probed) gets no score, never 0.
+- **Strict reading:** only the four `cvssMetricV…` lists are read; other metrics, such as SSVC, are not. An entry is skipped when its source type is not exactly `Primary` or `Secondary`, its `cvssData` version does not match its list, or its base score is not a number from 0 to 10.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.

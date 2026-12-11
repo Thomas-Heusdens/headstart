@@ -8,6 +8,7 @@ Work log: what was added, changed or improved each day.
 - Tested with PowerShell 7.6.11.
 - Added `Invoke-HeadStartOsvMatching`: turns the collected packages into findings with OSV (vulnerable, not vulnerable or not assessed) and gives the state of OSV, with Pester tests.
 - Changed `New-HeadStartFinding`: a `Vulnerable` finding may have no CVE when its OSV record names none or could not be fetched; it still needs `OsvIds`.
+- Added `ConvertFrom-HeadStartNvdCve`: picks one CVSS score from one CVE of an NVD answer, with Pester tests and a saved NVD answer as fixture.
 
 ## 2026-12-10
 

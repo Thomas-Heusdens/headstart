@@ -10,6 +10,7 @@ HeadStart/
 │  └─ Private/
 │     ├─ Compare-HeadStartDebianVersion.ps1  compares two Debian version numbers by the rules of Debian Policy: -1, 0 or 1
 │     ├─ ConvertFrom-HeadStartDpkgOutput.ps1  reads the dpkg-query package list into one hashtable per installed package
+│     ├─ ConvertFrom-HeadStartNvdCve.ps1  picks one CVSS score from one CVE of an NVD answer
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
 │     ├─ ConvertFrom-HeadStartOsvRecord.ps1  reads the CVEs and the fixed version for one installed package version from an OSV record
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
@@ -51,6 +52,7 @@ HeadStart/
 │  │  └─ Private/
 │  │     ├─ Compare-HeadStartDebianVersion.Tests.ps1  Pester tests for Compare-HeadStartDebianVersion, with results checked with dpkg
 │  │     ├─ ConvertFrom-HeadStartDpkgOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartDpkgOutput
+│  │     ├─ ConvertFrom-HeadStartNvdCve.Tests.ps1  Pester tests for ConvertFrom-HeadStartNvdCve
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
 │  │     ├─ ConvertFrom-HeadStartOsvRecord.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsvRecord
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
@@ -101,6 +103,8 @@ HeadStart/
 │     │  ├─ vuln-DLA-4975-1.json  saved OSV record of a Debian advisory with four CVEs and a fixed version
 │     │  ├─ vuln-UBUNTU-CVE-2016-2781.json  saved OSV record of an Ubuntu CVE without a fix
 │     │  └─ vuln-USN-9444-1.json  saved OSV record of an Ubuntu advisory with a fixed version per Ubuntu release
+│     ├─ nvd/
+│     │  └─ cves.json              saved NVD CVE API answer for eight CVE IDs: every kind of CVSS score, one CVE without a score and one ID the NVD does not know
 │     ├─ os-release/
 │     │  ├─ *.os-release           saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
 │     │  └─ Ecosystems.psd1        the OSV ecosystem name of each saved Debian and Ubuntu release with a version number
@@ -242,6 +246,21 @@ Parts of the record that are not in the OSV format, and fixed versions that are 
 | Failed | | `NotAssessed` with the reason |
 
 `Source` is `Unavailable` when no version got an answer, `Stale` when an older saved answer was used for any request, and `Fresh` otherwise; `RetrievedAt` is the time of the oldest answer used. Without packages, OSV is not asked and `Source` is `$null`.
+
+## CVSS scores from the NVD
+
+`ConvertFrom-HeadStartNvdCve` reads one `cve` object of an NVD CVE API answer and returns one hashtable:
+
+| Field | Content |
+| --- | --- |
+| `Id` | the CVE ID |
+| `Cvss` | the chosen CVSS base score (a `double`); `$null` when the CVE has no valid score |
+| `CvssVersion` | `3.1`, `3.0`, `4.0` or `2.0`; `$null` without a score |
+| `CvssSource` | `Primary` or `Secondary`: the type of source of the chosen score; `$null` without a score |
+| `PrimaryCvss` | when the chosen score is `Secondary`: the highest `Primary` score of the first older version that has one; `$null` otherwise |
+| `PrimaryCvssVersion` | the version of `PrimaryCvss`; `$null` without it |
+
+The version decides first (3.1, then 3.0, then 4.0, then 2.0); within a version a `Primary` score comes before a `Secondary` one, and of several scores of the same type the highest is taken. Entries that are not in the documented form are skipped; the function writes no error or warning.
 
 ## HTTP requests
 
