@@ -29,6 +29,7 @@ HeadStart/
 │     ├─ Invoke-HeadStartHostCollection.ps1  runs the collector for the operating system of one host; a failure gives a CollectFailed host
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
 │     ├─ Invoke-HeadStartHttpRequest.ps1  sends one HTTPS request with a time limit and retries, and returns the body
+│     ├─ Invoke-HeadStartOsvMatching.ps1  turns the collected packages into findings with OSV, and gives the state of OSV
 │     ├─ Invoke-HeadStartOsvQueryBatch.ps1  asks OSV which vulnerabilities affect each lookup key, in batches, following every page
 │     ├─ Invoke-HeadStartProcess.ps1  runs a program with a time limit and returns its output, error lines and exit code
 │     ├─ Invoke-HeadStartSsh.ps1   runs one fixed, read-only command on a host over ssh, with a time limit, and classifies failures
@@ -69,6 +70,7 @@ HeadStart/
 │  │     ├─ Invoke-HeadStartHostCollection.Tests.ps1  Pester tests for Invoke-HeadStartHostCollection
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
 │  │     ├─ Invoke-HeadStartHttpRequest.Tests.ps1  Pester tests for Invoke-HeadStartHttpRequest
+│  │     ├─ Invoke-HeadStartOsvMatching.Tests.ps1  Pester tests for Invoke-HeadStartOsvMatching
 │  │     ├─ Invoke-HeadStartOsvQueryBatch.Tests.ps1  Pester tests for Invoke-HeadStartOsvQueryBatch
 │  │     ├─ Invoke-HeadStartProcess.Tests.ps1  Pester tests for Invoke-HeadStartProcess
 │  │     ├─ Invoke-HeadStartSsh.Tests.ps1    Pester tests for Invoke-HeadStartSsh
@@ -227,6 +229,20 @@ A record is only used when it is a JSON object whose `id` is exactly the ID aske
 
 Parts of the record that are not in the OSV format, and fixed versions that are not Debian version numbers, are skipped. The function writes no error or warning.
 
+## Matching
+
+`Invoke-HeadStartOsvMatching` takes the collected packages and returns one hashtable with `Findings` (a `List` of `HeadStart.Finding`) and `Source` (the `HeadStart.Source` of OSV). It groups the packages into lookup keys, asks OSV about every key, asks again without the version for the keys without a record, fetches every record once and reads it. Every package of a key gets the findings of that key, in the order of the keys.
+
+| Answer of OSV for the version | Answer without the version | Result for each package of the version |
+| --- | --- | --- |
+| Records | | one `Vulnerable` finding per CVE, with every record that names it and the highest fixed version any of them names; one `Vulnerable` finding without a CVE per record that names none or could not be fetched |
+| No record | records | not vulnerable: no finding |
+| No record | no record | `NotAssessed`: OSV has no record of the package (never reported, or not tracked by OSV) |
+| No record | failed | `NotAssessed` with the reason |
+| Failed | | `NotAssessed` with the reason |
+
+`Source` is `Unavailable` when no version got an answer, `Stale` when an older saved answer was used for any request, and `Fresh` otherwise; `RetrievedAt` is the time of the oldest answer used. Without packages, OSV is not asked and `Source` is `$null`.
+
 ## HTTP requests
 
 `Invoke-HeadStartApiRequest` is the one entry point for a request to a data source:
@@ -292,14 +308,14 @@ Created by `New-HeadStartPackage`. One object per installed package per host.
 
 ### HeadStart.Finding
 
-Created by `New-HeadStartFinding`. One object per CVE per package, or one `NotAssessed` object for a package that could not be looked up. A field that is not known is `$null`, never 0.
+Created by `New-HeadStartFinding`. One object per CVE per package, one per OSV record without a CVE, or one `NotAssessed` object for a package that could not be looked up. A field that is not known is `$null`, never 0.
 
 | Field | Type | Content |
 | --- | --- | --- |
 | `Package` | HeadStart.Package | the package the finding is about (a reference, not a copy) |
 | `Status` | string | `Vulnerable` or `NotAssessed` |
-| `Cve` | string | CVE identifier (`CVE-2023-4911`); required for `Vulnerable`, `$null` for `NotAssessed` |
-| `OsvIds` | string[] | OSV records that report the CVE (`DSA-5514-1`); required for `Vulnerable`, `$null` for `NotAssessed` |
+| `Cve` | string | CVE identifier (`CVE-2023-4911`); `$null` for `NotAssessed`, and for `Vulnerable` when the OSV record names no CVE or could not be fetched |
+| `OsvIds` | string[] | OSV records that report the vulnerability (`DSA-5514-1`); required for `Vulnerable`, `$null` for `NotAssessed` |
 | `FixedVersion` | string | first fixed package version; `$null` when unknown |
 | `Cvss` | double | CVSS base score, 0.0 to 10.0; `$null` when not scored |
 | `CvssVersion` | string | `2.0`, `3.0`, `3.1` or `4.0`; set together with `Cvss` |

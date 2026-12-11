@@ -217,6 +217,14 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Which fixed version:** the exact ecosystem, because one record holds a different fix per release (`Ubuntu:24.04:LTS` and `Ubuntu:26.04:LTS` in USN-9444-1), and fixes for `Ubuntu:Pro:…` are not in a normal Ubuntu repository. Only `ECOSYSTEM` ranges hold package versions (`GIT` ranges hold commits), and `last_affected` or `limit` is not a fix. A fixed version that is not newer than the installed one belongs to an earlier range. Without a usable fixed version the result says no fix is known.
 - **Debian and Ubuntu only:** the versions are compared with `Compare-HeadStartDebianVersion`, so another ecosystem is refused instead of compared by the wrong rules.
 
+## Matching packages with OSV
+
+- **Three states:** every package version is vulnerable (findings), not vulnerable (no finding: OSV knows the package but lists no record for the version) or not assessed (a `NotAssessed` finding with the reason). An unknown package is never counted as safe.
+- **A record that could not be fetched:** OSV did list it for the version, so it becomes a `Vulnerable` finding without a CVE, with the record ID in `OsvIds`. Alternative: `NotAssessed`, which would report a known vulnerability as not assessed. The same goes for a record that names no CVE, such as a regression update; `New-HeadStartFinding` therefore allows a `Vulnerable` finding without a CVE, never without `OsvIds`.
+- **One CVE, several records:** a Debian CVE record and a DLA, or an Ubuntu CVE record and a USN, can name the same CVE. They become one finding with all record IDs. Of their fixed versions the highest is kept: installing it closes the CVE according to every record that names a fix. Alternatives: the lowest (a record may still call it vulnerable) or none when they differ (hides a real update). On a Debian 12 and an Ubuntu 24.04 host, 30 of 261 CVEs came from more than one record, all with the same fixed version.
+- **State of OSV:** set by the answers that were used. A version that failed gets a `NotAssessed` finding with the reason, so the source is not also marked `Stale` for it; `Stale` keeps one meaning: an older saved answer was used.
+- **Lab run:** two Debian 12 lab hosts, 243 packages: 968 `Vulnerable` findings (136 with a fixed version) and 56 `NotAssessed`, in 65 seconds; 5 seconds the second time, from the cache.
+
 ## Fetching many OSV records
 
 - **Alternatives:** one record at a time; one `ForEach-Object -Parallel` iteration per ID; a fixed number of workers that share one queue of IDs.

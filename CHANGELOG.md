@@ -6,6 +6,8 @@ Work log: what was added, changed or improved each day.
 
 - Added `ConvertFrom-HeadStartOsvRecord`: reads the CVEs and the fixed version for one installed package version from an OSV record, with Pester tests on four more saved OSV records.
 - Tested with PowerShell 7.6.11.
+- Added `Invoke-HeadStartOsvMatching`: turns the collected packages into findings with OSV (vulnerable, not vulnerable or not assessed) and gives the state of OSV, with Pester tests.
+- Changed `New-HeadStartFinding`: a `Vulnerable` finding may have no CVE when its OSV record names none or could not be fetched; it still needs `OsvIds`.
 
 ## 2026-12-10
 
