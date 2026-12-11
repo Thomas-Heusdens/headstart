@@ -261,6 +261,13 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **The whole answer or nothing:** when any part of an answer is not in the documented form, the whole answer is not used. A CVE whose entry cannot be read would otherwise look like a CVE the NVD does not know. An answer whose `totalResults` is larger than its list holds only part of the result and is refused for the same reason.
 - **The API key:** it stays a `SecureString` until the `apiKey` header is built (R64), and a test checks that it appears in no warning, error or verbose message. The cache key and the cache file never hold headers, so a run with a key and one without share the same saved answers.
 
+## The CISA KEV catalog
+
+- **Alternatives:** the KEV fields that the NVD adds to a CVE on the catalog (`cisaExploitAdd`, R18); the catalog file of CISA itself (R70).
+- **Choice:** `Get-HeadStartKevCatalog` downloads the JSON file of CISA in one request through the cache and keeps only the CVE IDs, in a `HashSet`.
+- **Why:** the catalog is the source itself, so a CVE whose NVD score could not be fetched can still be checked against KEV. The file holds the whole catalog (1,825 CVEs, 1.9 MB, measured), so one request a day is enough, and looking up a CVE in the set takes the same time however large it is.
+- **The whole catalog or nothing:** every entry needs a `cveID` in the form of the CISA schema (R71). One entry that cannot be read makes the whole catalog unusable, because its CVE would otherwise look "not on KEV". A catalog that cannot be downloaded or read gives `$null`, never an empty set, so no CVE is counted as "not exploited" without proof.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.

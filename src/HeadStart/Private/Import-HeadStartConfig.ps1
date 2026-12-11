@@ -64,6 +64,7 @@ function Import-HeadStartConfig {
         OsvApiUrl                     = @{ Default = 'https://api.osv.dev'; Type = [string]; HttpsAddress = $true }
         OsvBatchSize                  = @{ Default = 1000; Type = [int]; Minimum = 1; Maximum = 1000 }
         OsvMaxParallelRequests        = @{ Default = 8; Type = [int]; Minimum = 1; Maximum = 32 }
+        KevCatalogUrl                 = @{ Default = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'; Type = [string]; HttpsAddress = $true }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.

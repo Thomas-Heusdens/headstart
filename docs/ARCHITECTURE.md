@@ -18,6 +18,7 @@ HeadStart/
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
 │     ├─ Get-HeadStartCacheFile.ps1  returns the path of the cache file for one request to a data source
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
+│     ├─ Get-HeadStartKevCatalog.ps1  downloads the CISA KEV catalog and gives the set of CVE IDs on it and the state of the catalog
 │     ├─ Get-HeadStartOsvRecord.ps1  fetches the full OSV record of one vulnerability ID
 │     ├─ Get-HeadStartOsvRecordSet.ps1  fetches the OSV record of many IDs, each once, several at the same time, with a progress bar
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
@@ -61,6 +62,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
 │  │     ├─ Get-HeadStartCacheFile.Tests.ps1  Pester tests for Get-HeadStartCacheFile
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
+│  │     ├─ Get-HeadStartKevCatalog.Tests.ps1  Pester tests for Get-HeadStartKevCatalog
 │  │     ├─ Get-HeadStartNvdAccess.Tests.ps1  Pester tests for Get-HeadStartNvdAccess
 │  │     ├─ Get-HeadStartNvdCvss.Tests.ps1  Pester tests for Get-HeadStartNvdCvss
 │  │     ├─ Get-HeadStartOsvRecord.Tests.ps1  Pester tests for Get-HeadStartOsvRecord
@@ -105,6 +107,8 @@ HeadStart/
 │     │  ├─ vuln-DLA-4975-1.json  saved OSV record of a Debian advisory with four CVEs and a fixed version
 │     │  ├─ vuln-UBUNTU-CVE-2016-2781.json  saved OSV record of an Ubuntu CVE without a fix
 │     │  └─ vuln-USN-9444-1.json  saved OSV record of an Ubuntu advisory with a fixed version per Ubuntu release
+│     ├─ kev/
+│     │  └─ known_exploited_vulnerabilities.json  the CISA KEV catalog shortened to three of its entries; the header, with its count, is unchanged
 │     ├─ nvd/
 │     │  └─ cves.json              saved NVD CVE API answer for eight CVE IDs: every kind of CVSS score, one CVE without a score and one ID the NVD does not know
 │     ├─ os-release/
@@ -277,6 +281,18 @@ The version decides first (3.1, then 3.0, then 4.0, then 2.0); within a version 
 
 `Source` is the `HeadStart.Source` of the NVD: `Unavailable` when no request got an answer, `Stale` when an older saved answer was used, and `Fresh` otherwise; `RetrievedAt` is the time of the oldest answer used. Without CVE IDs, the NVD is not asked and `Source` is `$null`.
 
+## The CISA KEV catalog
+
+`Get-HeadStartKevCatalog` downloads the catalog from `KevCatalogUrl` in one request through `Invoke-HeadStartApiRequest` (source `KEV`) and returns one hashtable with `CveIds` and `Source`:
+
+| Situation | `CveIds` | `Source` |
+| --- | --- | --- |
+| The catalog was downloaded and read | a `HashSet` of the CVE IDs on it, compared exactly | `Fresh`, or `Stale` when an older saved copy was used |
+| The download failed (after the retries, and without a saved copy), with one warning | `$null` | `Unavailable`, with the error of the request |
+| The catalog is not in the documented form, or one entry has no valid `cveID`, with one warning | `$null` | `Unavailable`: the catalog could not be read |
+
+`$null` means not known; it is never an empty set, which would mean that no CVE is on the catalog.
+
 ## HTTP requests
 
 `Invoke-HeadStartApiRequest` is the one entry point for a request to a data source:
@@ -429,3 +445,4 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `OsvApiUrl` | string | address of the OSV API, absolute `https` without a query or fragment; default `https://api.osv.dev` |
 | `OsvBatchSize` | int | most package versions in one request to OSV, 1 to 1000; default 1000 |
 | `OsvMaxParallelRequests` | int | number of OSV records fetched at the same time, 1 to 32; default 8 |
+| `KevCatalogUrl` | string | address of the CISA KEV catalog as one JSON file, absolute `https` without a query or fragment; default `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` |

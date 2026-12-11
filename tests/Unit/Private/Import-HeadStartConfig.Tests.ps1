@@ -53,7 +53,7 @@ Describe 'Import-HeadStartConfig' {
         }
 
         $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
-        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests'
+        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests,KevCatalogUrl'
     }
 
     Context 'without a configuration file' {
@@ -92,6 +92,7 @@ Describe 'Import-HeadStartConfig' {
             $result.OsvApiUrl | Should -Be 'https://api.osv.dev'
             $result.OsvBatchSize | Should -Be 1000
             $result.OsvMaxParallelRequests | Should -Be 8
+            $result.KevCatalogUrl | Should -Be 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
         }
     }
 
@@ -209,7 +210,7 @@ Describe 'Import-HeadStartConfig' {
             $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
-                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests.*"
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests, KevCatalogUrl.*"
         }
 
         It 'never repeats the value of an unknown setting, so a secret is not shown' {
@@ -425,6 +426,25 @@ Describe 'Import-HeadStartConfig' {
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
                 Should -Throw -ExpectedMessage "*'OsvApiUrl'*must be an absolute https address*"
+        }
+
+        It 'uses an https address for the KEV catalog from the file' {
+            $path = New-ConfigFile -Content "@{ KevCatalogUrl = 'https://kev.example.test/feeds/known_exploited_vulnerabilities.json' }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.KevCatalogUrl | Should -BeExactly 'https://kev.example.test/feeds/known_exploited_vulnerabilities.json'
+        }
+
+        It 'rejects the KEV catalog address <Value>' -ForEach @(
+            @{ Value = 'http://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json' }
+            @{ Value = 'known_exploited_vulnerabilities.json' }
+            @{ Value = 'https://kev.example.test/feeds/known_exploited_vulnerabilities.json#top' }
+        ) {
+            $path = New-ConfigFile -Content "@{ KevCatalogUrl = '$Value' }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'KevCatalogUrl'*must be an absolute https address*"
         }
 
         It 'uses an https address for the NVD API from the file' {

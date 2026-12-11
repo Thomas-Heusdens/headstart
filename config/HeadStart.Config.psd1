@@ -79,4 +79,8 @@
     # Number of OSV records fetched at the same time. OSV gives the details of each
     # vulnerability in its own request. A whole number from 1 to 32; 1 fetches one at a time.
     OsvMaxParallelRequests        = 8
+
+    # Address of the CISA catalog of Known Exploited Vulnerabilities (KEV), as one JSON file.
+    # A CVE on it is being exploited. Only https, without a query.
+    KevCatalogUrl                 = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
 }

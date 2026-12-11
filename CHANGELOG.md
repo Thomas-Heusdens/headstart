@@ -11,6 +11,8 @@ Work log: what was added, changed or improved each day.
 - Added `ConvertFrom-HeadStartNvdCve`: picks one CVSS score from one CVE of an NVD answer, with Pester tests and a saved NVD answer as fixture.
 - Added the settings `NvdApiUrl` (default `https://services.nvd.nist.gov`, checked as an https address) and `NvdBatchSize` (default 100, 1 to 100).
 - Added `Get-HeadStartNvdCvss`: asks the NVD for the CVSS score of each CVE in batches through the cache, with the API key when there is one, and gives the state of the NVD, with Pester tests.
+- Added the setting `KevCatalogUrl` (default the CISA KEV JSON file, checked as an https address).
+- Added `Get-HeadStartKevCatalog`: downloads the CISA KEV catalog through the cache and gives the set of CVE IDs on it and the state of the catalog, with Pester tests and the catalog shortened to three entries as fixture.
 
 ## 2026-12-10
 
