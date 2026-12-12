@@ -53,7 +53,7 @@ Describe 'Import-HeadStartConfig' {
         }
 
         $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
-        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests,KevCatalogUrl,AssumedCvss'
+        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests,KevCatalogUrl,AssumedCvss,ScoreWeightSeverity,ScoreWeightKev,ScoreWeightUsage'
     }
 
     Context 'without a configuration file' {
@@ -95,6 +95,12 @@ Describe 'Import-HeadStartConfig' {
             $result.KevCatalogUrl | Should -Be 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
             $result.AssumedCvss | Should -Be 7.0
             $result.AssumedCvss | Should -BeOfType [double]
+            $result.ScoreWeightSeverity | Should -Be 0.5
+            $result.ScoreWeightSeverity | Should -BeOfType [double]
+            $result.ScoreWeightKev | Should -Be 0.3
+            $result.ScoreWeightKev | Should -BeOfType [double]
+            $result.ScoreWeightUsage | Should -Be 0.2
+            $result.ScoreWeightUsage | Should -BeOfType [double]
         }
     }
 
@@ -212,7 +218,7 @@ Describe 'Import-HeadStartConfig' {
             $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
-                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests, KevCatalogUrl, AssumedCvss.*"
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests, KevCatalogUrl, AssumedCvss, ScoreWeightSeverity, ScoreWeightKev, ScoreWeightUsage.*"
         }
 
         It 'never repeats the value of an unknown setting, so a secret is not shown' {
@@ -466,6 +472,70 @@ Describe 'Import-HeadStartConfig' {
         ) {
             { Invoke-ImportConfig -Parameters @{ Override = @{ AssumedCvss = $Value } } } |
                 Should -Throw -ExpectedMessage "*'AssumedCvss' in the overrides must be a number from 0 to 10*"
+        }
+
+        It 'uses <Name> <Text> from the file, as a double' -ForEach @(
+            @{ Name = 'ScoreWeightSeverity'; Text = '0'; Expected = 0.0 }
+            @{ Name = 'ScoreWeightSeverity'; Text = '100'; Expected = 100.0 }
+            @{ Name = 'ScoreWeightKev'; Text = '0'; Expected = 0.0 }
+            @{ Name = 'ScoreWeightKev'; Text = '100.0'; Expected = 100.0 }
+            @{ Name = 'ScoreWeightUsage'; Text = '0.0'; Expected = 0.0 }
+            @{ Name = 'ScoreWeightUsage'; Text = '0.25'; Expected = 0.25 }
+        ) {
+            $path = New-ConfigFile -Content "@{ $Name = $Text }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.$Name | Should -Be $Expected
+            $result.$Name | Should -BeOfType [double]
+        }
+
+        It 'rejects <Name> <Text> in the file' -ForEach @(
+            @{ Name = 'ScoreWeightSeverity'; Text = '-0.1' }
+            @{ Name = 'ScoreWeightSeverity'; Text = '100.1' }
+            @{ Name = 'ScoreWeightKev'; Text = '-1' }
+            @{ Name = 'ScoreWeightKev'; Text = "'0.3'" }
+            @{ Name = 'ScoreWeightUsage'; Text = '101' }
+            @{ Name = 'ScoreWeightUsage'; Text = '$null' }
+        ) {
+            $path = New-ConfigFile -Content "@{ $Name = $Text }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'$Name'*must be a number from 0 to 100*"
+        }
+
+        It 'accepts one weight above 0 with the other two 0' {
+            $result = Invoke-ImportConfig -Parameters @{ Override = @{ ScoreWeightSeverity = 0; ScoreWeightKev = 1; ScoreWeightUsage = 0 } }
+
+            $result.ScoreWeightKev | Should -Be 1.0
+        }
+
+        It 'rejects three weights that are all <Name>' -ForEach @(
+            @{ Name = '0'; Value = 0 }
+            @{ Name = 'too small to calculate with'; Value = 1e-40 }
+        ) {
+            { Invoke-ImportConfig -Parameters @{ Override = @{ ScoreWeightSeverity = $Value; ScoreWeightKev = $Value; ScoreWeightUsage = $Value } } } |
+                Should -Throw -ExpectedMessage "*At least one of 'ScoreWeightSeverity', 'ScoreWeightKev' and 'ScoreWeightUsage' must be more than 0*"
+        }
+
+        It 'checks the weights after the overrides are applied' {
+            $path = New-ConfigFile -Content '@{ ScoreWeightSeverity = 0; ScoreWeightKev = 0; ScoreWeightUsage = 0 }'
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path; Override = @{ ScoreWeightUsage = 0.2 } }
+
+            $result.ScoreWeightUsage | Should -Be 0.2
+        }
+
+        It 'reports wrong timeouts and wrong weights in one message' {
+            $message = try {
+                Invoke-ImportConfig -Parameters @{ Override = @{ ConnectTimeoutSeconds = 30; CommandTimeoutSeconds = 20; ScoreWeightSeverity = 0; ScoreWeightKev = 0; ScoreWeightUsage = 0 } }
+                'no error'
+            } catch {
+                $_.Exception.Message
+            }
+
+            $message | Should -BeLike "*'CommandTimeoutSeconds' (20) must be at least*"
+            $message | Should -BeLike '*At least one of*must be more than 0*'
         }
 
         It 'uses an https address for the KEV catalog from the file' {

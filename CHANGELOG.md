@@ -6,6 +6,9 @@ Work log: what was added, changed or improved each day.
 
 - Added `Get-HeadStartKevFactor`: the KEV factor of a finding, 1 on the CISA KEV catalog, 0 not on it, 0.5 unknown, with Pester tests.
 - Added `Get-HeadStartUsageFactor`: the usage factor of a finding, 1 when its package runs a service, 0 when not, 0.5 unknown, with Pester tests.
+- Added the settings `ScoreWeightSeverity` (default 0.5), `ScoreWeightKev` (default 0.3) and `ScoreWeightUsage` (default 0.2), each 0 to 100 and at least one more than 0.
+- Added `Get-HeadStartScore`: the score of a finding, 0 to 100, as the weighted average of its factors, with Pester tests.
+- Added `Get-HeadStartScoreExplanation`: the plain-language text that says why a finding has its score, with Pester tests.
 
 ## 2026-12-11
 

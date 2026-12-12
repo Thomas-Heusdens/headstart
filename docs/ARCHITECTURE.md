@@ -24,6 +24,8 @@ HeadStart/
 │     ├─ Get-HeadStartOsvRecordSet.ps1  fetches the OSV record of many IDs, each once, several at the same time, with a progress bar
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
 │     ├─ Get-HeadStartNvdCvss.ps1  asks the NVD for the CVSS score of each CVE, in batches, and gives the state of the NVD
+│     ├─ Get-HeadStartScore.ps1  the score of a finding, 0 to 100: the weighted average of its factors
+│     ├─ Get-HeadStartScoreExplanation.ps1  the plain-language text that says why a finding has its score
 │     ├─ Get-HeadStartSeverityFactor.ps1  the severity factor of a finding: its CVSS score / 10, or the assumed CVSS / 10 without a score
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
 │     ├─ Get-HeadStartUsageFactor.ps1  the usage factor of a finding: 1 when its package runs a service, 0 when not, 0.5 unknown
@@ -72,6 +74,8 @@ HeadStart/
 │  │     ├─ Get-HeadStartOsvRecord.Tests.ps1  Pester tests for Get-HeadStartOsvRecord
 │  │     ├─ Get-HeadStartOsvRecordSet.Tests.ps1  Pester tests for Get-HeadStartOsvRecordSet
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
+│  │     ├─ Get-HeadStartScore.Tests.ps1  Pester tests for Get-HeadStartScore
+│  │     ├─ Get-HeadStartScoreExplanation.Tests.ps1  Pester tests for Get-HeadStartScoreExplanation
 │  │     ├─ Get-HeadStartSeverityFactor.Tests.ps1  Pester tests for Get-HeadStartSeverityFactor
 │  │     ├─ Get-HeadStartUsageFactor.Tests.ps1  Pester tests for Get-HeadStartUsageFactor
 │  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
@@ -309,6 +313,24 @@ Each ranking factor is one function that takes `-Finding` (a `HeadStart.Finding`
 | KEV | `Get-HeadStartKevFactor` | `OnKev` Yes 1, No 0, Unknown 0.5; any other `OnKev` is refused |
 | Usage | `Get-HeadStartUsageFactor` | `Running` of the package Yes 1, No 0, Unknown 0.5; any other `Running` is refused |
 
+## Score and explanation
+
+`Get-HeadStartScore` takes the same `-Finding` and `-Config`, calls every factor and returns the score, a `double` from 0 to 100 with one decimal:
+
+`100 × (ScoreWeightSeverity × severity + ScoreWeightKev × KEV + ScoreWeightUsage × usage) / (sum of the three weights)`
+
+`Get-HeadStartScoreExplanation` takes the finding, the settings, the score (`-Score`) and the result of `Get-HeadStartNvdCvss` for its CVE (`-NvdScore`, left out for a finding without a CVE) and returns one text:
+
+| Part | Text |
+| --- | --- |
+| Score | "Score 79.0." |
+| Severity, with a CVSS score | "CVSS 7.8 (v3.1)."; "CVSS 5.5 (v3.1, from a secondary source)."; "CVSS 4.6 (v3.1, from a secondary source; the primary source gives 6.5 in v3.0)." |
+| Severity, without one | "Not scored: no CVSS score in the NVD, ranked as CVSS 7.0.", or with the reason "the NVD could not be reached" or "no CVE ID" |
+| KEV | "On the CISA KEV catalog: actively exploited."; "Not on the CISA KEV catalog."; "KEV not checked (counts half)." |
+| Usage | "Runs a service."; "Does not run a service."; "Not known whether the package runs a service (counts half)." |
+
+Both return a value and leave the finding unchanged. A `NotAssessed` finding is refused.
+
 ## HTTP requests
 
 `Invoke-HeadStartApiRequest` is the one entry point for a request to a data source:
@@ -463,3 +485,6 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `OsvMaxParallelRequests` | int | number of OSV records fetched at the same time, 1 to 32; default 8 |
 | `KevCatalogUrl` | string | address of the CISA KEV catalog as one JSON file, absolute `https` without a query or fragment; default `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` |
 | `AssumedCvss` | double | CVSS score used to rank a vulnerability without one, 0 to 10 (`7` and `7.0` are both accepted); default 7.0 |
+| `ScoreWeightSeverity` | double | weight of the severity factor in the score, 0 to 100; default 0.5 |
+| `ScoreWeightKev` | double | weight of the KEV factor in the score, 0 to 100; default 0.3 |
+| `ScoreWeightUsage` | double | weight of the usage factor in the score, 0 to 100; default 0.2. At least one of the three weights must be more than 0 |

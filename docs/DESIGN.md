@@ -58,10 +58,10 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Choice:** the last one. `Import-HeadStartConfig` holds every setting with its default, type and limits. It applies the configuration file over the defaults and the overrides over the file, so a value passed on the command line wins. `config/HeadStart.Config.psd1` lists the same settings and values for the user, and a test checks that the two match.
 - **Why:** one place defines every setting, so no number is hidden in the code, and a file only needs the settings it changes.
 - **Unknown settings are refused, not ignored:** a typo such as `MaxParalel` would otherwise silently keep the default, and a password or API key put in the file would be read. The error names the setting but never repeats its value, and lists every problem at once.
-- **Settings that depend on each other:** `CommandTimeoutSeconds` must be at least `ConnectTimeoutSeconds`, because the time for a command includes its connection; otherwise a slow connection would be stopped as a time-out of the command. The check runs on the final values, after the file and the overrides, so an override can fix a value from the file.
+- **Settings that depend on each other:** `CommandTimeoutSeconds` must be at least `ConnectTimeoutSeconds`, because the time for a command includes its connection; otherwise a slow connection would be stopped as a time-out of the command. The check runs on the final values, after the file and the overrides, so an override can fix a value from the file. In the same way, at least one of the three score weights must be more than 0, because the score is divided by their sum.
 - **Addresses:** a data source address (`OsvApiUrl`) must be an absolute `https` address without a query or fragment, because HeadStart adds the path of each request to it. A wrong address stops the run before any host is scanned, not at the first request.
 - **Read as data:** the file is read with `Import-PowerShellDataFile`, which imports the data without running code (R34); `Invoke-Expression` or dot-sourcing would run any command in the file. A value must already have the right type (`'22'` as text is refused for a port) instead of being converted.
-- **Numbers with decimals:** a CVSS score has one decimal, so `AssumedCvss` is a `double` setting. Rejected: whole numbers in tenths (`70` for 7.0), which a user misreads. The data file gives `7` as an `int` and `7.0` as a `double`, so both are accepted and kept as a `double`; text, `$true`, a decimal literal (`7.0d`), NaN and infinity are refused.
+- **Numbers with decimals:** a CVSS score has one decimal, so `AssumedCvss` is a `double` setting, and so are the three score weights. Rejected: whole numbers in tenths (`70` for 7.0), which a user misreads. The data file gives `7` as an `int` and `7.0` as a `double`, so both are accepted and kept as a `double`; text, `$true`, a decimal literal (`7.0d`), NaN and infinity are refused.
 - **Result as an object:** the settings are returned as a `HeadStart.Config` object instead of a hashtable, so the fields have a fixed order and a function can check what it receives, like the other objects.
 
 ## Logging
@@ -279,6 +279,32 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Running unknown is not safe:** `Get-HeadStartUsageFactor` gives 1 for a package that runs a service, 0 for one that does not, and 0.5 when that is not known (the host gave no list of services), never 0. A library that a service loads has `Running` `No`, so it gets 0; its CVSS score and KEV status still count.
 - **A factor that needs no setting:** `Get-HeadStartKevFactor` and `Get-HeadStartUsageFactor` still take `-Config`, so every factor is called the same way. PSScriptAnalyzer warns about the unused parameter (`PSReviewUnusedParameter`); that rule is suppressed for `Config` in these two functions only, with a justification (R1). Rejected: no `-Config` on these factors (the factors would no longer be called the same way); a new setting for the value of "unknown" (a setting nobody asked for, only to use the parameter).
 - **Exact division:** the score is divided by 10 as a `decimal`. In a `double`, 4.6 / 10 gives 0.45999999999999996; a CVSS score has one decimal, so the decimal division is exact.
+
+## Score
+
+- **Alternatives:** the CVSS score alone; a weighted average of severity, active exploitation and usage.
+- **Choice:** the weighted average, from 0 to 100: `100 × (wS·S + wK·K + wU·U) / (wS + wK + wU)`, with S, K and U the severity, KEV and usage factors. The weights are the settings `ScoreWeightSeverity` (0.5), `ScoreWeightKev` (0.3) and `ScoreWeightUsage` (0.2).
+- **Why:** the CVSS score says how bad a vulnerability can be, not whether it is being exploited or whether the software runs here. Severity counts for half and the other two together for the other half, so no factor decides the order alone. The score only sets the order: every finding stays in the report.
+- **Checked by hand**, with the default weights:
+
+| Finding | S | K | U | Score |
+| --- | --- | --- | --- | --- |
+| CVSS 7.8, on KEV, not known whether it runs a service | 0.78 | 1 | 0.5 | 39 + 30 + 10 = 79.0 |
+| CVSS 7.5, not on KEV, runs a service | 0.75 | 0 | 1 | 37.5 + 0 + 20 = 57.5 |
+| not scored, not on KEV, does not run a service | 0.70 | 0 | 0 | 35 + 0 + 0 = 35.0 |
+
+- **Divided by the sum of the weights:** the score stays from 0 to 100 for every choice of weights, and only their proportion counts. Rejected: whole numbers that must add up to 100, where changing one weight means changing the others too. Weights that are all 0 are refused when the settings are read.
+- **Rounding:** one decimal, halfway is rounded up, so a score can be recalculated by hand. The sum is calculated as a `decimal`: with weights 0.35, 0.35 and 0.3, a score of exactly 34.95 becomes 34.949999999999996 in a `double` and would be rounded down.
+
+## Score explanation
+
+- **Alternatives:** one function that returns the score and its text; two functions.
+- **Choice:** two. `Get-HeadStartScore` returns only the number, `Get-HeadStartScoreExplanation` only the text.
+- **Why:** the formula can be read and tested without any text, and a change to a sentence cannot change a score.
+- **The NVD result is an input:** why a CVE has no score, and whether a score comes from a secondary source, is in the result of `Get-HeadStartNvdCvss`, not on the finding. The text is the only place that shows it. The result of another CVE, or one with another score than the finding, is refused, because it would give a wrong reason.
+- **Missing data is named:** "Not scored: …, ranked as CVSS 7.0." with the reason, "KEV not checked (counts half)." and "Not known whether the package runs a service (counts half).".
+- **Not on KEV:** the text says only "Not on the CISA KEV catalog.". Rejected: adding "no known exploitation", because a CVE can be exploited without being on the catalog.
+- **Numbers:** always with a point, also on a computer that uses a comma, so a report reads the same everywhere.
 
 ## HTTP requests
 

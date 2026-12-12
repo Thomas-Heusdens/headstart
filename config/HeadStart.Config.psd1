@@ -87,4 +87,13 @@
     # The CVSS score used to rank a vulnerability that has none (not scored). The report says
     # when it is used. A number from 0 to 10; 7.0 is the median of the scored CVEs measured.
     AssumedCvss                   = 7.0
+
+    # How much each factor counts in the score, which sets the order of the updates:
+    #   Severity: the CVSS score. Kev: actively exploited, on the CISA KEV catalog.
+    #   Usage: the package runs a service.
+    # Only the proportion counts: 0.5, 0.3 and 0.2 give the same scores as 5, 3 and 2. Each is a
+    # number from 0 to 100; 0 leaves the factor out. At least one must be more than 0.
+    ScoreWeightSeverity           = 0.5
+    ScoreWeightKev                = 0.3
+    ScoreWeightUsage              = 0.2
 }

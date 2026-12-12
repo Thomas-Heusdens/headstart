@@ -7,11 +7,12 @@
     override wins over the file and the file wins over the default. A setting that is left out
     keeps its default.
 
-    Every value is checked for its type and limits, and CommandTimeoutSeconds must be at least
-    ConnectTimeoutSeconds. A setting that takes a number with decimals, such as AssumedCvss,
-    accepts 7 as well as 7.0 and is always returned as a double. An unknown setting is refused, so a typo in
-    a setting name, or a password or key put in the file, stops the run instead of being ignored.
-    All problems are reported together in one error, without repeating any value from the file.
+    Every value is checked for its type and limits. CommandTimeoutSeconds must be at least
+    ConnectTimeoutSeconds, and at least one of the three score weights must be more than 0. A
+    setting that takes a number with decimals, such as AssumedCvss, accepts 7 as well as 7.0 and
+    is always returned as a double. An unknown setting is refused, so a typo in a setting name,
+    or a password or key put in the file, stops the run instead of being ignored. The problems
+    found are reported together in one error, without repeating the value of a refused setting.
 
     The file is read with Import-PowerShellDataFile, which only accepts data: a file that runs
     a command is refused.
@@ -67,6 +68,9 @@ function Import-HeadStartConfig {
         OsvMaxParallelRequests        = @{ Default = 8; Type = [int]; Minimum = 1; Maximum = 32 }
         KevCatalogUrl                 = @{ Default = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'; Type = [string]; HttpsAddress = $true }
         AssumedCvss                   = @{ Default = 7.0; Type = [double]; Minimum = 0.0; Maximum = 10.0 }
+        ScoreWeightSeverity           = @{ Default = 0.5; Type = [double]; Minimum = 0.0; Maximum = 100.0 }
+        ScoreWeightKev                = @{ Default = 0.3; Type = [double]; Minimum = 0.0; Maximum = 100.0 }
+        ScoreWeightUsage              = @{ Default = 0.2; Type = [double]; Minimum = 0.0; Maximum = 100.0 }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.
@@ -158,10 +162,20 @@ function Import-HeadStartConfig {
         }
     }
 
-    # A command includes its connection, so its time limit cannot be shorter. Checked on the
-    # final values, after every layer, and only when each value is valid on its own.
-    if ($problems.Count -eq 0 -and $values.CommandTimeoutSeconds -lt $values.ConnectTimeoutSeconds) {
-        $problems.Add("'CommandTimeoutSeconds' ($($values.CommandTimeoutSeconds)) must be at least 'ConnectTimeoutSeconds' ($($values.ConnectTimeoutSeconds)), because the time for a command on a host includes the connection.")
+    # Settings that depend on each other: checked on the final values, after every layer, and
+    # only when each value is valid on its own.
+    if ($problems.Count -eq 0) {
+        # A command includes its connection, so its time limit cannot be shorter.
+        if ($values.CommandTimeoutSeconds -lt $values.ConnectTimeoutSeconds) {
+            $problems.Add("'CommandTimeoutSeconds' ($($values.CommandTimeoutSeconds)) must be at least 'ConnectTimeoutSeconds' ($($values.ConnectTimeoutSeconds)), because the time for a command on a host includes the connection.")
+        }
+
+        # The score is divided by the sum of the weights, calculated as a decimal, so that sum
+        # cannot be 0.
+        $weightSum = [decimal]$values.ScoreWeightSeverity + [decimal]$values.ScoreWeightKev + [decimal]$values.ScoreWeightUsage
+        if ($weightSum -eq 0) {
+            $problems.Add("At least one of 'ScoreWeightSeverity', 'ScoreWeightKev' and 'ScoreWeightUsage' must be more than 0, because the score is divided by their sum.")
+        }
     }
 
     if ($problems.Count -gt 0) {
