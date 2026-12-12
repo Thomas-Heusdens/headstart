@@ -26,6 +26,7 @@ HeadStart/
 │     ├─ Get-HeadStartNvdCvss.ps1  asks the NVD for the CVSS score of each CVE, in batches, and gives the state of the NVD
 │     ├─ Get-HeadStartSeverityFactor.ps1  the severity factor of a finding: its CVSS score / 10, or the assumed CVSS / 10 without a score
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
+│     ├─ Get-HeadStartUsageFactor.ps1  the usage factor of a finding: 1 when its package runs a service, 0 when not, 0.5 unknown
 │     ├─ Group-HeadStartPackageVersion.ps1  groups packages into unique, sorted lookup keys: ecosystem, source package and source version
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
@@ -72,6 +73,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartOsvRecordSet.Tests.ps1  Pester tests for Get-HeadStartOsvRecordSet
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
 │  │     ├─ Get-HeadStartSeverityFactor.Tests.ps1  Pester tests for Get-HeadStartSeverityFactor
+│  │     ├─ Get-HeadStartUsageFactor.Tests.ps1  Pester tests for Get-HeadStartUsageFactor
 │  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
@@ -305,6 +307,7 @@ Each ranking factor is one function that takes `-Finding` (a `HeadStart.Finding`
 | --- | --- | --- |
 | Severity | `Get-HeadStartSeverityFactor` | `Cvss` / 10; without a CVSS score, `AssumedCvss` / 10 |
 | KEV | `Get-HeadStartKevFactor` | `OnKev` Yes 1, No 0, Unknown 0.5; any other `OnKev` is refused |
+| Usage | `Get-HeadStartUsageFactor` | `Running` of the package Yes 1, No 0, Unknown 0.5; any other `Running` is refused |
 
 ## HTTP requests
 
