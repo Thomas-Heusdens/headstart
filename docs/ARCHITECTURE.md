@@ -19,6 +19,7 @@ HeadStart/
 │     ├─ Get-HeadStartCacheFile.ps1  returns the path of the cache file for one request to a data source
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
 │     ├─ Get-HeadStartKevCatalog.ps1  downloads the CISA KEV catalog and gives the set of CVE IDs on it and the state of the catalog
+│     ├─ Get-HeadStartKevFactor.ps1  the KEV factor of a finding: 1 on the CISA KEV catalog, 0 not on it, 0.5 unknown
 │     ├─ Get-HeadStartOsvRecord.ps1  fetches the full OSV record of one vulnerability ID
 │     ├─ Get-HeadStartOsvRecordSet.ps1  fetches the OSV record of many IDs, each once, several at the same time, with a progress bar
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
@@ -64,6 +65,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartCacheFile.Tests.ps1  Pester tests for Get-HeadStartCacheFile
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
 │  │     ├─ Get-HeadStartKevCatalog.Tests.ps1  Pester tests for Get-HeadStartKevCatalog
+│  │     ├─ Get-HeadStartKevFactor.Tests.ps1  Pester tests for Get-HeadStartKevFactor
 │  │     ├─ Get-HeadStartNvdAccess.Tests.ps1  Pester tests for Get-HeadStartNvdAccess
 │  │     ├─ Get-HeadStartNvdCvss.Tests.ps1  Pester tests for Get-HeadStartNvdCvss
 │  │     ├─ Get-HeadStartOsvRecord.Tests.ps1  Pester tests for Get-HeadStartOsvRecord
@@ -302,6 +304,7 @@ Each ranking factor is one function that takes `-Finding` (a `HeadStart.Finding`
 | Factor | Function | Value |
 | --- | --- | --- |
 | Severity | `Get-HeadStartSeverityFactor` | `Cvss` / 10; without a CVSS score, `AssumedCvss` / 10 |
+| KEV | `Get-HeadStartKevFactor` | `OnKev` Yes 1, No 0, Unknown 0.5; any other `OnKev` is refused |
 
 ## HTTP requests
 

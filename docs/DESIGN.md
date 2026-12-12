@@ -275,6 +275,8 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Choice:** the second. `Get-HeadStartSeverityFactor -Finding -Config` returns a number from 0 to 1, and reads the fields it needs itself.
 - **Why:** every factor is called the same way, so another factor is one new function with the same parameters, and a factor that later needs another field does not change how it is called. The objects are already checked by their factories, so the factor does not repeat those checks.
 - **No CVSS score is not safe:** a finding without a score gets `AssumedCvss` (default 7.0, the median of the scored CVEs measured), never 0 and never 10. CVSS 0.0 is a real score and stays 0.
+- **KEV unknown is not safe:** `Get-HeadStartKevFactor` gives 1 for a CVE on the CISA KEV catalog, 0 for one not on it, and 0.5 when that is not known (the catalog could not be read, or the finding has no CVE), never 0.
+- **A factor that needs no setting:** `Get-HeadStartKevFactor` still takes `-Config`, so every factor is called the same way. PSScriptAnalyzer warns about the unused parameter (`PSReviewUnusedParameter`); that rule is suppressed for `Config` in this function only, with a justification (R1). Rejected: no `-Config` on this factor (the factors would no longer be called the same way); a new setting for the value of "unknown" (a setting nobody asked for, only to use the parameter).
 - **Exact division:** the score is divided by 10 as a `decimal`. In a `double`, 4.6 / 10 gives 0.45999999999999996; a CVSS score has one decimal, so the decimal division is exact.
 
 ## HTTP requests

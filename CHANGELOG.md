@@ -2,6 +2,10 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-12
+
+- Added `Get-HeadStartKevFactor`: the KEV factor of a finding, 1 on the CISA KEV catalog, 0 not on it, 0.5 unknown, with Pester tests.
+
 ## 2026-12-11
 
 - Added `ConvertFrom-HeadStartOsvRecord`: reads the CVEs and the fixed version for one installed package version from an OSV record, with Pester tests on four more saved OSV records.
