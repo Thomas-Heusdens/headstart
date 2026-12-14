@@ -10,6 +10,7 @@ HeadStart/
 │  └─ Private/
 │     ├─ Compare-HeadStartDebianVersion.ps1  compares two Debian version numbers by the rules of Debian Policy: -1, 0 or 1
 │     ├─ ConvertFrom-HeadStartDpkgOutput.ps1  reads the dpkg-query package list into one hashtable per installed package
+│     ├─ ConvertFrom-HeadStartNvdCve.ps1  picks one CVSS score from one CVE of an NVD answer
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
 │     ├─ ConvertFrom-HeadStartOsvRecord.ps1  reads the CVEs and the fixed version for one installed package version from an OSV record
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
@@ -17,15 +18,24 @@ HeadStart/
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
 │     ├─ Get-HeadStartCacheFile.ps1  returns the path of the cache file for one request to a data source
 │     ├─ Get-HeadStartEcosystem.ps1  turns the os-release fields into an OSV ecosystem name, or refuses the system
+│     ├─ Get-HeadStartKevCatalog.ps1  downloads the CISA KEV catalog and gives the set of CVE IDs on it and the state of the catalog
+│     ├─ Get-HeadStartKevFactor.ps1  the KEV factor of a finding: 1 on the CISA KEV catalog, 0 not on it, 0.5 unknown
 │     ├─ Get-HeadStartOsvRecord.ps1  fetches the full OSV record of one vulnerability ID
 │     ├─ Get-HeadStartOsvRecordSet.ps1  fetches the OSV record of many IDs, each once, several at the same time, with a progress bar
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
+│     ├─ Get-HeadStartNvdCvss.ps1  asks the NVD for the CVSS score of each CVE, in batches, and gives the state of the NVD
+│     ├─ Get-HeadStartRanking.ps1  puts the scored findings in order of priority, the highest score first
+│     ├─ Get-HeadStartScore.ps1  the score of a finding, 0 to 100: the weighted average of its factors
+│     ├─ Get-HeadStartScoreExplanation.ps1  the plain-language text that says why a finding has its score
+│     ├─ Get-HeadStartSeverityFactor.ps1  the severity factor of a finding: its CVSS score / 10, or the assumed CVSS / 10 without a score
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
+│     ├─ Get-HeadStartUsageFactor.ps1  the usage factor of a finding: 1 when its package runs a service, 0 when not, 0.5 unknown
 │     ├─ Group-HeadStartPackageVersion.ps1  groups packages into unique, sorted lookup keys: ecosystem, source package and source version
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
 │     ├─ Invoke-HeadStartApiRequest.ps1  sends one request to a data source through the cache, with a stale answer as fallback
 │     ├─ Invoke-HeadStartCollection.ps1  collects every Ready host, several at the same time, with a progress bar
+│     ├─ Invoke-HeadStartEnrichment.ps1  adds the CVSS score, the KEV status, the score and the explanation to the findings
 │     ├─ Invoke-HeadStartHostCollection.ps1  runs the collector for the operating system of one host; a failure gives a CollectFailed host
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
 │     ├─ Invoke-HeadStartHttpRequest.ps1  sends one HTTPS request with a time limit and retries, and returns the body
@@ -51,6 +61,7 @@ HeadStart/
 │  │  └─ Private/
 │  │     ├─ Compare-HeadStartDebianVersion.Tests.ps1  Pester tests for Compare-HeadStartDebianVersion, with results checked with dpkg
 │  │     ├─ ConvertFrom-HeadStartDpkgOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartDpkgOutput
+│  │     ├─ ConvertFrom-HeadStartNvdCve.Tests.ps1  Pester tests for ConvertFrom-HeadStartNvdCve
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
 │  │     ├─ ConvertFrom-HeadStartOsvRecord.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsvRecord
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
@@ -58,15 +69,24 @@ HeadStart/
 │  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
 │  │     ├─ Get-HeadStartCacheFile.Tests.ps1  Pester tests for Get-HeadStartCacheFile
 │  │     ├─ Get-HeadStartEcosystem.Tests.ps1  Pester tests for Get-HeadStartEcosystem
+│  │     ├─ Get-HeadStartKevCatalog.Tests.ps1  Pester tests for Get-HeadStartKevCatalog
+│  │     ├─ Get-HeadStartKevFactor.Tests.ps1  Pester tests for Get-HeadStartKevFactor
 │  │     ├─ Get-HeadStartNvdAccess.Tests.ps1  Pester tests for Get-HeadStartNvdAccess
+│  │     ├─ Get-HeadStartNvdCvss.Tests.ps1  Pester tests for Get-HeadStartNvdCvss
 │  │     ├─ Get-HeadStartOsvRecord.Tests.ps1  Pester tests for Get-HeadStartOsvRecord
 │  │     ├─ Get-HeadStartOsvRecordSet.Tests.ps1  Pester tests for Get-HeadStartOsvRecordSet
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
+│  │     ├─ Get-HeadStartRanking.Tests.ps1  Pester tests for Get-HeadStartRanking
+│  │     ├─ Get-HeadStartScore.Tests.ps1  Pester tests for Get-HeadStartScore
+│  │     ├─ Get-HeadStartScoreExplanation.Tests.ps1  Pester tests for Get-HeadStartScoreExplanation
+│  │     ├─ Get-HeadStartSeverityFactor.Tests.ps1  Pester tests for Get-HeadStartSeverityFactor
+│  │     ├─ Get-HeadStartUsageFactor.Tests.ps1  Pester tests for Get-HeadStartUsageFactor
 │  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
 │  │     ├─ Invoke-HeadStartApiRequest.Tests.ps1  Pester tests for Invoke-HeadStartApiRequest
 │  │     ├─ Invoke-HeadStartCollection.Tests.ps1  Pester tests for Invoke-HeadStartCollection
+│  │     ├─ Invoke-HeadStartEnrichment.Tests.ps1  Pester tests for Invoke-HeadStartEnrichment
 │  │     ├─ Invoke-HeadStartHostCollection.Tests.ps1  Pester tests for Invoke-HeadStartHostCollection
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
 │  │     ├─ Invoke-HeadStartHttpRequest.Tests.ps1  Pester tests for Invoke-HeadStartHttpRequest
@@ -101,6 +121,10 @@ HeadStart/
 │     │  ├─ vuln-DLA-4975-1.json  saved OSV record of a Debian advisory with four CVEs and a fixed version
 │     │  ├─ vuln-UBUNTU-CVE-2016-2781.json  saved OSV record of an Ubuntu CVE without a fix
 │     │  └─ vuln-USN-9444-1.json  saved OSV record of an Ubuntu advisory with a fixed version per Ubuntu release
+│     ├─ kev/
+│     │  └─ known_exploited_vulnerabilities.json  the CISA KEV catalog shortened to three of its entries; the header, with its count, is unchanged
+│     ├─ nvd/
+│     │  └─ cves.json              saved NVD CVE API answer for eight CVE IDs: every kind of CVSS score, one CVE without a score and one ID the NVD does not know
 │     ├─ os-release/
 │     │  ├─ *.os-release           saved os-release of Debian 11, 12, 13 and testing, Ubuntu 22.04 and 24.04, Kali rolling and Rocky Linux 9
 │     │  └─ Ecosystems.psd1        the OSV ecosystem name of each saved Debian and Ubuntu release with a version number
@@ -242,6 +266,96 @@ Parts of the record that are not in the OSV format, and fixed versions that are 
 | Failed | | `NotAssessed` with the reason |
 
 `Source` is `Unavailable` when no version got an answer, `Stale` when an older saved answer was used for any request, and `Fresh` otherwise; `RetrievedAt` is the time of the oldest answer used. Without packages, OSV is not asked and `Source` is `$null`.
+
+## CVSS scores from the NVD
+
+`ConvertFrom-HeadStartNvdCve` reads one `cve` object of an NVD CVE API answer and returns one hashtable:
+
+| Field | Content |
+| --- | --- |
+| `Id` | the CVE ID |
+| `Cvss` | the chosen CVSS base score (a `double`); `$null` when the CVE has no valid score |
+| `CvssVersion` | `3.1`, `3.0`, `4.0` or `2.0`; `$null` without a score |
+| `CvssSource` | `Primary` or `Secondary`: the type of source of the chosen score; `$null` without a score |
+| `PrimaryCvss` | when the chosen score is `Secondary`: the highest `Primary` score of the first older version that has one; `$null` otherwise |
+| `PrimaryCvssVersion` | the version of `PrimaryCvss`; `$null` without it |
+
+The version decides first (3.1, then 3.0, then 4.0, then 2.0); within a version a `Primary` score comes before a `Secondary` one, and of several scores of the same type the highest is taken. Entries that are not in the documented form are skipped; the function writes no error or warning.
+
+`Get-HeadStartNvdCvss` takes CVE IDs and asks `<NvdApiUrl>/rest/json/cves/2.0?cveIds=…` about each ID once, sorted in ordinal order, at most `NvdBatchSize` IDs per request, through `Invoke-HeadStartApiRequest` (source `NVD`, with the gap from `Get-HeadStartNvdAccess` and the API key in the `apiKey` header when there is one). It reads each answer with `ConvertFrom-HeadStartNvdCve` and returns one hashtable with `Scores` and `Source`.
+
+`Scores` is a `Dictionary` from each CVE ID (compared exactly) to a hashtable with `Id`, `Status`, `RetrievedAt`, `Reason` and the score fields above:
+
+| Situation | `Status` | Score fields | `Reason` |
+| --- | --- | --- | --- |
+| The NVD answered and scored the CVE | `Fresh` or `Stale` | the chosen score | `$null` |
+| The NVD answered without a score, or does not know the CVE | `Fresh` or `Stale` | `$null` | `$null` |
+| The request failed (after the retries, and without a saved answer), with one warning | `Failed` | `$null` | the error of the request |
+| The answer, or any part of it, is not in the documented form, with one warning | `Failed` | `$null` | the answer could not be read |
+
+`Source` is the `HeadStart.Source` of the NVD: `Unavailable` when no request got an answer, `Stale` when an older saved answer was used, and `Fresh` otherwise; `RetrievedAt` is the time of the oldest answer used. Without CVE IDs, the NVD is not asked and `Source` is `$null`.
+
+## The CISA KEV catalog
+
+`Get-HeadStartKevCatalog` downloads the catalog from `KevCatalogUrl` in one request through `Invoke-HeadStartApiRequest` (source `KEV`) and returns one hashtable with `CveIds` and `Source`:
+
+| Situation | `CveIds` | `Source` |
+| --- | --- | --- |
+| The catalog was downloaded and read | a `HashSet` of the CVE IDs on it, compared exactly | `Fresh`, or `Stale` when an older saved copy was used |
+| The download failed (after the retries, and without a saved copy), with one warning | `$null` | `Unavailable`, with the error of the request |
+| The catalog is not in the documented form, or one entry has no valid `cveID`, with one warning | `$null` | `Unavailable`: the catalog could not be read |
+
+`$null` means not known; it is never an empty set, which would mean that no CVE is on the catalog.
+
+## Ranking factors
+
+Each ranking factor is one function that takes `-Finding` (a `HeadStart.Finding` with status `Vulnerable`) and `-Config` (the `HeadStart.Config`) and returns a `double` from 0 to 1. A `NotAssessed` finding is refused: it is not scored.
+
+| Factor | Function | Value |
+| --- | --- | --- |
+| Severity | `Get-HeadStartSeverityFactor` | `Cvss` / 10; without a CVSS score, `AssumedCvss` / 10 |
+| KEV | `Get-HeadStartKevFactor` | `OnKev` Yes 1, No 0, Unknown 0.5; any other `OnKev` is refused |
+| Usage | `Get-HeadStartUsageFactor` | `Running` of the package Yes 1, No 0, Unknown 0.5; any other `Running` is refused |
+
+## Score and explanation
+
+`Get-HeadStartScore` takes the same `-Finding` and `-Config`, calls every factor and returns the score, a `double` from 0 to 100 with one decimal:
+
+`100 × (ScoreWeightSeverity × severity + ScoreWeightKev × KEV + ScoreWeightUsage × usage) / (sum of the three weights)`
+
+`Get-HeadStartScoreExplanation` takes the finding, the settings, the score (`-Score`) and the result of `Get-HeadStartNvdCvss` for its CVE (`-NvdScore`, left out for a finding without a CVE) and returns one text:
+
+| Part | Text |
+| --- | --- |
+| Score | "Score 79.0." |
+| Severity, with a CVSS score | "CVSS 7.8 (v3.1)."; "CVSS 5.5 (v3.1, from a secondary source)."; "CVSS 4.6 (v3.1, from a secondary source; the primary source gives 6.5 in v3.0)." |
+| Severity, without one | "Not scored: no CVSS score in the NVD, ranked as CVSS 7.0.", or with the reason "the NVD could not be reached" or "no CVE ID" |
+| KEV | "On the CISA KEV catalog: actively exploited."; "Not on the CISA KEV catalog."; "KEV not checked (counts half)." |
+| Usage | "Runs a service."; "Does not run a service."; "Not known whether the package runs a service (counts half)." |
+
+Both return a value and leave the finding unchanged. A `NotAssessed` finding is refused.
+
+## Enriching the findings
+
+`Invoke-HeadStartEnrichment` takes the findings of `Invoke-HeadStartOsvMatching` and the settings, and returns one hashtable with `Findings` (a `List` of `HeadStart.Finding`, in the same order) and `Sources` (a `List` with the `HeadStart.Source` of the NVD and of KEV). It collects every CVE once, reads the API key with `Get-HeadStartNvdAccess`, asks `Get-HeadStartNvdCvss` and `Get-HeadStartKevCatalog`, and makes a new, scored finding for every `Vulnerable` one.
+
+| Finding | Result |
+| --- | --- |
+| `Vulnerable`, with a CVE | a new finding with `Cvss` and `CvssVersion` (empty without a score), `OnKev` `Yes` or `No`, `Score` and `Explanation` |
+| `Vulnerable`, with a CVE, KEV catalog not known | the same, with `OnKev` `Unknown` |
+| `Vulnerable`, without a CVE | a new finding without a CVSS score, with `OnKev` `Unknown`, `Score` and `Explanation` |
+| `NotAssessed` | the same finding, without a score |
+
+When no finding has a CVE, the vault is not read, no source is asked and `Sources` is empty.
+
+## Ranking the findings
+
+`Get-HeadStartRanking` takes the scored findings and returns a `List` with the same objects, in order of priority:
+
+1. the `Vulnerable` findings, highest `Score` first; with the same score by CVE ID (a finding without a CVE first), source package, host address and port;
+2. the `NotAssessed` findings, in the order they were given.
+
+A `Vulnerable` finding without a score is refused.
 
 ## HTTP requests
 
@@ -390,6 +504,13 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `NvdApiKeySecretName` | string | name of the SecretManagement secret that holds the NVD API key; default `HeadStart-NvdApiKey` |
 | `NvdIntervalMilliseconds` | int | milliseconds between two NVD requests without an API key, 100 to 60000; default 6000 |
 | `NvdApiKeyIntervalMilliseconds` | int | milliseconds between two NVD requests with an API key, 100 to 60000; default 600 |
+| `NvdApiUrl` | string | address of the NVD API, absolute `https` without a query or fragment; default `https://services.nvd.nist.gov` |
+| `NvdBatchSize` | int | most CVE IDs in one request to the NVD, 1 to 100; default 100 |
 | `OsvApiUrl` | string | address of the OSV API, absolute `https` without a query or fragment; default `https://api.osv.dev` |
 | `OsvBatchSize` | int | most package versions in one request to OSV, 1 to 1000; default 1000 |
 | `OsvMaxParallelRequests` | int | number of OSV records fetched at the same time, 1 to 32; default 8 |
+| `KevCatalogUrl` | string | address of the CISA KEV catalog as one JSON file, absolute `https` without a query or fragment; default `https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json` |
+| `AssumedCvss` | double | CVSS score used to rank a vulnerability without one, 0 to 10 (`7` and `7.0` are both accepted); default 7.0 |
+| `ScoreWeightSeverity` | double | weight of the severity factor in the score, 0 to 100; default 0.5 |
+| `ScoreWeightKev` | double | weight of the KEV factor in the score, 0 to 100; default 0.3 |
+| `ScoreWeightUsage` | double | weight of the usage factor in the score, 0 to 100; default 0.2. At least one of the three weights must be more than 0 |

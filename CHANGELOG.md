@@ -2,12 +2,32 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-14
+
+- Added `Invoke-HeadStartEnrichment`: adds the CVSS score, the KEV status, the score and the explanation to the findings, and gives the state of the NVD and KEV, with Pester tests.
+- Added `Get-HeadStartRanking`: puts the scored findings in order of priority, with Pester tests on an order worked out by hand.
+
+## 2026-12-12
+
+- Added `Get-HeadStartKevFactor`: the KEV factor of a finding, 1 on the CISA KEV catalog, 0 not on it, 0.5 unknown, with Pester tests.
+- Added `Get-HeadStartUsageFactor`: the usage factor of a finding, 1 when its package runs a service, 0 when not, 0.5 unknown, with Pester tests.
+- Added the settings `ScoreWeightSeverity` (default 0.5), `ScoreWeightKev` (default 0.3) and `ScoreWeightUsage` (default 0.2), each 0 to 100 and at least one more than 0.
+- Added `Get-HeadStartScore`: the score of a finding, 0 to 100, as the weighted average of its factors, with Pester tests.
+- Added `Get-HeadStartScoreExplanation`: the plain-language text that says why a finding has its score, with Pester tests.
+
 ## 2026-12-11
 
 - Added `ConvertFrom-HeadStartOsvRecord`: reads the CVEs and the fixed version for one installed package version from an OSV record, with Pester tests on four more saved OSV records.
 - Tested with PowerShell 7.6.11.
 - Added `Invoke-HeadStartOsvMatching`: turns the collected packages into findings with OSV (vulnerable, not vulnerable or not assessed) and gives the state of OSV, with Pester tests.
 - Changed `New-HeadStartFinding`: a `Vulnerable` finding may have no CVE when its OSV record names none or could not be fetched; it still needs `OsvIds`.
+- Added `ConvertFrom-HeadStartNvdCve`: picks one CVSS score from one CVE of an NVD answer, with Pester tests and a saved NVD answer as fixture.
+- Added the settings `NvdApiUrl` (default `https://services.nvd.nist.gov`, checked as an https address) and `NvdBatchSize` (default 100, 1 to 100).
+- Added `Get-HeadStartNvdCvss`: asks the NVD for the CVSS score of each CVE in batches through the cache, with the API key when there is one, and gives the state of the NVD, with Pester tests.
+- Added the setting `KevCatalogUrl` (default the CISA KEV JSON file, checked as an https address).
+- Added `Get-HeadStartKevCatalog`: downloads the CISA KEV catalog through the cache and gives the set of CVE IDs on it and the state of the catalog, with Pester tests and the catalog shortened to three entries as fixture.
+- Added settings that take a number with decimals (a `double`), and the setting `AssumedCvss` (default 7.0, 0 to 10).
+- Added `Get-HeadStartSeverityFactor`: the severity factor of a finding, its CVSS score / 10, or `AssumedCvss` / 10 without a score, with Pester tests.
 
 ## 2026-12-10
 

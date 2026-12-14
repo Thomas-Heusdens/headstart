@@ -58,9 +58,10 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Choice:** the last one. `Import-HeadStartConfig` holds every setting with its default, type and limits. It applies the configuration file over the defaults and the overrides over the file, so a value passed on the command line wins. `config/HeadStart.Config.psd1` lists the same settings and values for the user, and a test checks that the two match.
 - **Why:** one place defines every setting, so no number is hidden in the code, and a file only needs the settings it changes.
 - **Unknown settings are refused, not ignored:** a typo such as `MaxParalel` would otherwise silently keep the default, and a password or API key put in the file would be read. The error names the setting but never repeats its value, and lists every problem at once.
-- **Settings that depend on each other:** `CommandTimeoutSeconds` must be at least `ConnectTimeoutSeconds`, because the time for a command includes its connection; otherwise a slow connection would be stopped as a time-out of the command. The check runs on the final values, after the file and the overrides, so an override can fix a value from the file.
+- **Settings that depend on each other:** `CommandTimeoutSeconds` must be at least `ConnectTimeoutSeconds`, because the time for a command includes its connection; otherwise a slow connection would be stopped as a time-out of the command. The check runs on the final values, after the file and the overrides, so an override can fix a value from the file. In the same way, at least one of the three score weights must be more than 0, because the score is divided by their sum.
 - **Addresses:** a data source address (`OsvApiUrl`) must be an absolute `https` address without a query or fragment, because HeadStart adds the path of each request to it. A wrong address stops the run before any host is scanned, not at the first request.
 - **Read as data:** the file is read with `Import-PowerShellDataFile`, which imports the data without running code (R34); `Invoke-Expression` or dot-sourcing would run any command in the file. A value must already have the right type (`'22'` as text is refused for a port) instead of being converted.
+- **Numbers with decimals:** a CVSS score has one decimal, so `AssumedCvss` is a `double` setting, and so are the three score weights. Rejected: whole numbers in tenths (`70` for 7.0), which a user misreads. The data file gives `7` as an `int` and `7.0` as a `double`, so both are accepted and kept as a `double`; text, `$true`, a decimal literal (`7.0d`), NaN and infinity are refused.
 - **Result as an object:** the settings are returned as a `HeadStart.Config` object instead of a hashtable, so the fields have a fixed order and a function can check what it receives, like the other objects.
 
 ## Logging
@@ -241,6 +242,89 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Why:** an empty answer for a version does not say whether OSV looked at the package at all. Without the version, OSV lists every record of the package in its ecosystem, so an empty answer means OSV has no record of it. Measured on a Debian 12 and an Ubuntu 24.04 host: 102 of 154 package versions had no match; asked without the version, 39 of them have records in OSV and 63 have none (for example `adduser` and `base-files` on Debian 12). A list of covered packages would go out of date; the extra request is one batch (3.4 seconds for both steps together, then cached).
 - **Limit:** no record can also mean the package never had a vulnerability. OSV cannot tell the two apart, so a package without a record is never reported as safe.
 - **One ID is enough:** without the version, a key with an ID needs no next page. A page without IDs can still carry a token when the whole request passes the page limit (R16), so that key is asked again.
+
+## Choosing one CVSS score
+
+- **Alternatives for the order:** the newest CVSS version first; a `Primary` source first, whatever the version; the highest score of all.
+- **Choice:** `ConvertFrom-HeadStartNvdCve` takes the version first: 3.1, then 3.0, then 4.0, then 2.0. Within that version a `Primary` score comes before a `Secondary` one (R18). When the chosen score is `Secondary` and a `Primary` source scored an older version, that score is returned too, so both can be shown.
+- **Why the version first:** most scored CVEs have a v3.1 score (634 of 700 in `docs/ANALYSIS.md`), so the scores of different CVEs stay on one scale. v4.0 comes after v3.0 because the two versions give different numbers for the same CVE. The highest score of all would let one outlier decide. On a real CVE on the test hosts (CVE-2016-2781), the newest version is a `Secondary` 4.6 (v3.1) and the `Primary` one an older 6.5 (v3.0); both are kept, so neither is hidden.
+- **Several scores of one type in one version:** the highest is taken. It never understates the risk, and the result does not depend on the order of the NVD answer, which the documentation does not promise. Seen in 1 of 203 probed CVEs (7.0 and 7.1).
+- **No score is `$null`:** a CVE the NVD has not scored (70 of the 100 newest kernel CVEs probed) gets no score, never 0.
+- **Strict reading:** only the four `cvssMetricV…` lists are read; other metrics, such as SSVC, are not. An entry is skipped when its source type is not exactly `Primary` or `Secondary`, its `cvssData` version does not match its list, or its base score is not a number from 0 to 10.
+
+## Asking the NVD
+
+- **Alternatives:** one request per CVE (`cveIds` with one ID); requests of up to 100 CVE IDs.
+- **Choice:** `Get-HeadStartNvdCvss` sends up to `NvdBatchSize` IDs per request (default and maximum 100, the limit of `cveIds`, R18), through `Invoke-HeadStartApiRequest` with source `NVD`.
+- **Why:** without an API key the NVD allows one request every 6 seconds (R64). 1,761 CVEs one by one take about three hours; in requests of 100 they take 18 requests. Measured: 253 real CVEs in 3 requests, 13 seconds without a key, and no time at all the second run, from the cache. One page holds up to 2,000 CVEs (R18), so 100 IDs always fit in one answer.
+- **Sorted, each once:** the IDs are sorted in ordinal order, so the same CVEs always give the same requests and the cache can answer them. Known limit: one new CVE moves the IDs after it to another request, so those requests are asked again once.
+- **No score is not a failure:** a CVE the NVD does not know is simply missing from the answer (HTTP 200, seen in a probe), and a CVE without a score has no metrics. Both get no score with the status of the answer. Only a request without an answer, or an answer that cannot be read, gives `Failed` with the reason, so a lost answer never looks like "no score".
+- **The whole answer or nothing:** when any part of an answer is not in the documented form, the whole answer is not used. A CVE whose entry cannot be read would otherwise look like a CVE the NVD does not know. An answer whose `totalResults` is larger than its list holds only part of the result and is refused for the same reason.
+- **The API key:** it stays a `SecureString` until the `apiKey` header is built (R64), and a test checks that it appears in no warning, error or verbose message. The cache key and the cache file never hold headers, so a run with a key and one without share the same saved answers.
+
+## The CISA KEV catalog
+
+- **Alternatives:** the KEV fields that the NVD adds to a CVE on the catalog (`cisaExploitAdd`, R18); the catalog file of CISA itself (R70).
+- **Choice:** `Get-HeadStartKevCatalog` downloads the JSON file of CISA in one request through the cache and keeps only the CVE IDs, in a `HashSet`.
+- **Why:** the catalog is the source itself, so a CVE whose NVD score could not be fetched can still be checked against KEV. The file holds the whole catalog (1,825 CVEs, 1.9 MB, measured), so one request a day is enough, and looking up a CVE in the set takes the same time however large it is.
+- **The whole catalog or nothing:** every entry needs a `cveID` in the form of the CISA schema (R71). One entry that cannot be read makes the whole catalog unusable, because its CVE would otherwise look "not on KEV". A catalog that cannot be downloaded or read gives `$null`, never an empty set, so no CVE is counted as "not exploited" without proof.
+
+## Ranking factors
+
+- **Alternatives:** each factor takes only its own values (`-Cvss`, `-AssumedCvss`); every factor takes the same two objects, the finding and the settings.
+- **Choice:** the second. `Get-HeadStartSeverityFactor -Finding -Config` returns a number from 0 to 1, and reads the fields it needs itself.
+- **Why:** every factor is called the same way, so another factor is one new function with the same parameters, and a factor that later needs another field does not change how it is called. The factories already check the objects. Only `OnKev` and `Running` are checked again by the factor that uses them, because a field can be changed after the object was made and the factor must not guess.
+- **No CVSS score is not safe:** a finding without a score gets `AssumedCvss` (default 7.0, the median of the scored CVEs measured), never 0 and never 10. CVSS 0.0 is a real score and stays 0.
+- **KEV unknown is not safe:** `Get-HeadStartKevFactor` gives 1 for a CVE on the CISA KEV catalog, 0 for one not on it, and 0.5 when that is not known (the catalog could not be read, or the finding has no CVE), never 0.
+- **Running unknown is not safe:** `Get-HeadStartUsageFactor` gives 1 for a package that runs a service, 0 for one that does not, and 0.5 when that is not known (the host gave no list of services), never 0. A library that a service loads has `Running` `No`, so it gets 0; its CVSS score and KEV status still count.
+- **A factor that needs no setting:** `Get-HeadStartKevFactor` and `Get-HeadStartUsageFactor` still take `-Config`, so every factor is called the same way. PSScriptAnalyzer warns about the unused parameter (`PSReviewUnusedParameter`); that rule is suppressed for `Config` in these two functions only, with a justification (R1). Rejected: no `-Config` on these factors (the factors would no longer be called the same way); a new setting for the value of "unknown" (a setting nobody asked for, only to use the parameter).
+- **Exact division:** the score is divided by 10 as a `decimal`. In a `double`, 4.6 / 10 gives 0.45999999999999996; a CVSS score has one decimal, so the decimal division is exact.
+
+## Score
+
+- **Alternatives:** the CVSS score alone; a weighted average of severity, active exploitation and usage.
+- **Choice:** the weighted average, from 0 to 100: `100 × (wS·S + wK·K + wU·U) / (wS + wK + wU)`, with S, K and U the severity, KEV and usage factors. The weights are the settings `ScoreWeightSeverity` (0.5), `ScoreWeightKev` (0.3) and `ScoreWeightUsage` (0.2).
+- **Why:** the CVSS score says how bad a vulnerability can be, not whether it is being exploited or whether the software runs here. Severity counts for half and the other two together for the other half, so no factor decides the order alone. The score only sets the order: no finding is left out because of a low score.
+- **Checked by hand**, with the default weights:
+
+| Finding | S | K | U | Score |
+| --- | --- | --- | --- | --- |
+| CVSS 7.8, on KEV, not known whether it runs a service | 0.78 | 1 | 0.5 | 39 + 30 + 10 = 79.0 |
+| CVSS 7.5, not on KEV, runs a service | 0.75 | 0 | 1 | 37.5 + 0 + 20 = 57.5 |
+| not scored, not on KEV, does not run a service | 0.70 | 0 | 0 | 35 + 0 + 0 = 35.0 |
+
+- **Divided by the sum of the weights:** the score stays from 0 to 100 for every choice of weights, and only their proportion counts. Rejected: whole numbers that must add up to 100, where changing one weight means changing the others too. Weights that are all 0 are refused when the settings are read.
+- **Rounding:** one decimal, halfway is rounded up, so a score can be recalculated by hand. The sum is calculated as a `decimal`: with weights 0.35, 0.35 and 0.3, a score of exactly 34.95 becomes 34.949999999999996 in a `double` and would be rounded down.
+
+## Score explanation
+
+- **Alternatives:** one function that returns the score and its text; two functions.
+- **Choice:** two. `Get-HeadStartScore` returns only the number, `Get-HeadStartScoreExplanation` only the text.
+- **Why:** the formula can be read and tested without any text, and a change to a sentence cannot change a score.
+- **The NVD result is an input:** why a CVE has no score, and whether a score comes from a secondary source, is in the result of `Get-HeadStartNvdCvss`, not on the finding. The text is the only place that shows it. The result of another CVE, or one with another score than the finding, is refused, because it would give a wrong reason.
+- **Missing data is named:** "Not scored: …, ranked as CVSS 7.0." with the reason, "KEV not checked (counts half)." and "Not known whether the package runs a service (counts half).".
+- **Not on KEV:** the text says only "Not on the CISA KEV catalog.". Rejected: adding "no known exploitation", because a CVE can be exploited without being on the catalog.
+- **Numbers:** always with a point, also on a computer that uses a comma, so the text is the same everywhere.
+
+## Enriching the findings
+
+- **Alternatives:** fill in the empty fields of the findings; make a new finding for each one.
+- **Choice:** new findings, made with `New-HeadStartFinding`. `Invoke-HeadStartEnrichment` does not change the findings it was given.
+- **Why:** the factory checks every value again, such as a CVSS score together with its version and a score together with its explanation. A field that is set directly skips those checks.
+- **Every CVE once:** the CVEs of all hosts are collected first, so a CVE on fifty hosts is one lookup. The score is made per finding, because the same CVE can be in a running service on one host and not on another.
+- **A source that fails does not stop the run:** the finding still gets a score, with the assumed CVSS score and KEV counting half, and the explanation says what is missing. `Sources` gives the state of both sources.
+- **Speed:** 100,000 findings with 2,000 CVEs take 72 seconds without the lookups, 0.7 ms each. Rejected: reusing the score of a finding with the same CVE and `Running`, which is faster but gives wrong scores once a factor uses another field.
+
+## Ranking the findings
+
+- **Alternatives:** `Sort-Object` on the score and the other fields; one text per finding that sorts in the right order.
+- **Choice:** the second. `Get-HeadStartRanking` joins the score, CVE ID, source package, host address and port of a finding into one text with tabs, as the lookup keys do, and sorts those texts in ordinal order.
+- **Why:** `Sort-Object` follows the language settings of the computer: in Danish, `aalib` comes after `zlib`. Ordinal order is never affected by them (R67), so the same scan gives the same order on every computer.
+- **Same score:** CVE ID, source package, host address and port decide, in that order. Findings that are equal in all of that keep the order they were given in.
+- **Numbers as text:** they get a fixed width, because `9.5` would otherwise come after `10.5`.
+- **Not assessed is not hidden:** these findings come after the scored ones instead of being left out.
+- **A Vulnerable finding without a score is refused:** at the end of the list it would look like the least urgent one.
+- **Speed:** ranking 100,000 findings takes about 4 seconds.
 
 ## HTTP requests
 

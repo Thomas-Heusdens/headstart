@@ -60,6 +60,14 @@
     # 30 seconds with a key: 600. A whole number from 100 to 60000.
     NvdApiKeyIntervalMilliseconds = 600
 
+    # Address of the NVD API, which gives the CVSS score of each CVE. Only https, without a
+    # query; HeadStart adds the path of each request (/rest/json/cves/2.0).
+    NvdApiUrl                     = 'https://services.nvd.nist.gov'
+
+    # Most CVE IDs in one request to the NVD. The NVD accepts at most 100. A whole number from
+    # 1 to 100.
+    NvdBatchSize                  = 100
+
     # Address of the OSV API, which tells which package versions have a known vulnerability.
     # Only https, without a query; HeadStart adds the path of each request (/v1/querybatch).
     OsvApiUrl                     = 'https://api.osv.dev'
@@ -71,4 +79,22 @@
     # Number of OSV records fetched at the same time. OSV gives the details of each
     # vulnerability in its own request. A whole number from 1 to 32; 1 fetches one at a time.
     OsvMaxParallelRequests        = 8
+
+    # Address of the CISA catalog of Known Exploited Vulnerabilities (KEV), as one JSON file.
+    # A CVE on it is being exploited. Only https, without a query.
+    KevCatalogUrl                 = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
+
+    # The CVSS score used to rank a vulnerability that has none (not scored). The explanation of
+    # the finding says when it is used. A number from 0 to 10; 7.0 is the median of the scored
+    # CVEs measured.
+    AssumedCvss                   = 7.0
+
+    # How much each factor counts in the score, which sets the order of the updates:
+    #   Severity: the CVSS score. Kev: actively exploited, on the CISA KEV catalog.
+    #   Usage: the package runs a service.
+    # Only the proportion counts: 0.5, 0.3 and 0.2 give the same scores as 5, 3 and 2. Each is a
+    # number from 0 to 100; 0 leaves the factor out. At least one must be more than 0.
+    ScoreWeightSeverity           = 0.5
+    ScoreWeightKev                = 0.3
+    ScoreWeightUsage              = 0.2
 }
