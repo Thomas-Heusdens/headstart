@@ -2,6 +2,10 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-14
+
+- Added `Invoke-HeadStartEnrichment`: adds the CVSS score, the KEV status, the score and the explanation to the findings, and gives the state of the NVD and KEV, with Pester tests.
+
 ## 2026-12-12
 
 - Added `Get-HeadStartKevFactor`: the KEV factor of a finding, 1 on the CISA KEV catalog, 0 not on it, 0.5 unknown, with Pester tests.

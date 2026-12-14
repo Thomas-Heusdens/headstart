@@ -306,6 +306,15 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Not on KEV:** the text says only "Not on the CISA KEV catalog.". Rejected: adding "no known exploitation", because a CVE can be exploited without being on the catalog.
 - **Numbers:** always with a point, also on a computer that uses a comma, so a report reads the same everywhere.
 
+## Enriching the findings
+
+- **Alternatives:** fill in the empty fields of the findings; make a new finding for each one.
+- **Choice:** new findings, made with `New-HeadStartFinding`. `Invoke-HeadStartEnrichment` does not change the findings it was given.
+- **Why:** the factory checks every value again, such as a CVSS score together with its version and a score together with its explanation. A field that is set directly skips those checks.
+- **Every CVE once:** the CVEs of all hosts are collected first, so a CVE on fifty hosts is one lookup. The score is made per finding, because the same CVE can be in a running service on one host and not on another.
+- **A source that fails does not stop the run:** the finding still gets a score, with the assumed CVSS score and KEV counting half, and the explanation says what is missing. `Sources` gives the state of both sources.
+- **Speed:** 100,000 findings with 2,000 CVEs take 72 seconds without the lookups, 0.7 ms each. Rejected: reusing the score of a finding with the same CVE and `Running`, which is faster but gives wrong scores once a factor uses another field.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.

@@ -34,6 +34,7 @@ HeadStart/
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
 │     ├─ Invoke-HeadStartApiRequest.ps1  sends one request to a data source through the cache, with a stale answer as fallback
 │     ├─ Invoke-HeadStartCollection.ps1  collects every Ready host, several at the same time, with a progress bar
+│     ├─ Invoke-HeadStartEnrichment.ps1  adds the CVSS score, the KEV status, the score and the explanation to the findings
 │     ├─ Invoke-HeadStartHostCollection.ps1  runs the collector for the operating system of one host; a failure gives a CollectFailed host
 │     ├─ Invoke-HeadStartHostNameLookup.ps1  starts a host name lookup and returns its task
 │     ├─ Invoke-HeadStartHttpRequest.ps1  sends one HTTPS request with a time limit and retries, and returns the body
@@ -83,6 +84,7 @@ HeadStart/
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
 │  │     ├─ Invoke-HeadStartApiRequest.Tests.ps1  Pester tests for Invoke-HeadStartApiRequest
 │  │     ├─ Invoke-HeadStartCollection.Tests.ps1  Pester tests for Invoke-HeadStartCollection
+│  │     ├─ Invoke-HeadStartEnrichment.Tests.ps1  Pester tests for Invoke-HeadStartEnrichment
 │  │     ├─ Invoke-HeadStartHostCollection.Tests.ps1  Pester tests for Invoke-HeadStartHostCollection
 │  │     ├─ Invoke-HeadStartHostNameLookup.Tests.ps1  Pester tests for Invoke-HeadStartHostNameLookup
 │  │     ├─ Invoke-HeadStartHttpRequest.Tests.ps1  Pester tests for Invoke-HeadStartHttpRequest
@@ -330,6 +332,19 @@ Each ranking factor is one function that takes `-Finding` (a `HeadStart.Finding`
 | Usage | "Runs a service."; "Does not run a service."; "Not known whether the package runs a service (counts half)." |
 
 Both return a value and leave the finding unchanged. A `NotAssessed` finding is refused.
+
+## Enriching the findings
+
+`Invoke-HeadStartEnrichment` takes the findings of `Invoke-HeadStartOsvMatching` and the settings, and returns one hashtable with `Findings` (a `List` of `HeadStart.Finding`, in the same order) and `Sources` (a `List` with the `HeadStart.Source` of the NVD and of KEV). It collects every CVE once, reads the API key with `Get-HeadStartNvdAccess`, asks `Get-HeadStartNvdCvss` and `Get-HeadStartKevCatalog`, and makes a new, scored finding for every `Vulnerable` one.
+
+| Finding | Result |
+| --- | --- |
+| `Vulnerable`, with a CVE | a new finding with `Cvss` and `CvssVersion` (empty without a score), `OnKev` `Yes` or `No`, `Score` and `Explanation` |
+| `Vulnerable`, with a CVE, KEV catalog not known | the same, with `OnKev` `Unknown` |
+| `Vulnerable`, without a CVE | a new finding without a CVSS score, with `OnKev` `Unknown`, `Score` and `Explanation` |
+| `NotAssessed` | the same finding, without a score |
+
+When no finding has a CVE, the vault is not read, no source is asked and `Sources` is empty.
 
 ## HTTP requests
 
