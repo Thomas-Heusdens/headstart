@@ -284,7 +284,7 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 
 - **Alternatives:** the CVSS score alone; a weighted average of severity, active exploitation and usage.
 - **Choice:** the weighted average, from 0 to 100: `100 × (wS·S + wK·K + wU·U) / (wS + wK + wU)`, with S, K and U the severity, KEV and usage factors. The weights are the settings `ScoreWeightSeverity` (0.5), `ScoreWeightKev` (0.3) and `ScoreWeightUsage` (0.2).
-- **Why:** the CVSS score says how bad a vulnerability can be, not whether it is being exploited or whether the software runs here. Severity counts for half and the other two together for the other half, so no factor decides the order alone. The score only sets the order: every finding stays in the report.
+- **Why:** the CVSS score says how bad a vulnerability can be, not whether it is being exploited or whether the software runs here. Severity counts for half and the other two together for the other half, so no factor decides the order alone. The score only sets the order: no finding is left out because of a low score.
 - **Checked by hand**, with the default weights:
 
 | Finding | S | K | U | Score |
@@ -304,7 +304,7 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **The NVD result is an input:** why a CVE has no score, and whether a score comes from a secondary source, is in the result of `Get-HeadStartNvdCvss`, not on the finding. The text is the only place that shows it. The result of another CVE, or one with another score than the finding, is refused, because it would give a wrong reason.
 - **Missing data is named:** "Not scored: …, ranked as CVSS 7.0." with the reason, "KEV not checked (counts half)." and "Not known whether the package runs a service (counts half).".
 - **Not on KEV:** the text says only "Not on the CISA KEV catalog.". Rejected: adding "no known exploitation", because a CVE can be exploited without being on the catalog.
-- **Numbers:** always with a point, also on a computer that uses a comma, so a report reads the same everywhere.
+- **Numbers:** always with a point, also on a computer that uses a comma, so the text is the same everywhere.
 
 ## Enriching the findings
 

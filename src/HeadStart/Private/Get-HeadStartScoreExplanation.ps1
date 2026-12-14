@@ -71,7 +71,7 @@ function Get-HeadStartScoreExplanation {
         throw "The explanation for $($Finding.Cve) got an NVD result with another CVSS score than the finding."
     }
 
-    # Always a point as the decimal sign: the report reads the same on every computer.
+    # Always a point as the decimal sign, so the text is the same on every computer.
     $culture = [cultureinfo]::InvariantCulture
 
     if ($null -ne $Finding.Cvss) {

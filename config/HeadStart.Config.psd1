@@ -84,8 +84,9 @@
     # A CVE on it is being exploited. Only https, without a query.
     KevCatalogUrl                 = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json'
 
-    # The CVSS score used to rank a vulnerability that has none (not scored). The report says
-    # when it is used. A number from 0 to 10; 7.0 is the median of the scored CVEs measured.
+    # The CVSS score used to rank a vulnerability that has none (not scored). The explanation of
+    # the finding says when it is used. A number from 0 to 10; 7.0 is the median of the scored
+    # CVEs measured.
     AssumedCvss                   = 7.0
 
     # How much each factor counts in the score, which sets the order of the updates:
