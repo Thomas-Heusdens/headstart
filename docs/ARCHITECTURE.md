@@ -24,6 +24,7 @@ HeadStart/
 │     ├─ Get-HeadStartOsvRecordSet.ps1  fetches the OSV record of many IDs, each once, several at the same time, with a progress bar
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
 │     ├─ Get-HeadStartNvdCvss.ps1  asks the NVD for the CVSS score of each CVE, in batches, and gives the state of the NVD
+│     ├─ Get-HeadStartRanking.ps1  puts the scored findings in order of priority, the highest score first
 │     ├─ Get-HeadStartScore.ps1  the score of a finding, 0 to 100: the weighted average of its factors
 │     ├─ Get-HeadStartScoreExplanation.ps1  the plain-language text that says why a finding has its score
 │     ├─ Get-HeadStartSeverityFactor.ps1  the severity factor of a finding: its CVSS score / 10, or the assumed CVSS / 10 without a score
@@ -75,6 +76,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartOsvRecord.Tests.ps1  Pester tests for Get-HeadStartOsvRecord
 │  │     ├─ Get-HeadStartOsvRecordSet.Tests.ps1  Pester tests for Get-HeadStartOsvRecordSet
 │  │     ├─ Get-HeadStartRetryDelay.Tests.ps1  Pester tests for Get-HeadStartRetryDelay
+│  │     ├─ Get-HeadStartRanking.Tests.ps1  Pester tests for Get-HeadStartRanking
 │  │     ├─ Get-HeadStartScore.Tests.ps1  Pester tests for Get-HeadStartScore
 │  │     ├─ Get-HeadStartScoreExplanation.Tests.ps1  Pester tests for Get-HeadStartScoreExplanation
 │  │     ├─ Get-HeadStartSeverityFactor.Tests.ps1  Pester tests for Get-HeadStartSeverityFactor
@@ -345,6 +347,15 @@ Both return a value and leave the finding unchanged. A `NotAssessed` finding is 
 | `NotAssessed` | the same finding, without a score |
 
 When no finding has a CVE, the vault is not read, no source is asked and `Sources` is empty.
+
+## Ranking the findings
+
+`Get-HeadStartRanking` takes the scored findings and returns a `List` with the same objects, in order of priority:
+
+1. the `Vulnerable` findings, highest `Score` first; with the same score by CVE ID (a finding without a CVE first), source package, host address and port;
+2. the `NotAssessed` findings, in the order they were given.
+
+A `Vulnerable` finding without a score is refused.
 
 ## HTTP requests
 

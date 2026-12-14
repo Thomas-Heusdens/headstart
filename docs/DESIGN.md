@@ -315,6 +315,17 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **A source that fails does not stop the run:** the finding still gets a score, with the assumed CVSS score and KEV counting half, and the explanation says what is missing. `Sources` gives the state of both sources.
 - **Speed:** 100,000 findings with 2,000 CVEs take 72 seconds without the lookups, 0.7 ms each. Rejected: reusing the score of a finding with the same CVE and `Running`, which is faster but gives wrong scores once a factor uses another field.
 
+## Ranking the findings
+
+- **Alternatives:** `Sort-Object` on the score and the other fields; one text per finding that sorts in the right order.
+- **Choice:** the second. `Get-HeadStartRanking` joins the score, CVE ID, source package, host address and port of a finding into one text with tabs, as the lookup keys do, and sorts those texts in ordinal order.
+- **Why:** `Sort-Object` follows the language settings of the computer: in Danish, `aalib` comes after `zlib`. Ordinal order is never affected by them (R67), so the same scan gives the same order on every computer.
+- **Same score:** CVE ID, source package, host address and port decide, in that order. Findings that are equal in all of that keep the order they were given in.
+- **Numbers as text:** they get a fixed width, because `9.5` would otherwise come after `10.5`.
+- **Not assessed is not hidden:** these findings come after the scored ones instead of being left out.
+- **A Vulnerable finding without a score is refused:** at the end of the list it would look like the least urgent one.
+- **Speed:** ranking 100,000 findings takes about 4 seconds.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.

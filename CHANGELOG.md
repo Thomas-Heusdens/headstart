@@ -5,6 +5,7 @@ Work log: what was added, changed or improved each day.
 ## 2026-12-14
 
 - Added `Invoke-HeadStartEnrichment`: adds the CVSS score, the KEV status, the score and the explanation to the findings, and gives the state of the NVD and KEV, with Pester tests.
+- Added `Get-HeadStartRanking`: puts the scored findings in order of priority, with Pester tests on an order worked out by hand.
 
 ## 2026-12-12
 
