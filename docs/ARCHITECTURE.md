@@ -30,7 +30,7 @@ HeadStart/
 │     ├─ Get-HeadStartOsvRecord.ps1  fetches the full OSV record of one vulnerability ID
 │     ├─ Get-HeadStartOsvRecordSet.ps1  fetches the OSV record of many IDs, each once, several at the same time, with a progress bar
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
-│     ├─ Get-HeadStartNvdCvss.ps1  asks the NVD for the CVSS score of each CVE, in batches, and gives the state of the NVD
+│     ├─ Get-HeadStartNvdCvss.ps1  asks the NVD for the CVSS score of each CVE, in batches, with a progress bar, and gives the state of the NVD
 │     ├─ Get-HeadStartRanking.ps1  puts the scored findings in order of priority, the highest score first
 │     ├─ Get-HeadStartScore.ps1  the score of a finding, 0 to 100: the weighted average of its factors
 │     ├─ Get-HeadStartScoreExplanation.ps1  the plain-language text that says why a finding has its score
@@ -300,7 +300,7 @@ Parts of the record that are not in the OSV format, and fixed versions that are 
 
 The version decides first (3.1, then 3.0, then 4.0, then 2.0); within a version a `Primary` score comes before a `Secondary` one, and of several scores of the same type the highest is taken. Entries that are not in the documented form are skipped; the function writes no error or warning.
 
-`Get-HeadStartNvdCvss` takes CVE IDs and asks `<NvdApiUrl>/rest/json/cves/2.0?cveIds=…` about each ID once, sorted in ordinal order, at most `NvdBatchSize` IDs per request, through `Invoke-HeadStartApiRequest` (source `NVD`, with the gap from `Get-HeadStartNvdAccess` and the API key in the `apiKey` header when there is one). It reads each answer with `ConvertFrom-HeadStartNvdCve` and returns one hashtable with `Scores` and `Source`.
+`Get-HeadStartNvdCvss` takes CVE IDs and asks `<NvdApiUrl>/rest/json/cves/2.0?cveIds=…` about each ID once, sorted in ordinal order, at most `NvdBatchSize` IDs per request, through `Invoke-HeadStartApiRequest` (source `NVD`, with the gap from `Get-HeadStartNvdAccess` and the API key in the `apiKey` header when there is one). It reads each answer with `ConvertFrom-HeadStartNvdCve` and returns one hashtable with `Scores` and `Source`. A progress bar shows how many CVEs are looked up.
 
 `Scores` is a `Dictionary` from each CVE ID (compared exactly) to a hashtable with `Id`, `Status`, `RetrievedAt`, `Reason` and the score fields above:
 

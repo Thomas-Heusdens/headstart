@@ -23,6 +23,9 @@
 
     A failed request, or an answer that is not in the documented form, fails only the CVEs it
     was for, with one warning; the other requests are still sent.
+
+    The progress bar shows how many CVEs are looked up. It moves after each request, so it can
+    stand still during the gap between two requests and the wait before a retry.
 .PARAMETER CveId
     The CVE IDs to look up. May be empty.
 .PARAMETER ApiUrl
@@ -105,6 +108,7 @@ function Get-HeadStartNvdCvss {
         [int]$MaxRetryWaitSeconds
     )
 
+    $progressActivity = 'Looking up CVSS scores in the NVD'
     $unreadable = 'The answer of the NVD could not be read: it is not in the form the NVD API documents.'
 
     # Each ID once, in ordinal order: the same IDs always give the same requests.
@@ -145,6 +149,14 @@ function Get-HeadStartNvdCvss {
     $requestCount = 0
 
     for ($start = 0; $start -lt $sortedIds.Count; $start += $BatchSize) {
+        # $start IDs are done here, also when their request failed.
+        $progress = @{
+            Activity        = $progressActivity
+            Status          = "$start of $($sortedIds.Count) CVE(s) looked up"
+            PercentComplete = [int](100 * $start / $sortedIds.Count)
+        }
+        Write-Progress @progress
+
         $batch = @($sortedIds[$start..([Math]::Min($start + $BatchSize, $sortedIds.Count) - 1)])
         $uri = [uri]('{0}?cveIds={1}' -f $baseUri, ($batch -join ','))
 
@@ -245,6 +257,8 @@ function Get-HeadStartNvdCvss {
         }
     }
 
+    Write-Progress -Activity $progressActivity -Status "$($sortedIds.Count) of $($sortedIds.Count) CVE(s) looked up" -PercentComplete 100
+    Write-Progress -Activity $progressActivity -Completed
     Write-Verbose "Asked the NVD about $($sortedIds.Count) CVE(s) in $requestCount request(s)."
 
     # The state of the NVD, from the answers that were used.

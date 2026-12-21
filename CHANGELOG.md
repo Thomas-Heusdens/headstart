@@ -16,6 +16,7 @@ Work log: what was added, changed or improved each day.
 - Added `ConvertTo-HeadStartHtmlFindingList`: writes every finding of a run as one HTML table, with Pester tests.
 - Added `Export-HeadStartHtmlReport`: writes the HTML report of a run as one page that opens offline, with Pester tests and a saved expected report.
 - Added the setting `HtmlMaxFindings`: the most rows in the table with all findings of the HTML report. The report says so when there are more.
+- Added a progress bar to `Get-HeadStartNvdCvss`: how many CVEs are looked up in the NVD.
 
 ## 2026-12-14
 
