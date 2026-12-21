@@ -71,6 +71,8 @@ function Import-HeadStartConfig {
         ScoreWeightSeverity           = @{ Default = 0.5; Type = [double]; Minimum = 0.0; Maximum = 100.0 }
         ScoreWeightKev                = @{ Default = 0.3; Type = [double]; Minimum = 0.0; Maximum = 100.0 }
         ScoreWeightUsage              = @{ Default = 0.2; Type = [double]; Minimum = 0.0; Maximum = 100.0 }
+        ReportPath                    = @{ Default = 'reports'; Type = [string] }
+        CsvDelimiter                  = @{ Default = ','; Type = [string]; Allowed = @(',', ';'); Rule = 'a comma (,) or a semicolon (;)' }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.
@@ -143,7 +145,10 @@ function Import-HeadStartConfig {
             }
 
             if (-not $isValid) {
-                if ($setting.ContainsKey('Allowed')) {
+                if ($setting.ContainsKey('Rule')) {
+                    # A text of its own, because a list such as ',, ;' cannot be read.
+                    $rule = $setting.Rule
+                } elseif ($setting.ContainsKey('Allowed')) {
                     $rule = "one of: $($setting.Allowed -join ', ')"
                 } elseif ($setting.ContainsKey('HttpsAddress')) {
                     $rule = 'an absolute https address without a query or fragment, such as https://api.osv.dev'

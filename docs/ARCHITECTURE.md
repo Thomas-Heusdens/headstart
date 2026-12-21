@@ -15,6 +15,7 @@ HeadStart/
 │     ├─ ConvertFrom-HeadStartOsvRecord.ps1  reads the CVEs and the fixed version for one installed package version from an OSV record
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
 │     ├─ ConvertTo-HeadStartFindingRow.ps1  turns a finding into one row of text fields
+│     ├─ Export-HeadStartCsvReport.ps1  writes the findings of a run to a CSV file
 │     ├─ Get-HeadStartActionList.ps1  groups the findings of all hosts into one ranked list of actions
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
@@ -68,6 +69,7 @@ HeadStart/
 │  │     ├─ ConvertFrom-HeadStartOsvRecord.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsvRecord
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
 │  │     ├─ ConvertTo-HeadStartFindingRow.Tests.ps1  Pester tests for ConvertTo-HeadStartFindingRow
+│  │     ├─ Export-HeadStartCsvReport.Tests.ps1  Pester tests for Export-HeadStartCsvReport
 │  │     ├─ Get-HeadStartActionList.Tests.ps1  Pester tests for Get-HeadStartActionList
 │  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
 │  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
@@ -390,6 +392,12 @@ The highest `Score` comes first; with the same score, the action for the most ho
 | `OnKev`, `Running` | `Yes`, `No` or `Unknown`; `OnKev` is empty for `NotAssessed` |
 | `Explanation` | why the finding has its score, or why the package was not assessed, on one line |
 
+## CSV report
+
+`Export-HeadStartCsvReport` writes the findings of a `HeadStart.RunResult` to `<ReportPath>/HeadStart-<run start as yyyyMMdd-HHmmss>.csv` and returns the file: a header and one line per finding row, in the order of the run result. The delimiter is the setting `CsvDelimiter`, every field is between double quotes and the encoding is UTF-8 without a byte order mark. Without findings, the file holds only the header.
+
+The file lists findings only: a host that could not be scanned is not in it. When the file cannot be written, the function writes an error (`HeadStartReportWriteFailed`) and returns nothing.
+
 ## HTTP requests
 
 `Invoke-HeadStartApiRequest` is the one entry point for a request to a data source:
@@ -548,3 +556,5 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `ScoreWeightSeverity` | double | weight of the severity factor in the score, 0 to 100; default 0.5 |
 | `ScoreWeightKev` | double | weight of the KEV factor in the score, 0 to 100; default 0.3 |
 | `ScoreWeightUsage` | double | weight of the usage factor in the score, 0 to 100; default 0.2. At least one of the three weights must be more than 0 |
+| `ReportPath` | string | folder for the reports, absolute or relative to the current location; default `reports` |
+| `CsvDelimiter` | string | character between the fields of the CSV report: `,` (default) or `;` |

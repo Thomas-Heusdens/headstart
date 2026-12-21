@@ -53,7 +53,7 @@ Describe 'Import-HeadStartConfig' {
         }
 
         $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
-        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests,KevCatalogUrl,AssumedCvss,ScoreWeightSeverity,ScoreWeightKev,ScoreWeightUsage'
+        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests,KevCatalogUrl,AssumedCvss,ScoreWeightSeverity,ScoreWeightKev,ScoreWeightUsage,ReportPath,CsvDelimiter'
     }
 
     Context 'without a configuration file' {
@@ -101,6 +101,8 @@ Describe 'Import-HeadStartConfig' {
             $result.ScoreWeightKev | Should -BeOfType [double]
             $result.ScoreWeightUsage | Should -Be 0.2
             $result.ScoreWeightUsage | Should -BeOfType [double]
+            $result.ReportPath | Should -Be 'reports'
+            $result.CsvDelimiter | Should -Be ','
         }
     }
 
@@ -218,7 +220,7 @@ Describe 'Import-HeadStartConfig' {
             $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
-                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests, KevCatalogUrl, AssumedCvss, ScoreWeightSeverity, ScoreWeightKev, ScoreWeightUsage.*"
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests, KevCatalogUrl, AssumedCvss, ScoreWeightSeverity, ScoreWeightKev, ScoreWeightUsage, ReportPath, CsvDelimiter.*"
         }
 
         It 'never repeats the value of an unknown setting, so a secret is not shown' {
@@ -406,6 +408,34 @@ Describe 'Import-HeadStartConfig' {
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
                 Should -Throw -ExpectedMessage "*'LogPath'*must be text that is not empty*"
+        }
+
+        It 'rejects an empty report path' {
+            $path = New-ConfigFile -Content "@{ ReportPath = ' ' }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'ReportPath'*must be text that is not empty*"
+        }
+
+        It 'uses a semicolon as CSV delimiter from the file' {
+            $path = New-ConfigFile -Content "@{ CsvDelimiter = ';' }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path }
+
+            $result.CsvDelimiter | Should -BeExactly ';'
+        }
+
+        It 'rejects the CSV delimiter <Name>' -ForEach @(
+            @{ Name = 'tab'; Text = '"`t"' }
+            @{ Name = 'two commas'; Text = "',,'" }
+            @{ Name = 'a double quote'; Text = "'`"'" }
+            @{ Name = 'an empty text'; Text = "''" }
+            @{ Name = 'a number'; Text = '1' }
+        ) {
+            $path = New-ConfigFile -Content "@{ CsvDelimiter = $Text }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'CsvDelimiter'*must be a comma (,) or a semicolon (;)*"
         }
 
         It 'rejects an empty NVD API key secret name' {

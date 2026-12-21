@@ -348,6 +348,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Not escaped:** how text is made safe depends on the format (HTML and CSV have different rules), so the row keeps the original text.
 - **No user name:** the SSH user is not needed to fix a vulnerability, so it is not shown.
 
+## CSV report
+
+- **Alternatives:** build the lines by hand; `Export-Csv`.
+- **Choice:** `Export-Csv` with every field between double quotes (R73).
+- **Why:** it applies the CSV rules for quotes, delimiters and line breaks inside a field.
+- **Formulas:** a spreadsheet runs a field that starts with a character such as `=`, `+`, `-` or `@` as a formula. Such a field gets a single quote in front of it (R72). It is checked on every field, so a new field is protected too. Rejected: a tab in front of it, which is invisible to the reader. Limit: Excel may drop the protection when the file is saved and opened again (R72).
+- **Delimiter:** `,` by default; the setting `CsvDelimiter` can be `;`, for Excel with Belgian or Dutch regional settings.
+- **Never a half report:** the lines go to a temporary file that gets its final name when it is complete. A file that stops halfway would look like a shorter list of vulnerabilities.
+- **Speed:** 100,000 findings take about 7 seconds and give a file of about 21 MB.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.

@@ -97,4 +97,12 @@
     ScoreWeightSeverity           = 0.5
     ScoreWeightKev                = 0.3
     ScoreWeightUsage              = 0.2
+
+    # Folder for the reports, absolute or relative to the current location. One file per format
+    # and per run.
+    ReportPath                    = 'reports'
+
+    # Character between the fields of the CSV report: ',' or ';'. Excel with Belgian or Dutch
+    # regional settings expects ';'. Numbers always have a point.
+    CsvDelimiter                  = ','
 }
