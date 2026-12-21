@@ -444,14 +444,15 @@ Created by `New-HeadStartAction` from a list of findings. One object per update 
 | Field | Type | Content |
 | --- | --- | --- |
 | `Score` | double | the highest score of the findings |
-| `Type` | string | `Update` (install `TargetVersion`) or `NoPatch` (no fixed version yet) |
+| `Type` | string | `Update` (install `TargetVersion`) or `NoPatch` (no fixed version known) |
 | `Ecosystem` | string | OSV ecosystem of the hosts (`Debian:12`) |
 | `SourceName` | string | source package to update (`glibc`) |
 | `TargetVersion` | string | version to install, one of the findings' fixed versions; `$null` for `NoPatch` |
 | `PackageNames` | string[] | installed binary packages from the source package (`libc6`, `libc-bin`), sorted |
 | `Hosts` | List of HeadStart.Host | each affected host once, in order of first appearance (references) |
 | `Cves` | string[] | each CVE once, sorted: closed by the update, or still open for `NoPatch` |
-| `KevCves` | string[] | the CVEs in the CISA KEV catalog; empty when none is, `$null` when KEV was not checked |
+| `KevCves` | string[] | the CVEs in the CISA KEV catalog, sorted; empty when none is, `$null` when KEV was not checked for every CVE or no finding has a CVE |
+| `OtherIds` | string[] | the OSV IDs of the findings without a CVE (`DLA-4213-1`), each once, sorted; empty when every finding has a CVE |
 | `Findings` | HeadStart.Finding[] | the findings the action covers (references) |
 
 ### HeadStart.Source

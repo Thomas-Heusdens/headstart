@@ -43,6 +43,7 @@ Describe 'New-HeadStartAction' {
                     SourceName   = 'glibc'
                     Status       = 'Vulnerable'
                     Cve          = 'CVE-2023-4911'
+                    OsvIds       = @('DSA-5514-1')
                     FixedVersion = '2.36-9+deb12u3'
                     OnKev        = 'Yes'
                     Score        = 79.0
@@ -69,8 +70,8 @@ Describe 'New-HeadStartAction' {
                         New-HeadStartFinding -Package $package -Status 'NotAssessed' -Explanation 'Package unknown to OSV.'
                         continue
                     }
-                    $findingParameters = @{ Package = $package; Status = 'Vulnerable'; Cve = $values.Cve; OsvIds = @('DSA-5514-1') }
-                    foreach ($name in @('FixedVersion', 'OnKev')) {
+                    $findingParameters = @{ Package = $package; Status = 'Vulnerable'; OsvIds = $values.OsvIds }
+                    foreach ($name in @('Cve', 'FixedVersion', 'OnKev')) {
                         if ($null -ne $values[$name]) {
                             $findingParameters[$name] = $values[$name]
                         }
@@ -100,7 +101,7 @@ Describe 'New-HeadStartAction' {
             $result = Invoke-NewAction -Findings @{} -Parameters $script:update
 
             $result.PSObject.Properties.Name -join ',' |
-                Should -Be 'Score,Type,Ecosystem,SourceName,TargetVersion,PackageNames,Hosts,Cves,KevCves,Findings'
+                Should -Be 'Score,Type,Ecosystem,SourceName,TargetVersion,PackageNames,Hosts,Cves,KevCves,OtherIds,Findings'
         }
 
         It 'creates an Update action from one finding, with every field derived from it' {
@@ -206,6 +207,83 @@ Describe 'New-HeadStartAction' {
             $result.Type | Should -Be 'NoPatch'
             $result.TargetVersion | Should -BeExactly $null
             $result.Cves | Should -Be @('CVE-2023-4911')
+        }
+
+        It 'sorts package names the same way whatever the language of the computer' {
+            # In Danish, 'aa' sorts after 'z'; in ordinal order it comes first.
+            $findings = @(@{ Name = 'libz1' }, @{ Name = 'libaa1' })
+            $culture = [cultureinfo]::CurrentCulture
+            try {
+                [cultureinfo]::CurrentCulture = 'da-DK'
+                $result = Invoke-NewAction -Findings $findings -Parameters $script:update
+            } finally {
+                [cultureinfo]::CurrentCulture = $culture
+            }
+
+            $result.PackageNames | Should -Be @('libaa1', 'libz1')
+        }
+    }
+
+    Context 'with findings without a CVE' {
+        It 'lists the OSV IDs of those findings in OtherIds, and only the real CVEs in Cves' {
+            $findings = @(
+                @{ Cve = 'CVE-2023-4911'; OsvIds = @('DSA-5514-1') }
+                @{ Cve = $null; OnKev = 'Unknown'; OsvIds = @('DLA-4213-1') }
+            )
+
+            $result = Invoke-NewAction -Findings $findings -Parameters $script:update
+
+            $result.Cves.Count | Should -Be 1
+            $result.Cves | Should -Be @('CVE-2023-4911')
+            $result.OtherIds.Count | Should -Be 1
+            $result.OtherIds | Should -Be @('DLA-4213-1')
+        }
+
+        It 'has an empty OtherIds list, not $null, when every finding has a CVE' {
+            $result = Invoke-NewAction -Findings @{} -Parameters $script:update
+
+            $result.OtherIds.GetType().Name | Should -Be 'String[]'
+            $result.OtherIds.Count | Should -Be 0
+        }
+
+        It 'lists each OSV ID once, sorted, with letter case kept apart' {
+            $findings = @(
+                @{ Address = 'host01.example.test'; Cve = $null; OnKev = 'Unknown'; OsvIds = @('USN-6663-1') }
+                @{ Address = 'host02.example.test'; Cve = $null; OnKev = 'Unknown'; OsvIds = @('USN-6663-1') }
+                @{ Address = 'host02.example.test'; Cve = $null; OnKev = 'Unknown'; OsvIds = @('usn-6663-1') }
+                @{ Address = 'host02.example.test'; Cve = $null; OnKev = 'Unknown'; OsvIds = @('DLA-4213-1') }
+            )
+
+            $result = Invoke-NewAction -Findings $findings -Parameters $script:update
+
+            $result.OtherIds -join ',' | Should -BeExactly 'DLA-4213-1,USN-6663-1,usn-6663-1'
+        }
+
+        It 'still lists the exploited CVEs in KevCves when another finding has no CVE' {
+            $findings = @(
+                @{ Cve = 'CVE-2023-4911'; OnKev = 'Yes' }
+                @{ Cve = $null; OnKev = 'Unknown'; OsvIds = @('DLA-4213-1') }
+            )
+
+            (Invoke-NewAction -Findings $findings -Parameters $script:update).KevCves | Should -Be @('CVE-2023-4911')
+        }
+
+        It 'has KevCves $null when no finding has a CVE, so it never reads as "none exploited"' {
+            $findings = @(@{ Cve = $null; OnKev = 'Unknown'; OsvIds = @('DLA-4213-1'); FixedVersion = $null })
+
+            $result = Invoke-NewAction -Findings $findings
+
+            $result.Type | Should -Be 'NoPatch'
+            $result.KevCves | Should -BeExactly $null
+            $result.Cves.GetType().Name | Should -Be 'String[]'
+            $result.Cves.Count | Should -Be 0
+        }
+
+        It 'names the OSV ID in an error about a finding without a CVE' {
+            $findings = @(@{}, @{ Cve = $null; OnKev = 'Unknown'; OsvIds = @('DLA-4213-1'); FixedVersion = $null })
+
+            { Invoke-NewAction -Findings $findings -Parameters $script:update } |
+                Should -Throw -ExpectedMessage '*finding DLA-4213-1 in*has no fixed version*'
         }
     }
 

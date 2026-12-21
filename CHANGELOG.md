@@ -2,6 +2,11 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-21
+
+- Added the field `OtherIds` to `HeadStart.Action`: the OSV IDs of the findings without a CVE.
+- Changed `New-HeadStartAction`: a finding without a CVE no longer sets `KevCves` to not checked, an error names its OSV ID, and the lists are sorted the same way on every computer.
+
 ## 2026-12-14
 
 - Added `Invoke-HeadStartEnrichment`: adds the CVSS score, the KEV status, the score and the explanation to the findings, and gives the state of the NVD and KEV, with Pester tests.
