@@ -15,6 +15,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Choice:** the last one. `./build.ps1` runs static analysis and unit tests; `-Task` selects `Analyze`, `Test`, `Test-Integration` or `All`. Every selected task runs, also after a failure, and the exit code is 0 only when all passed.
 - **Why:** one command to remember, and the default stays fast because unit tests need no network or test servers. Running every task gives the full picture in one go, and the exit code lets a pipeline use the same script.
 
+## One command for a run
+
+- **Alternatives:** several public commands that the user connects; one public command that does everything.
+- **Choice:** the second. `Invoke-HeadStart` is the only exported function.
+- **Why:** the user cannot skip a step or connect the steps in a wrong order. `-PassThru` returns the run result for whoever wants to do more with it. `-Setting` can change any setting for one run, so a new setting needs no new parameter.
+- **Stop early or not at all:** the settings, the log and report folders and the host list are checked before the first host. A run can take many minutes, and finding out at the end that the report cannot be written would waste it. Writing a small file is the only certain check. After that, a failing host or data source never stops the run.
+- **Lines for the user:** they go to the information stream with `Write-Information`. `Write-Host` was the alternative, but PSScriptAnalyzer warns about it. The result of `-PassThru` stays separate from these lines, and `-InformationAction Ignore` hides them.
+- **Warnings in the log:** the steps write normal warnings and errors and do not know the log. `Receive-HeadStartOutput` stands behind each step and logs them. The alternative, passing the log settings to every function, would give each of them three extra parameters.
+- **Hosts are checked one by one:** checking them at the same time would need a second parallel function, next to the one for the collection. Known limit: a host that does not answer can take `ConnectTimeoutSeconds` (default 5) for the name and again for the port, so 100 such hosts take more than 8 minutes. A progress bar shows how far it is.
+
 ## Standard objects
 
 - **Alternatives:** PowerShell classes; hashtables; `[PSCustomObject]` with a `PSTypeName`, built by one factory function per object type.

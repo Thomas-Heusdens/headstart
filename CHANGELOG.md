@@ -17,6 +17,10 @@ Work log: what was added, changed or improved each day.
 - Added `Export-HeadStartHtmlReport`: writes the HTML report of a run as one page that opens offline, with Pester tests and a saved expected report.
 - Added the setting `HtmlMaxFindings`: the most rows in the table with all findings of the HTML report. The report says so when there are more.
 - Added a progress bar to `Get-HeadStartNvdCvss`: how many CVEs are looked up in the NVD.
+- Added `Initialize-HeadStartFolder`: creates a folder and checks that files can be written in it, with Pester tests.
+- Added `Receive-HeadStartOutput`: writes the warnings and errors of a step to the log and passes everything on, with Pester tests.
+- Added `Invoke-HeadStart`, the first public function: a complete run, from the host list to the reports, with Pester tests.
+- Added the usage of `Invoke-HeadStart` to the README, and replaced its list of internal functions by a short status.
 
 ## 2026-12-14
 

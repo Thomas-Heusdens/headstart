@@ -7,6 +7,8 @@ HeadStart/
 ├─ src/HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
 │  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
+│  ├─ Public/
+│  │  └─ Invoke-HeadStart.ps1     the one command for users: a complete run, from the host list to the reports
 │  └─ Private/
 │     ├─ Compare-HeadStartDebianVersion.ps1  compares two Debian version numbers by the rules of Debian Policy: -1, 0 or 1
 │     ├─ ConvertFrom-HeadStartDpkgOutput.ps1  reads the dpkg-query package list into one hashtable per installed package
@@ -40,6 +42,7 @@ HeadStart/
 │     ├─ Group-HeadStartPackageVersion.ps1  groups packages into unique, sorted lookup keys: ecosystem, source package and source version
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
+│     ├─ Initialize-HeadStartFolder.ps1  creates a folder and checks that files can be written in it
 │     ├─ Invoke-HeadStartApiRequest.ps1  sends one request to a data source through the cache, with a stale answer as fallback
 │     ├─ Invoke-HeadStartCollection.ps1  collects every Ready host, several at the same time, with a progress bar
 │     ├─ Invoke-HeadStartEnrichment.ps1  adds the CVSS score, the KEV status, the score and the explanation to the findings
@@ -56,6 +59,7 @@ HeadStart/
 │     ├─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
 │     ├─ New-HeadStartRunResult.ps1  creates a HeadStart.RunResult object
 │     ├─ New-HeadStartSource.ps1   creates a HeadStart.Source object
+│     ├─ Receive-HeadStartOutput.ps1  writes the warnings and errors of a step to the log and passes everything on
 │     ├─ Save-HeadStartCacheEntry.ps1  saves one answer of a data source in its cache file
 │     ├─ Save-HeadStartReport.ps1  writes the text of one report to its file
 │     ├─ Resolve-HeadStartHostName.ps1  looks up the IP addresses of a host, with a time limit
@@ -66,6 +70,8 @@ HeadStart/
 ├─ tests/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
+│  │  ├─ Public/
+│  │  │  └─ Invoke-HeadStart.Tests.ps1  Pester tests for Invoke-HeadStart, with the steps that use the network mocked
 │  │  └─ Private/
 │  │     ├─ Compare-HeadStartDebianVersion.Tests.ps1  Pester tests for Compare-HeadStartDebianVersion, with results checked with dpkg
 │  │     ├─ ConvertFrom-HeadStartDpkgOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartDpkgOutput
@@ -99,6 +105,7 @@ HeadStart/
 │  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
+│  │     ├─ Initialize-HeadStartFolder.Tests.ps1  Pester tests for Initialize-HeadStartFolder
 │  │     ├─ Invoke-HeadStartApiRequest.Tests.ps1  Pester tests for Invoke-HeadStartApiRequest
 │  │     ├─ Invoke-HeadStartCollection.Tests.ps1  Pester tests for Invoke-HeadStartCollection
 │  │     ├─ Invoke-HeadStartEnrichment.Tests.ps1  Pester tests for Invoke-HeadStartEnrichment
@@ -115,6 +122,7 @@ HeadStart/
 │  │     ├─ New-HeadStartPackage.Tests.ps1   Pester tests for New-HeadStartPackage
 │  │     ├─ New-HeadStartRunResult.Tests.ps1 Pester tests for New-HeadStartRunResult
 │  │     ├─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
+│  │     ├─ Receive-HeadStartOutput.Tests.ps1  Pester tests for Receive-HeadStartOutput
 │  │     ├─ Resolve-HeadStartHostName.Tests.ps1  Pester tests for Resolve-HeadStartHostName
 │  │     ├─ Save-HeadStartCacheEntry.Tests.ps1  Pester tests for Save-HeadStartCacheEntry
 │  │     ├─ Save-HeadStartReport.Tests.ps1  Pester tests for Save-HeadStartReport
@@ -168,6 +176,22 @@ HeadStart/
 ├─ CODE_OF_CONDUCT.md              Contributor Covenant 2.1
 └─ SECURITY.md                     reporting a vulnerability, security rules
 ```
+
+## A run
+
+`Invoke-HeadStart` is the only exported function. It connects the parts below; each step gets the output of the step before it.
+
+| Step | Function | Gives |
+| --- | --- | --- |
+| 1. Settings, folders and host list | `Import-HeadStartConfig`, `Initialize-HeadStartFolder` (log and report folder), `Import-HeadStartHostList` | `HeadStart.Config` and the hosts |
+| 2. Check the hosts, one by one, with a progress bar | `Test-HeadStartHost` | the hosts with a status |
+| 3. Collect the packages of the `Ready` hosts | `Invoke-HeadStartCollection` | the hosts and their `HeadStart.Package` objects |
+| 4. Find the known vulnerabilities | `Invoke-HeadStartOsvMatching` | `HeadStart.Finding` objects and the state of OSV |
+| 5. Add the CVSS score, the KEV status and the score | `Invoke-HeadStartEnrichment` | scored findings and the state of the NVD and KEV |
+| 6. Rank and group | `Get-HeadStartRanking`, `Get-HeadStartActionList` | the findings in order and the `HeadStart.Action` objects |
+| 7. Write the reports | `New-HeadStartRunResult`, `Export-HeadStartHtmlReport`, `Export-HeadStartCsvReport` | the `HeadStart.RunResult` and two files |
+
+A problem in step 1 stops the run before the first host is contacted. After that, only an error that is not about one host or one data source, such as a missing ssh program, stops it. The warnings and errors of steps 1 to 5 and 7 go through `Receive-HeadStartOutput`, which writes them to the log and still shows them. The status of each host and the paths of the reports and the log go to the information stream. With `-PassThru` the run result is returned too.
 
 ## Host check
 

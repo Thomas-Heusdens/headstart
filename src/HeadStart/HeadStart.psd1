@@ -19,7 +19,7 @@
 
     # Explicit lists, never wildcards. A function is only exported when it is listed
     # here and its file is in Public/.
-    FunctionsToExport    = @()
+    FunctionsToExport    = @('Invoke-HeadStart')
     CmdletsToExport      = @()
     VariablesToExport    = @()
     AliasesToExport      = @()

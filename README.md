@@ -4,7 +4,7 @@ Know which vulnerable software to patch first.
 
 HeadStart is a PowerShell 7 module that determines, for a list of Linux servers, which installed software has a known vulnerability and which update to apply first. It works agentless over SSH: nothing is installed or changed on the servers.
 
-**Status:** in development. The repository contains the module with its first internal functions (`New-HeadStartHost`, `New-HeadStartPackage`, `New-HeadStartFinding`, `New-HeadStartAction`, `New-HeadStartSource`, `New-HeadStartRunResult`, `Import-HeadStartConfig`, `Write-HeadStartLog`, `Test-HeadStartAddress`, `Import-HeadStartHostList`, `Invoke-HeadStartHostNameLookup`, `Resolve-HeadStartHostName`, `ConvertFrom-HeadStartOsRelease`, `Get-HeadStartActionList`, `Get-HeadStartCacheEntry`, `Get-HeadStartCacheFile`, `Get-HeadStartEcosystem`, `Get-HeadStartKevCatalog`, `Get-HeadStartKevFactor`, `Get-HeadStartNvdAccess`, `Get-HeadStartNvdCvss`, `Get-HeadStartOsvRecord`, `Get-HeadStartOsvRecordSet`, `Get-HeadStartRanking`, `Get-HeadStartRetryDelay`, `Get-HeadStartScore`, `Get-HeadStartScoreExplanation`, `Get-HeadStartSeverityFactor`, `Get-HeadStartUsageFactor`, `Group-HeadStartPackageVersion`, `Invoke-HeadStartApiRequest`, `Invoke-HeadStartEnrichment`, `Invoke-HeadStartHttpRequest`, `Invoke-HeadStartOsvMatching`, `Invoke-HeadStartOsvQueryBatch`, `Wait-HeadStartRateLimit`, `Save-HeadStartCacheEntry`, `Save-HeadStartReport`, `Compare-HeadStartDebianVersion`, `ConvertFrom-HeadStartDpkgOutput`, `ConvertFrom-HeadStartNvdCve`, `ConvertFrom-HeadStartOsvRecord`, `ConvertFrom-HeadStartServiceOutput`, `ConvertTo-HeadStartFindingRow`, `ConvertTo-HeadStartHtmlActionList`, `ConvertTo-HeadStartHtmlFindingList`, `ConvertTo-HeadStartHtmlSummary`, `Export-HeadStartCsvReport`, `Export-HeadStartHtmlReport`, `Get-HeadStartDebianPackage`, `Invoke-HeadStartHostCollection`, `Invoke-HeadStartCollection`, `Invoke-HeadStartSsh`, `Test-HeadStartHost`, `Invoke-HeadStartProcess`) and their tests, the configuration file, the quality checks, the analysis and the documentation. Project for the course System Automation & Scripting, by Thomas Heusdens.
+**Status:** in development. One command, `Invoke-HeadStart`, runs a complete scan of Debian and Ubuntu servers and writes an HTML and a CSV report. Project for the course System Automation & Scripting, by Thomas Heusdens.
 
 ## Why
 
@@ -15,6 +15,7 @@ An attacker who sees `Server: Apache/2.2.8` looks the version up and finds known
 | Tool | Tested version |
 | --- | --- |
 | PowerShell | 7.6.11 (Windows 11) |
+| OpenSSH client (`ssh` on the PATH) | 10.0p2 |
 | PSScriptAnalyzer | 1.25.0 |
 | Pester | 5.9.1 (5.x required: the tests use Pester 5 syntax) |
 | Microsoft.PowerShell.SecretManagement | 1.1.2 (optional: only for the NVD API key) |
@@ -38,6 +39,53 @@ Set-Secret -Name 'HeadStart-NvdApiKey'
 ```
 
 `Register-SecretVault` is only needed when no vault is registered yet (R66). `Set-Secret` without a value asks for the key and hides it while it is typed, so it never lands in the command history (R65). A vault with a password must be unlocked before the run, for example with `Unlock-SecretStore`.
+
+## Usage
+
+**1. Prepare the servers.** Every server needs an account without administrator rights that logs in with your SSH key. Log in once by hand, so that the host key of the server is known, and check the fingerprint that ssh shows:
+
+```powershell
+ssh scanuser@host01.example.test
+```
+
+**2. Make the host list.** A CSV file with the columns `Address` and `User`, and optionally `Port` (22 when left out). A name that ends in `.local.csv` stays out of Git. Never put a password in it.
+
+```csv
+Address,User,Port
+host01.example.test,scanuser,
+192.0.2.10,scanuser,2222
+```
+
+**3. Run HeadStart** from the root of the repository:
+
+```powershell
+Import-Module ./src/HeadStart/HeadStart.psd1
+Invoke-HeadStart -HostListPath ./hosts.local.csv
+```
+
+It shows the status of every host and where the reports are:
+
+```text
+1 of 2 hosts scanned:
+  host01.example.test:22  Ready (Debian:12)
+  192.0.2.10:2222         PortUnreachable: Port 2222 on '192.0.2.10' did not answer within 5 second(s). ...
+Report: .../reports/HeadStart-20261221-101530.html
+Report: .../reports/HeadStart-20261221-101530.csv
+Log:    .../logs/HeadStart-20261221-101530.log
+```
+
+The HTML report has a summary, the list of updates to install and all findings. The CSV report has all findings, to filter in a spreadsheet. A host that could not be scanned is in the HTML report with the reason: nothing is known about it.
+
+| Parameter | Use |
+| --- | --- |
+| `-HostListPath` | the host list |
+| `-Delimiter ';'` | for a host list with semicolons |
+| `-ConfigPath` | a configuration file, such as [config/HeadStart.Config.psd1](config/HeadStart.Config.psd1), which explains every setting |
+| `-Setting @{ ReportPath = 'D:/reports' }` | changes settings for one run; wins over the file |
+| `-PassThru` | also returns the result as an object |
+| `-InformationAction Ignore` | hides the lines on the screen, for a scheduled run |
+
+`Get-Help Invoke-HeadStart -Full` shows the details.
 
 ## Quality checks
 
