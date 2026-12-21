@@ -10,6 +10,7 @@ Work log: what was added, changed or improved each day.
 - Added `ConvertTo-HeadStartFindingRow`: turns a finding into one row of text fields, with Pester tests.
 - Added the settings `ReportPath` (default `reports`) and `CsvDelimiter` (default `,`).
 - Added `Export-HeadStartCsvReport`: writes the findings of a run to a CSV file, with Pester tests.
+- Added `ConvertTo-HeadStartHtmlSummary`: writes the summary of a run as a piece of HTML, in plain language, with Pester tests.
 
 ## 2026-12-14
 

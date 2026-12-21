@@ -358,6 +358,15 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Never a half report:** the lines go to a temporary file that gets its final name when it is complete. A file that stops halfway would look like a shorter list of vulnerabilities.
 - **Speed:** 100,000 findings take about 7 seconds and give a file of about 21 MB.
 
+## HTML summary
+
+- **Alternatives for the tables:** build every row by hand; a template with placeholders; `ConvertTo-Html -Fragment`.
+- **Choice:** `ConvertTo-Html -Fragment` for tables (R74) and `HtmlEncode` for text outside a table (R75).
+- **Why:** `ConvertTo-Html` encodes the value of every cell itself, so escaping cannot be forgotten for one field. Its documentation does not mention this, so a test checks it. It does not encode column names, so those are always fixed text.
+- **Nothing found is not safe:** when no package could be checked, the summary says that nothing is known. Otherwise it says how many packages were checked. Hosts that were not scanned are named in the first sentence.
+- **Unique vulnerabilities:** one CVE on 500 hosts counts as one, because it is one problem to solve. The number of hosts is shown next to it.
+- **Age from the start of the run:** counting from the current time would change the text each time it is made from the same run.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.

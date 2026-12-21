@@ -15,6 +15,7 @@ HeadStart/
 │     ├─ ConvertFrom-HeadStartOsvRecord.ps1  reads the CVEs and the fixed version for one installed package version from an OSV record
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
 │     ├─ ConvertTo-HeadStartFindingRow.ps1  turns a finding into one row of text fields
+│     ├─ ConvertTo-HeadStartHtmlSummary.ps1  writes the summary of a run as a piece of HTML, in plain language
 │     ├─ Export-HeadStartCsvReport.ps1  writes the findings of a run to a CSV file
 │     ├─ Get-HeadStartActionList.ps1  groups the findings of all hosts into one ranked list of actions
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
@@ -69,6 +70,7 @@ HeadStart/
 │  │     ├─ ConvertFrom-HeadStartOsvRecord.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsvRecord
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
 │  │     ├─ ConvertTo-HeadStartFindingRow.Tests.ps1  Pester tests for ConvertTo-HeadStartFindingRow
+│  │     ├─ ConvertTo-HeadStartHtmlSummary.Tests.ps1  Pester tests for ConvertTo-HeadStartHtmlSummary
 │  │     ├─ Export-HeadStartCsvReport.Tests.ps1  Pester tests for Export-HeadStartCsvReport
 │  │     ├─ Get-HeadStartActionList.Tests.ps1  Pester tests for Get-HeadStartActionList
 │  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
@@ -397,6 +399,19 @@ The highest `Score` comes first; with the same score, the action for the most ho
 `Export-HeadStartCsvReport` writes the findings of a `HeadStart.RunResult` to `<ReportPath>/HeadStart-<run start as yyyyMMdd-HHmmss>.csv` and returns the file: a header and one line per finding row, in the order of the run result. The delimiter is the setting `CsvDelimiter`, every field is between double quotes and the encoding is UTF-8 without a byte order mark. Without findings, the file holds only the header.
 
 The file lists findings only: a host that could not be scanned is not in it. When the file cannot be written, the function writes an error (`HeadStartReportWriteFailed`) and returns nothing.
+
+## HTML summary
+
+`ConvertTo-HeadStartHtmlSummary` turns a `HeadStart.RunResult` into one `<section id="summary">`, as text:
+
+| Part | Content |
+| --- | --- |
+| two sentences | how many hosts were scanned; what was found and the first update to install |
+| key numbers | hosts scanned, hosts with a known vulnerability, known vulnerabilities, actively exploited, updates to install, without a known fix, without a severity score, packages that could not be checked |
+| hosts not scanned | address, port, problem and reason of each host that is not `Ready` |
+| age of the data | state, time, age and reason of each data source; the age is counted from the start of the run |
+
+A vulnerability counts once, however many hosts have it: by its CVE, or by its OSV IDs when it has no CVE.
 
 ## HTTP requests
 
