@@ -12,6 +12,9 @@ Work log: what was added, changed or improved each day.
 - Added `Export-HeadStartCsvReport`: writes the findings of a run to a CSV file, with Pester tests.
 - Added `ConvertTo-HeadStartHtmlSummary`: writes the summary of a run as a piece of HTML, in plain language, with Pester tests.
 - Added `ConvertTo-HeadStartHtmlActionList`: writes the updates to install and the packages without a patch as a piece of HTML, with Pester tests.
+- Added `Save-HeadStartReport`: writes the text of one report to its file, with Pester tests. `Export-HeadStartCsvReport` uses it.
+- Added `ConvertTo-HeadStartHtmlFindingList`: writes every finding of a run as one HTML table, with Pester tests.
+- Added `Export-HeadStartHtmlReport`: writes the HTML report of a run as one page that opens offline, with Pester tests and a saved expected report.
 
 ## 2026-12-14
 

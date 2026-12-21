@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>HeadStart report 2026-12-21 10:15 (UTC+01:00)</title>
+<style>
+:root { color-scheme: light; }
+body { margin: 0 auto; padding: 1.5rem; max-width: 72rem; color: #1c2430; background: #fff; font: 1rem/1.5 system-ui, sans-serif; }
+h1 { margin: 0; font-size: 1.75rem; }
+h2 { margin: 2.5rem 0 0.75rem; padding-bottom: 0.25rem; border-bottom: 2px solid #1c2430; font-size: 1.35rem; }
+h3 { margin: 1.75rem 0 0.5rem; font-size: 1.1rem; }
+h4 { margin: 0 0 0.25rem; font-size: 1rem; }
+p { margin: 0.25rem 0; }
+nav a { margin-right: 1.25rem; color: #0b5cad; }
+dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.75rem; margin: 1.25rem 0; }
+dl div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 0.75rem 1rem; border: 1px solid #d3d9e0; border-radius: 0.375rem; }
+dt { color: #505b69; font-size: 0.875rem; }
+dd { margin: 0; font-size: 1.35rem; font-weight: 600; }
+table { border-collapse: collapse; font-size: 0.875rem; }
+section > table { display: block; overflow-x: auto; }
+th, td { padding: 0.375rem 0.75rem; border-bottom: 1px solid #d3d9e0; text-align: left; vertical-align: top; }
+th { background: #eef1f5; }
+ol { padding-left: 1.75rem; }
+li { margin-bottom: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #d3d9e0; overflow-wrap: anywhere; }
+summary { color: #0b5cad; cursor: pointer; }
+.scroll { max-height: 80vh; overflow: auto; border: 1px solid #d3d9e0; }
+.scroll th { position: sticky; top: 0; }
+.scroll td { white-space: nowrap; }
+.scroll td:last-child { min-width: 28rem; white-space: normal; }
+@media print { nav { display: none; } .scroll { max-height: none; overflow: visible; } .scroll td { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<header>
+<h1>HeadStart report</h1>
+<nav><a href="#summary">Summary</a><a href="#actions">Action list</a><a href="#findings">All findings</a></nav>
+</header>
+<main>
+<section id="summary">
+<h2>Summary</h2>
+<p>The scan of 2026-12-21 10:15 (UTC+01:00) checked 2 of 3 hosts. 1 host could not be scanned, so nothing is known about it.</p>
+<p>2 known vulnerabilities were found on 2 hosts. 1 of these is known to be actively exploited. First update to install: glibc to version 2.36-9+deb12u3 on 2 hosts (Debian:12).</p>
+<dl>
+<div><dt>Hosts scanned</dt><dd>2 of 3</dd></div>
+<div><dt>Hosts with a known vulnerability</dt><dd>2</dd></div>
+<div><dt>Known vulnerabilities</dt><dd>2</dd></div>
+<div><dt>Actively exploited (CISA KEV)</dt><dd>1</dd></div>
+<div><dt>Updates to install</dt><dd>1</dd></div>
+<div><dt>Vulnerabilities without a known fix</dt><dd>1</dd></div>
+<div><dt>Vulnerabilities without a severity score</dt><dd>1</dd></div>
+<div><dt>Packages that could not be checked</dt><dd>1 of 3</dd></div>
+</dl>
+<h3>Hosts not scanned</h3>
+<table>
+<colgroup><col/><col/><col/><col/></colgroup>
+<tr><th>Host</th><th>Port</th><th>Problem</th><th>Reason</th></tr>
+<tr><td>host03.example.test</td><td>22</td><td>SSH port not reachable</td><td>Port 22 is &lt;closed&gt; &amp; &quot;filtered&quot;.</td></tr>
+</table>
+<h3>Age of the data</h3>
+<table>
+<colgroup><col/><col/><col/><col/><col/></colgroup>
+<tr><th>Source</th><th>Status</th><th>Data from</th><th>Age</th><th>Reason</th></tr>
+<tr><td>OSV</td><td>Up to date</td><td>2026-12-21 10:15 (UTC+01:00)</td><td>fetched during the scan</td><td></td></tr>
+<tr><td>NVD</td><td>Out of date</td><td>2026-12-18 10:15 (UTC+01:00)</td><td>3 days</td><td>HTTP 503 after 4 attempts.</td></tr>
+<tr><td>KEV</td><td>Up to date</td><td>2026-12-21 05:15 (UTC+01:00)</td><td>5 hours</td><td></td></tr>
+</table>
+</section>
+<section id="actions">
+<h2>Action list</h2>
+<h3>Updates to install</h3>
+<ol>
+<li>
+<h4>Update glibc to version 2.36-9+deb12u3 (Debian:12)</h4>
+<p>Most urgent: CVE-2023-4911. Score 89.0. CVSS 7.8 (v3.1). On the CISA KEV catalog: actively exploited. Runs a service.</p>
+<p>Actively exploited (CISA KEV): CVE-2023-4911.</p>
+<p>Installed packages: libc6.</p>
+<details><summary>On 2 hosts</summary><p>host01.example.test:22, host02.example.test:22</p></details>
+<details><summary>Closes 1 vulnerability</summary><p>CVE-2023-4911</p></details>
+</li>
+</ol>
+<h3>No patch yet</h3>
+<ol>
+<li>
+<h4>glibc (Debian:12)</h4>
+<p>Most urgent: CVE-2010-4756. Score 35.0. Not scored: no CVSS score in the NVD, ranked as CVSS 7.0. Not on the CISA KEV catalog. Does not run a service.</p>
+<p>No patch yet for CVE-2010-4756, reduce the risk another way.</p>
+<p>Installed packages: libc6.</p>
+<details><summary>On 1 host</summary><p>host02.example.test:22</p></details>
+<details><summary>1 vulnerability</summary><p>CVE-2010-4756</p></details>
+</li>
+</ol>
+</section>
+<section id="findings">
+<h2>All findings</h2>
+<p>One row per vulnerability per installed package. An empty field means that the value is not known. NotAssessed means that the package could not be checked, so it may have vulnerabilities.</p>
+<div class="scroll" tabindex="0">
+<table>
+<colgroup><col/><col/><col/><col/><col/><col/><col/><col/><col/><col/><col/><col/><col/><col/><col/><col/><col/></colgroup>
+<tr><th>Score</th><th>Status</th><th>Host</th><th>Port</th><th>Ecosystem</th><th>Package</th><th>Version</th><th>SourcePackage</th><th>SourceVersion</th><th>Cve</th><th>OsvIds</th><th>FixedVersion</th><th>Cvss</th><th>CvssVersion</th><th>OnKev</th><th>Running</th><th>Explanation</th></tr>
+<tr><td>89.0</td><td>Vulnerable</td><td>host01.example.test</td><td>22</td><td>Debian:12</td><td>libc6</td><td>2.36-9+deb12u1</td><td>glibc</td><td>2.36-9+deb12u1</td><td>CVE-2023-4911</td><td>DSA-5514-1</td><td>2.36-9+deb12u3</td><td>7.8</td><td>3.1</td><td>Yes</td><td>Yes</td><td>Score 89.0. CVSS 7.8 (v3.1). On the CISA KEV catalog: actively exploited. Runs a service.</td></tr>
+<tr><td>69.0</td><td>Vulnerable</td><td>host02.example.test</td><td>22</td><td>Debian:12</td><td>libc6</td><td>2.36-9+deb12u1</td><td>glibc</td><td>2.36-9+deb12u1</td><td>CVE-2023-4911</td><td>DSA-5514-1</td><td>2.36-9+deb12u3</td><td>7.8</td><td>3.1</td><td>Yes</td><td>No</td><td>Score 69.0. CVSS 7.8 (v3.1). On the CISA KEV catalog: actively exploited. Does not run a service.</td></tr>
+<tr><td>35.0</td><td>Vulnerable</td><td>host02.example.test</td><td>22</td><td>Debian:12</td><td>libc6</td><td>2.36-9+deb12u1</td><td>glibc</td><td>2.36-9+deb12u1</td><td>CVE-2010-4756</td><td>DEBIAN-CVE-2010-4756</td><td></td><td></td><td></td><td>No</td><td>No</td><td>Score 35.0. Not scored: no CVSS score in the NVD, ranked as CVSS 7.0. Not on the CISA KEV catalog. Does not run a service.</td></tr>
+<tr><td></td><td>NotAssessed</td><td>host01.example.test</td><td>22</td><td>Debian:12</td><td>&lt;b&gt;tool&lt;/b&gt;</td><td>1.0</td><td>&lt;b&gt;tool&lt;/b&gt;</td><td>1.0</td><td></td><td></td><td></td><td></td><td></td><td></td><td>Unknown</td><td>Package unknown to OSV.</td></tr>
+</table>
+</div>
+</section>
+</main>
+</body>
+</html>

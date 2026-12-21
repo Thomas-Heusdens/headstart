@@ -16,8 +16,10 @@ HeadStart/
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
 │     ├─ ConvertTo-HeadStartFindingRow.ps1  turns a finding into one row of text fields
 │     ├─ ConvertTo-HeadStartHtmlActionList.ps1  writes the action list of a run as a piece of HTML
+│     ├─ ConvertTo-HeadStartHtmlFindingList.ps1  writes every finding of a run as one HTML table
 │     ├─ ConvertTo-HeadStartHtmlSummary.ps1  writes the summary of a run as a piece of HTML, in plain language
 │     ├─ Export-HeadStartCsvReport.ps1  writes the findings of a run to a CSV file
+│     ├─ Export-HeadStartHtmlReport.ps1  writes the HTML report of a run: summary, action list and all findings
 │     ├─ Get-HeadStartActionList.ps1  groups the findings of all hosts into one ranked list of actions
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
@@ -55,6 +57,7 @@ HeadStart/
 │     ├─ New-HeadStartRunResult.ps1  creates a HeadStart.RunResult object
 │     ├─ New-HeadStartSource.ps1   creates a HeadStart.Source object
 │     ├─ Save-HeadStartCacheEntry.ps1  saves one answer of a data source in its cache file
+│     ├─ Save-HeadStartReport.ps1  writes the text of one report to its file
 │     ├─ Resolve-HeadStartHostName.ps1  looks up the IP addresses of a host, with a time limit
 │     ├─ Test-HeadStartAddress.ps1 checks that an address is an IPv4 address, IPv6 address or host name
 │     ├─ Test-HeadStartHost.ps1    checks a host step by step and returns it with a status, a reason and its ecosystem
@@ -72,8 +75,10 @@ HeadStart/
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
 │  │     ├─ ConvertTo-HeadStartFindingRow.Tests.ps1  Pester tests for ConvertTo-HeadStartFindingRow
 │  │     ├─ ConvertTo-HeadStartHtmlActionList.Tests.ps1  Pester tests for ConvertTo-HeadStartHtmlActionList
+│  │     ├─ ConvertTo-HeadStartHtmlFindingList.Tests.ps1  Pester tests for ConvertTo-HeadStartHtmlFindingList
 │  │     ├─ ConvertTo-HeadStartHtmlSummary.Tests.ps1  Pester tests for ConvertTo-HeadStartHtmlSummary
 │  │     ├─ Export-HeadStartCsvReport.Tests.ps1  Pester tests for Export-HeadStartCsvReport
+│  │     ├─ Export-HeadStartHtmlReport.Tests.ps1  Pester tests for Export-HeadStartHtmlReport
 │  │     ├─ Get-HeadStartActionList.Tests.ps1  Pester tests for Get-HeadStartActionList
 │  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
 │  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
@@ -112,6 +117,7 @@ HeadStart/
 │  │     ├─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
 │  │     ├─ Resolve-HeadStartHostName.Tests.ps1  Pester tests for Resolve-HeadStartHostName
 │  │     ├─ Save-HeadStartCacheEntry.Tests.ps1  Pester tests for Save-HeadStartCacheEntry
+│  │     ├─ Save-HeadStartReport.Tests.ps1  Pester tests for Save-HeadStartReport
 │  │     ├─ Test-HeadStartAddress.Tests.ps1  Pester tests for Test-HeadStartAddress
 │  │     ├─ Test-HeadStartHost.Tests.ps1     Pester tests for Test-HeadStartHost
 │  │     ├─ Wait-HeadStartRateLimit.Tests.ps1  Pester tests for Wait-HeadStartRateLimit
@@ -121,6 +127,8 @@ HeadStart/
 │     │  ├─ debian-12.txt          saved dpkg-query package list of Debian 12
 │     │  ├─ debian-12-multiarch-removed.txt  Debian 12 with a package for a second architecture and a removed package
 │     │  └─ ubuntu-24.04.txt       saved dpkg-query package list of Ubuntu 24.04
+│     ├─ html/
+│     │  └─ example-report.html    the expected HTML report of the fixed run result in Export-HeadStartHtmlReport.Tests.ps1
 │     ├─ osv/
 │     │  ├─ querybatch.json        saved OSV querybatch answer for three package versions: one with vulnerabilities, two without
 │     │  ├─ querybatch-page-1.json  saved first page of a large OSV result, with a next_page_token
@@ -396,11 +404,15 @@ The highest `Score` comes first; with the same score, the action for the most ho
 | `OnKev`, `Running` | `Yes`, `No` or `Unknown`; `OnKev` is empty for `NotAssessed` |
 | `Explanation` | why the finding has its score, or why the package was not assessed, on one line |
 
+## Report files
+
+`Save-HeadStartReport` writes the text of one report to `<ReportPath>/HeadStart-<run start as yyyyMMdd-HHmmss>.<csv or html>`, as UTF-8 without a byte order mark, and returns the file. When the file cannot be written, it writes an error (`HeadStartReportWriteFailed`) and returns nothing. Each format has its own `Export-` function that makes the text and calls it.
+
 ## CSV report
 
-`Export-HeadStartCsvReport` writes the findings of a `HeadStart.RunResult` to `<ReportPath>/HeadStart-<run start as yyyyMMdd-HHmmss>.csv` and returns the file: a header and one line per finding row, in the order of the run result. The delimiter is the setting `CsvDelimiter`, every field is between double quotes and the encoding is UTF-8 without a byte order mark. Without findings, the file holds only the header.
+`Export-HeadStartCsvReport` makes the text of the CSV file from a `HeadStart.RunResult`: a header and one line per finding row, in the order of the run result. The delimiter is the setting `CsvDelimiter`, and every field is between double quotes. Without findings, the file holds only the header.
 
-The file lists findings only: a host that could not be scanned is not in it. When the file cannot be written, the function writes an error (`HeadStartReportWriteFailed`) and returns nothing.
+The file lists findings only: a host that could not be scanned is not in it.
 
 ## HTML summary
 
@@ -423,6 +435,18 @@ A vulnerability counts once, however many hosts have it: by its CVE, or by its O
 | --- | --- |
 | with a CVE | "No patch yet for CVE-2010-4756, reduce the risk another way." |
 | without a CVE | "No fix known for DLA-4213-1, reduce the risk another way." |
+
+## HTML report
+
+`Export-HeadStartHtmlReport` puts three sections in one page, each made by its own function from the `HeadStart.RunResult`:
+
+```text
+RunResult ──────────► ConvertTo-HeadStartHtmlSummary      <section id="summary">
+RunResult.Actions ──► ConvertTo-HeadStartHtmlActionList   <section id="actions">
+RunResult.Findings ─► ConvertTo-HeadStartHtmlFindingList  <section id="findings">
+```
+
+`ConvertTo-HeadStartHtmlFindingList` gives one table with a row per finding and the same fields as the CSV report. The page holds its own style and uses no script, font or image, so it opens offline. The same run result always gives exactly the same file.
 
 ## HTTP requests
 

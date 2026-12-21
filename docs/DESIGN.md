@@ -348,14 +348,20 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Not escaped:** how text is made safe depends on the format (HTML and CSV have different rules), so the row keeps the original text.
 - **No user name:** the SSH user is not needed to fix a vulnerability, so it is not shown.
 
+## Report files
+
+- **Alternatives:** every exporter writes its own file; one shared function that writes the text.
+- **Choice:** the second. An `Export-` function makes the text of its format and `Save-HeadStartReport` writes it.
+- **Why:** the file name, the folder and the errors are the same for every format, so a new format only has to make its text.
+- **Never a half report:** the text goes to a temporary file that gets its final name when it is complete. A file that stops halfway would look like a shorter list of vulnerabilities.
+
 ## CSV report
 
-- **Alternatives:** build the lines by hand; `Export-Csv`.
-- **Choice:** `Export-Csv` with every field between double quotes (R73).
+- **Alternatives:** build the lines by hand; `Export-Csv`, which writes the file itself (R73); `ConvertTo-Csv`, which returns the lines as text (R78).
+- **Choice:** `ConvertTo-Csv` with every field between double quotes, so `Save-HeadStartReport` can write the file.
 - **Why:** it applies the CSV rules for quotes, delimiters and line breaks inside a field.
 - **Formulas:** a spreadsheet runs a field that starts with a character such as `=`, `+`, `-` or `@` as a formula. Such a field gets a single quote in front of it (R72). It is checked on every field, so a new field is protected too. Rejected: a tab in front of it, which is invisible to the reader. Limit: Excel may drop the protection when the file is saved and opened again (R72).
 - **Delimiter:** `,` by default; the setting `CsvDelimiter` can be `;`, for Excel with Belgian or Dutch regional settings.
-- **Never a half report:** the lines go to a temporary file that gets its final name when it is complete. A file that stops halfway would look like a shorter list of vulnerabilities.
 - **Speed:** 100,000 findings take about 7 seconds and give a file of about 21 MB.
 
 ## HTML summary
@@ -376,6 +382,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **"No patch yet" only for a CVE:** a vulnerability without a CVE may have a record that could not be fetched, so the text is "No fix known".
 - **Always the port:** two hosts can have the same address with another port.
 - **Size:** 1,000 actions with 200 hosts and 20 CVEs each take about 1 second and 5 MB.
+
+## HTML report
+
+- **Alternatives:** a page that loads its style and scripts from the internet; a folder with several files; one file with everything in it.
+- **Choice:** one file with its own style and no script.
+- **Why:** it opens offline and can be sent as one attachment. A report about vulnerable servers should not contact other servers.
+- **Two protections against text from a host:** all text is encoded, and a Content-Security-Policy in the page tells the browser to load and run nothing except the style of the page (R77). If encoding were ever forgotten somewhere, a script would still not run.
+- **Same input, same report:** nothing in the page depends on the current time or the language settings. A test compares the report of a fixed run result with a saved file.
+- **Same fields as the CSV report:** the table uses the same finding rows.
+- **Size:** measured with a table of 1,000, 10,000 and 100,000 findings: 0.4, 3.6 and 36 MB. Chrome opens the first two in under 3 seconds and the last in about 44 seconds.
 
 ## HTTP requests
 

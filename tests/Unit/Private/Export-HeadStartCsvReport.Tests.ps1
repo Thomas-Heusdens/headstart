@@ -138,6 +138,15 @@ Describe 'Export-HeadStartCsvReport' {
             Get-Content -LiteralPath $file.FullName | Should -Be $script:header
         }
 
+        It 'ends every line with a carriage return and a line feed, on every system' {
+            $file = Invoke-Export -RunResult (Get-TestRunResult -Explanation 'Package unknown to OSV.')
+
+            $text = Get-Content -LiteralPath $file.FullName -Raw
+            [regex]::Matches($text, "`r`n").Count | Should -Be 3
+            [regex]::Matches($text, "(?<!`r)`n").Count | Should -Be 0
+            $text.EndsWith("`r`n") | Should -BeTrue
+        }
+
         It 'gives exactly the same bytes for the same run result, and leaves no other file' {
             $result = Get-TestRunResult -Explanation 'Package unknown to OSV.'
             $folder = Join-Path -Path $TestDrive -ChildPath 'twice'
@@ -197,8 +206,8 @@ Describe 'Export-HeadStartCsvReport' {
 
         It 'leaves no half-written file behind when writing stops halfway' {
             # A mock cannot convert the text 'utf8NoBOM' for -Encoding, so that check is left out.
-            Mock -ModuleName HeadStart Export-Csv -RemoveParameterType 'Encoding' {
-                Set-Content -LiteralPath $LiteralPath -Value 'half'
+            Mock -ModuleName HeadStart Set-Content -RemoveParameterType 'Encoding' {
+                [System.IO.File]::WriteAllText("$LiteralPath", 'half')
                 throw 'The disk is full.'
             }
             $folder = Join-Path -Path $TestDrive -ChildPath 'full'
