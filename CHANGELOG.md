@@ -11,6 +11,7 @@ Work log: what was added, changed or improved each day.
 - Added the settings `ReportPath` (default `reports`) and `CsvDelimiter` (default `,`).
 - Added `Export-HeadStartCsvReport`: writes the findings of a run to a CSV file, with Pester tests.
 - Added `ConvertTo-HeadStartHtmlSummary`: writes the summary of a run as a piece of HTML, in plain language, with Pester tests.
+- Added `ConvertTo-HeadStartHtmlActionList`: writes the updates to install and the packages without a patch as a piece of HTML, with Pester tests.
 
 ## 2026-12-14
 

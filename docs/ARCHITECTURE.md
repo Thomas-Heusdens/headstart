@@ -15,6 +15,7 @@ HeadStart/
 │     ├─ ConvertFrom-HeadStartOsvRecord.ps1  reads the CVEs and the fixed version for one installed package version from an OSV record
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
 │     ├─ ConvertTo-HeadStartFindingRow.ps1  turns a finding into one row of text fields
+│     ├─ ConvertTo-HeadStartHtmlActionList.ps1  writes the action list of a run as a piece of HTML
 │     ├─ ConvertTo-HeadStartHtmlSummary.ps1  writes the summary of a run as a piece of HTML, in plain language
 │     ├─ Export-HeadStartCsvReport.ps1  writes the findings of a run to a CSV file
 │     ├─ Get-HeadStartActionList.ps1  groups the findings of all hosts into one ranked list of actions
@@ -70,6 +71,7 @@ HeadStart/
 │  │     ├─ ConvertFrom-HeadStartOsvRecord.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsvRecord
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
 │  │     ├─ ConvertTo-HeadStartFindingRow.Tests.ps1  Pester tests for ConvertTo-HeadStartFindingRow
+│  │     ├─ ConvertTo-HeadStartHtmlActionList.Tests.ps1  Pester tests for ConvertTo-HeadStartHtmlActionList
 │  │     ├─ ConvertTo-HeadStartHtmlSummary.Tests.ps1  Pester tests for ConvertTo-HeadStartHtmlSummary
 │  │     ├─ Export-HeadStartCsvReport.Tests.ps1  Pester tests for Export-HeadStartCsvReport
 │  │     ├─ Get-HeadStartActionList.Tests.ps1  Pester tests for Get-HeadStartActionList
@@ -412,6 +414,15 @@ The file lists findings only: a host that could not be scanned is not in it. Whe
 | age of the data | state, time, age and reason of each data source; the age is counted from the start of the run |
 
 A vulnerability counts once, however many hosts have it: by its CVE, or by its OSV IDs when it has no CVE.
+
+## HTML action list
+
+`ConvertTo-HeadStartHtmlActionList` turns the `HeadStart.Action` objects into one `<section id="actions">`, as text, with two numbered lists in the order of the actions: the updates to install, and the source packages without a patch. Each action shows its source package and ecosystem (and the version to install), its most urgent vulnerability with the explanation of the score, the CVEs on the CISA KEV catalog and the installed packages. The hosts (`address:port`) and the vulnerabilities are folded away in `<details>` elements.
+
+| Vulnerability without a fix | Text |
+| --- | --- |
+| with a CVE | "No patch yet for CVE-2010-4756, reduce the risk another way." |
+| without a CVE | "No fix known for DLA-4213-1, reduce the risk another way." |
 
 ## HTTP requests
 

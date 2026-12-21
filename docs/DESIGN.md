@@ -367,6 +367,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Unique vulnerabilities:** one CVE on 500 hosts counts as one, because it is one problem to solve. The number of hosts is shown next to it.
 - **Age from the start of the run:** counting from the current time would change the text each time it is made from the same run.
 
+## HTML action list
+
+- **Alternatives:** a table with one row per action; a numbered list with one item per action.
+- **Choice:** the numbered list, with the hosts and the vulnerabilities in `<details>` elements that open with a click (R76).
+- **Why:** one action can hold hundreds of hosts and CVEs. In a table cell they push all other actions off the screen. `<details>` works without a script, so the page needs none.
+- **One place for encoding:** every text goes through one script block that encodes it and puts the tags around it.
+- **"No patch yet" only for a CVE:** a vulnerability without a CVE may have a record that could not be fetched, so the text is "No fix known".
+- **Always the port:** two hosts can have the same address with another port.
+- **Size:** 1,000 actions with 200 hosts and 20 CVEs each take about 1 second and 5 MB.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.
