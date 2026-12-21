@@ -328,6 +328,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **A Vulnerable finding without a score is refused:** at the end of the list it would look like the least urgent one.
 - **Speed:** ranking 100,000 findings takes about 4 seconds.
 
+## The action list
+
+- **Alternatives for the target version:** the lowest fixed version (closes only some of the CVEs); the highest as text (`deb12u9` would come after `deb12u10`); the highest by the version rules of Debian.
+- **Choice:** the last one. `Get-HeadStartActionList` compares the different fixed versions of a group with `Compare-HeadStartDebianVersion` and takes the highest.
+- **Why:** a later version of a package also holds the earlier fixes, so one update closes every CVE in the action.
+- **One list, ranked by the same score:** an action has the highest score of its findings, so the most urgent finding decides where the update comes. Rejected: the sum of the scores, where many small problems would come before one that is actively exploited.
+- **Same score:** the action for the most hosts comes first, because one decision then solves the problem in more places. After that the source package, ecosystem and type decide, so the order is always the same. The actions are sorted in the same way as the findings, with one text per action in ordinal order.
+- **Not assessed is no action:** without a known vulnerability there is nothing to update. These findings stay in the list of findings.
+- **Speed:** 100,000 findings on 50 hosts give 400 actions in about 6 seconds. Each different fixed version is compared once per group, not once per finding.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.

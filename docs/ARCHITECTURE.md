@@ -14,6 +14,7 @@ HeadStart/
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
 │     ├─ ConvertFrom-HeadStartOsvRecord.ps1  reads the CVEs and the fixed version for one installed package version from an OSV record
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
+│     ├─ Get-HeadStartActionList.ps1  groups the findings of all hosts into one ranked list of actions
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
 │     ├─ Get-HeadStartCacheFile.ps1  returns the path of the cache file for one request to a data source
@@ -65,6 +66,7 @@ HeadStart/
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
 │  │     ├─ ConvertFrom-HeadStartOsvRecord.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsvRecord
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
+│  │     ├─ Get-HeadStartActionList.Tests.ps1  Pester tests for Get-HeadStartActionList
 │  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
 │  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
 │  │     ├─ Get-HeadStartCacheFile.Tests.ps1  Pester tests for Get-HeadStartCacheFile
@@ -356,6 +358,18 @@ When no finding has a CVE, the vault is not read, no source is asked and `Source
 2. the `NotAssessed` findings, in the order they were given.
 
 A `Vulnerable` finding without a score is refused.
+
+## The action list
+
+`Get-HeadStartActionList` takes the scored findings and returns a `List` of `HeadStart.Action`. It puts the `Vulnerable` findings of all hosts in one group per ecosystem, source package and type:
+
+| Findings of one source package in one ecosystem | Result |
+| --- | --- |
+| with a fixed version | one `Update` action; `TargetVersion` is the highest fixed version, compared with `Compare-HeadStartDebianVersion` |
+| without a fixed version | one `NoPatch` action |
+| `NotAssessed` | no action |
+
+The highest `Score` comes first; with the same score, the action for the most hosts, then by source package, ecosystem and type (`Update` before `NoPatch`). A `Vulnerable` finding without a score, or on a host without an ecosystem, is refused.
 
 ## HTTP requests
 

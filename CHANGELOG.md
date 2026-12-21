@@ -6,6 +6,7 @@ Work log: what was added, changed or improved each day.
 
 - Added the field `OtherIds` to `HeadStart.Action`: the OSV IDs of the findings without a CVE.
 - Changed `New-HeadStartAction`: a finding without a CVE no longer sets `KevCves` to not checked, an error names its OSV ID, and the lists are sorted the same way on every computer.
+- Added `Get-HeadStartActionList`: groups the findings of all hosts into one ranked list of actions, with the highest fixed version as target, with Pester tests.
 
 ## 2026-12-14
 
