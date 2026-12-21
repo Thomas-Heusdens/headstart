@@ -16,7 +16,7 @@ HeadStart/
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
 │     ├─ ConvertTo-HeadStartFindingRow.ps1  turns a finding into one row of text fields
 │     ├─ ConvertTo-HeadStartHtmlActionList.ps1  writes the action list of a run as a piece of HTML
-│     ├─ ConvertTo-HeadStartHtmlFindingList.ps1  writes every finding of a run as one HTML table
+│     ├─ ConvertTo-HeadStartHtmlFindingList.ps1  writes the findings of a run as one HTML table
 │     ├─ ConvertTo-HeadStartHtmlSummary.ps1  writes the summary of a run as a piece of HTML, in plain language
 │     ├─ Export-HeadStartCsvReport.ps1  writes the findings of a run to a CSV file
 │     ├─ Export-HeadStartHtmlReport.ps1  writes the HTML report of a run: summary, action list and all findings
@@ -446,7 +446,9 @@ RunResult.Actions ──► ConvertTo-HeadStartHtmlActionList   <section id="act
 RunResult.Findings ─► ConvertTo-HeadStartHtmlFindingList  <section id="findings">
 ```
 
-`ConvertTo-HeadStartHtmlFindingList` gives one table with a row per finding and the same fields as the CSV report. The page holds its own style and uses no script, font or image, so it opens offline. The same run result always gives exactly the same file.
+`ConvertTo-HeadStartHtmlFindingList` gives one table with a row per finding and the same fields as the CSV report. With more findings than the setting `HtmlMaxFindings`, the table holds only the most urgent ones and a sentence above it says so; the summary, the action list and the CSV report always cover every finding.
+
+The page holds its own style and uses no script, font or image, so it opens offline. The same run result always gives exactly the same file.
 
 ## HTTP requests
 
@@ -608,3 +610,4 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `ScoreWeightUsage` | double | weight of the usage factor in the score, 0 to 100; default 0.2. At least one of the three weights must be more than 0 |
 | `ReportPath` | string | folder for the reports, absolute or relative to the current location; default `reports` |
 | `CsvDelimiter` | string | character between the fields of the CSV report: `,` (default) or `;` |
+| `HtmlMaxFindings` | int | most rows in the table with all findings of the HTML report, 1 to 100000; default 10000 |

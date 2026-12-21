@@ -392,6 +392,7 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Same input, same report:** nothing in the page depends on the current time or the language settings. A test compares the report of a fixed run result with a saved file.
 - **Same fields as the CSV report:** the table uses the same finding rows.
 - **Size:** measured with a table of 1,000, 10,000 and 100,000 findings: 0.4, 3.6 and 36 MB. Chrome opens the first two in under 3 seconds and the last in about 44 seconds.
+- **At most 10,000 rows (`HtmlMaxFindings`):** the table shows the most urgent findings, and the page says how many there are and that the CSV report has all of them. Rejected: every finding, which makes the page of a large run too slow to use; a table with pages, which needs a script. Limit: packages that could not be checked are ranked last, so they are left out first; the summary still counts them.
 
 ## HTTP requests
 

@@ -53,7 +53,7 @@ Describe 'Import-HeadStartConfig' {
         }
 
         $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
-        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests,KevCatalogUrl,AssumedCvss,ScoreWeightSeverity,ScoreWeightKev,ScoreWeightUsage,ReportPath,CsvDelimiter'
+        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests,KevCatalogUrl,AssumedCvss,ScoreWeightSeverity,ScoreWeightKev,ScoreWeightUsage,ReportPath,CsvDelimiter,HtmlMaxFindings'
     }
 
     Context 'without a configuration file' {
@@ -103,6 +103,7 @@ Describe 'Import-HeadStartConfig' {
             $result.ScoreWeightUsage | Should -BeOfType [double]
             $result.ReportPath | Should -Be 'reports'
             $result.CsvDelimiter | Should -Be ','
+            $result.HtmlMaxFindings | Should -Be 10000
         }
     }
 
@@ -220,7 +221,7 @@ Describe 'Import-HeadStartConfig' {
             $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
-                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests, KevCatalogUrl, AssumedCvss, ScoreWeightSeverity, ScoreWeightKev, ScoreWeightUsage, ReportPath, CsvDelimiter.*"
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests, KevCatalogUrl, AssumedCvss, ScoreWeightSeverity, ScoreWeightKev, ScoreWeightUsage, ReportPath, CsvDelimiter, HtmlMaxFindings.*"
         }
 
         It 'never repeats the value of an unknown setting, so a secret is not shown' {
@@ -360,6 +361,8 @@ Describe 'Import-HeadStartConfig' {
             @{ Name = 'OsvBatchSize'; Value = 1000; Minimum = 1; Maximum = 1000 }
             @{ Name = 'OsvMaxParallelRequests'; Value = 1; Minimum = 1; Maximum = 32 }
             @{ Name = 'OsvMaxParallelRequests'; Value = 32; Minimum = 1; Maximum = 32 }
+            @{ Name = 'HtmlMaxFindings'; Value = 1; Minimum = 1; Maximum = 100000 }
+            @{ Name = 'HtmlMaxFindings'; Value = 100000; Minimum = 1; Maximum = 100000 }
         ) {
             $path = New-ConfigFile -Content "@{ $Name = $Value }"
 
@@ -389,6 +392,8 @@ Describe 'Import-HeadStartConfig' {
             @{ Name = 'OsvBatchSize'; Value = 1001; Minimum = 1; Maximum = 1000 }
             @{ Name = 'OsvMaxParallelRequests'; Value = 0; Minimum = 1; Maximum = 32 }
             @{ Name = 'OsvMaxParallelRequests'; Value = 33; Minimum = 1; Maximum = 32 }
+            @{ Name = 'HtmlMaxFindings'; Value = 0; Minimum = 1; Maximum = 100000 }
+            @{ Name = 'HtmlMaxFindings'; Value = 100001; Minimum = 1; Maximum = 100000 }
         ) {
             $path = New-ConfigFile -Content "@{ $Name = $Value }"
 

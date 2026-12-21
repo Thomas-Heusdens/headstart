@@ -73,16 +73,18 @@ Describe 'Export-HeadStartHtmlReport' {
             The run result to export.
         .PARAMETER ReportPath
             The report folder, a new folder in TestDrive by default.
+        .PARAMETER MaxFindings
+            The most rows in the table with all findings.
         .EXAMPLE
             Invoke-Export -RunResult (Get-ExampleRun)
             Writes the HTML file and returns it.
         #>
         function script:Invoke-Export {
-            param([object]$RunResult, [string]$ReportPath = (Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))))
+            param([object]$RunResult, [string]$ReportPath = (Join-Path -Path $TestDrive -ChildPath ([guid]::NewGuid().ToString('N'))), [int]$MaxFindings = 10)
 
-            InModuleScope HeadStart -Parameters @{ RunResult = $RunResult; ReportPath = $ReportPath } {
-                param($RunResult, $ReportPath)
-                Export-HeadStartHtmlReport -RunResult $RunResult -ReportPath $ReportPath
+            InModuleScope HeadStart -Parameters @{ RunResult = $RunResult; ReportPath = $ReportPath; MaxFindings = $MaxFindings } {
+                param($RunResult, $ReportPath, $MaxFindings)
+                Export-HeadStartHtmlReport -RunResult $RunResult -ReportPath $ReportPath -MaxFindings $MaxFindings
             }
         }
     }
@@ -161,7 +163,24 @@ Describe 'Export-HeadStartHtmlReport' {
         }
     }
 
+    Context 'more findings than the maximum' {
+        It 'shortens only the table: the summary and the action list are the same' {
+            $short = [xml](Get-Content -LiteralPath (Invoke-Export -RunResult (Get-ExampleRun) -MaxFindings 1).FullName -Raw)
+            $full = [xml](Get-Content -LiteralPath $script:expectedPath -Raw)
+
+            $short.SelectNodes("//section[@id='findings']//tr").Count | Should -Be 2
+            $short.SelectSingleNode("//section[@id='findings']").InnerText | Should -Match 'the 1 most urgent of 4 findings'
+            foreach ($id in 'summary', 'actions') {
+                $short.SelectSingleNode("//section[@id='$id']").OuterXml | Should -BeExactly $full.SelectSingleNode("//section[@id='$id']").OuterXml
+            }
+        }
+    }
+
     Context 'errors and parameter validation' {
+        It 'refuses a maximum of <Value> findings' -ForEach @(@{ Value = 0 }, @{ Value = 100001 }) {
+            { Invoke-Export -RunResult (Get-ExampleRun) -MaxFindings $Value } | Should -Throw -ErrorId 'ParameterArgumentValidationError*'
+        }
+
         It 'writes an error and returns nothing when the file cannot be written' {
             $blocked = Join-Path -Path $TestDrive -ChildPath 'blocked'
             Set-Content -LiteralPath $blocked -Value 'not a folder'

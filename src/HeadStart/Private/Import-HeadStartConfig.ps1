@@ -73,6 +73,7 @@ function Import-HeadStartConfig {
         ScoreWeightUsage              = @{ Default = 0.2; Type = [double]; Minimum = 0.0; Maximum = 100.0 }
         ReportPath                    = @{ Default = 'reports'; Type = [string] }
         CsvDelimiter                  = @{ Default = ','; Type = [string]; Allowed = @(',', ';'); Rule = 'a comma (,) or a semicolon (;)' }
+        HtmlMaxFindings               = @{ Default = 10000; Type = [int]; Minimum = 1; Maximum = 100000 }
     }
 
     # The sources of settings, lowest priority first: each one overwrites the values before it.

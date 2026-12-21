@@ -4,6 +4,8 @@
 .DESCRIPTION
     Writes <ReportPath>/HeadStart-<run start as yyyyMMdd-HHmmss>.html with Save-HeadStartReport:
     one page with the summary, the action list and all findings, each made by its own function.
+    MaxFindings limits only the table with all findings, so a browser can open the page quickly;
+    the summary and the action list always cover every finding.
 
     The page is one file that opens offline: its style is inside it, and it uses no script, font
     or image. Its Content-Security-Policy tells the browser to load and run nothing except that
@@ -16,8 +18,10 @@
     The HeadStart.RunResult object of the run.
 .PARAMETER ReportPath
     The report folder, absolute or relative to the current location: the ReportPath setting.
+.PARAMETER MaxFindings
+    The most rows in the table with all findings, 1 to 100000: the HtmlMaxFindings setting.
 .EXAMPLE
-    Export-HeadStartHtmlReport -RunResult $result -ReportPath 'reports'
+    Export-HeadStartHtmlReport -RunResult $result -ReportPath 'reports' -MaxFindings 10000
 
     Writes a file such as reports/HeadStart-20261221-101530.html and returns it.
 #>
@@ -32,7 +36,11 @@ function Export-HeadStartHtmlReport {
 
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
-        [string]$ReportPath
+        [string]$ReportPath,
+
+        [Parameter(Mandatory)]
+        [ValidateRange(1, 100000)]
+        [int]$MaxFindings
     )
 
     $style = @'
@@ -86,7 +94,7 @@ summary { color: #0b5cad; cursor: pointer; }
         '<main>'
         ConvertTo-HeadStartHtmlSummary -RunResult $RunResult
         ConvertTo-HeadStartHtmlActionList -Action $RunResult.Actions
-        ConvertTo-HeadStartHtmlFindingList -Finding $RunResult.Findings
+        ConvertTo-HeadStartHtmlFindingList -Finding $RunResult.Findings -MaxFindings $MaxFindings
         '</main>'
         '</body>'
         '</html>'

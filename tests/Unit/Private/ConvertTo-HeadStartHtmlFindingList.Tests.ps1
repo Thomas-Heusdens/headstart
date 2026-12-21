@@ -41,16 +41,18 @@ Describe 'ConvertTo-HeadStartHtmlFindingList' {
             Reading it as XML fails when a tag is not closed or a character is not escaped.
         .PARAMETER Finding
             The findings to show.
+        .PARAMETER MaxFindings
+            The most rows in the table.
         .EXAMPLE
             (Get-List -Finding (Get-TestFinding)).Xml.section.h2
             Returns the heading.
         #>
         function script:Get-List {
-            param([object[]]$Finding = @())
+            param([object[]]$Finding = @(), [int]$MaxFindings = 10)
 
-            $html = InModuleScope HeadStart -Parameters @{ Finding = $Finding } {
-                param($Finding)
-                ConvertTo-HeadStartHtmlFindingList -Finding $Finding
+            $html = InModuleScope HeadStart -Parameters @{ Finding = $Finding; MaxFindings = $MaxFindings } {
+                param($Finding, $MaxFindings)
+                ConvertTo-HeadStartHtmlFindingList -Finding $Finding -MaxFindings $MaxFindings
             }
             @{ Html = $html; Xml = [xml]$html }
         }
@@ -95,6 +97,28 @@ Describe 'ConvertTo-HeadStartHtmlFindingList' {
         $list.Xml.SelectNodes('//table').Count | Should -Be 0
     }
 
+    It 'shows only the first findings when there are more than the maximum, and says how many are left out' {
+        # Five findings: Vulnerable, NotAssessed, Vulnerable, NotAssessed, Vulnerable.
+        $findings = @(Get-TestFinding) + @(Get-TestFinding) + @(Get-TestFinding)[0]
+
+        $list = Get-List -Finding $findings -MaxFindings 2
+
+        $list.Xml.SelectNodes('//tr/td[2]').InnerText | Should -Be @('Vulnerable', 'NotAssessed')
+        $list.Xml.SelectSingleNode('//p/strong').InnerText |
+            Should -BeExactly 'This table is not complete: it shows the 2 most urgent of 5 findings. The CSV report has all of them.'
+    }
+
+    It 'shows every finding and no such sentence when there are exactly as many as the maximum' {
+        $list = Get-List -Finding (Get-TestFinding) -MaxFindings 2
+
+        $list.Xml.SelectNodes('//tr/td[2]').Count | Should -Be 2
+        $list.Html | Should -Not -Match 'not complete'
+    }
+
+    It 'refuses a maximum of <Value>' -ForEach @(@{ Value = 0 }, @{ Value = 100001 }) {
+        { Get-List -Finding (Get-TestFinding) -MaxFindings $Value } | Should -Throw -ErrorId 'ParameterArgumentValidationError*'
+    }
+
     It 'uses the same line breaks on every system' {
         (Get-List -Finding (Get-TestFinding)).Html | Should -Not -Match "`r"
     }
@@ -104,7 +128,7 @@ Describe 'ConvertTo-HeadStartHtmlFindingList' {
     }
 
     It 'refuses findings of $null' {
-        { InModuleScope HeadStart { ConvertTo-HeadStartHtmlFindingList -Finding $null } } |
+        { InModuleScope HeadStart { ConvertTo-HeadStartHtmlFindingList -Finding $null -MaxFindings 10 } } |
             Should -Throw -ErrorId 'ParameterArgumentValidationError*'
     }
 }
