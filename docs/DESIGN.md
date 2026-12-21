@@ -338,6 +338,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Not assessed is no action:** without a known vulnerability there is nothing to update. These findings stay in the list of findings.
 - **Speed:** 100,000 findings on 50 hosts give 400 actions in about 6 seconds. Each different fixed version is compared once per group, not once per finding.
 
+## Finding rows
+
+- **Alternatives:** every output format picks its own fields from the finding; one function that turns a finding into a flat row.
+- **Choice:** the second, `ConvertTo-HeadStartFindingRow`.
+- **Why:** the choice of fields, their order and the notation of numbers exist only once, so two formats cannot show the same finding differently.
+- **Only text:** a number would be written with a comma or a point depending on the computer. The function writes numbers itself, always with a point.
+- **Unknown is empty:** a missing CVSS score is an empty field, while a real score of 0 is `0.0`.
+- **Not escaped:** how text is made safe depends on the format (HTML and CSV have different rules), so the row keeps the original text.
+- **No user name:** the SSH user is not needed to fix a vulnerability, so it is not shown.
+
 ## HTTP requests
 
 - **Alternatives:** `Invoke-RestMethod`; `Invoke-WebRequest` with its own retries (`-MaximumRetryCount`, `-RetryIntervalSec`); `Invoke-WebRequest` with one attempt per call and a retry loop in HeadStart.

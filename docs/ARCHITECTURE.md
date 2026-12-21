@@ -14,6 +14,7 @@ HeadStart/
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
 │     ├─ ConvertFrom-HeadStartOsvRecord.ps1  reads the CVEs and the fixed version for one installed package version from an OSV record
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
+│     ├─ ConvertTo-HeadStartFindingRow.ps1  turns a finding into one row of text fields
 │     ├─ Get-HeadStartActionList.ps1  groups the findings of all hosts into one ranked list of actions
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
@@ -66,6 +67,7 @@ HeadStart/
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
 │  │     ├─ ConvertFrom-HeadStartOsvRecord.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsvRecord
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
+│  │     ├─ ConvertTo-HeadStartFindingRow.Tests.ps1  Pester tests for ConvertTo-HeadStartFindingRow
 │  │     ├─ Get-HeadStartActionList.Tests.ps1  Pester tests for Get-HeadStartActionList
 │  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
 │  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
@@ -370,6 +372,23 @@ A `Vulnerable` finding without a score is refused.
 | `NotAssessed` | no action |
 
 The highest `Score` comes first; with the same score, the action for the most hosts, then by source package, ecosystem and type (`Update` before `NoPatch`). A `Vulnerable` finding without a score, or on a host without an ecosystem, is refused.
+
+## Finding rows
+
+`ConvertTo-HeadStartFindingRow` turns a finding, its package and its host into one flat object. Every field is text, in this order:
+
+| Fields | Content |
+| --- | --- |
+| `Score` | score of the finding with one decimal; empty when not ranked |
+| `Status` | `Vulnerable` or `NotAssessed` |
+| `Host`, `Port`, `Ecosystem` | address, SSH port and OSV ecosystem of the host |
+| `Package`, `Version` | installed binary package and its version |
+| `SourcePackage`, `SourceVersion` | source package it was built from and its version |
+| `Cve`, `OsvIds` | CVE ID, and the OSV IDs separated by spaces |
+| `FixedVersion` | fixed version of the source package; empty when no fix is known |
+| `Cvss`, `CvssVersion` | CVSS score with one decimal and its version; empty when not scored |
+| `OnKev`, `Running` | `Yes`, `No` or `Unknown`; `OnKev` is empty for `NotAssessed` |
+| `Explanation` | why the finding has its score, or why the package was not assessed, on one line |
 
 ## HTTP requests
 
