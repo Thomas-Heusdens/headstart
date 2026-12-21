@@ -145,7 +145,7 @@ Describe 'Get-HeadStartDebianPackage' {
             @(Select-PackageName -Packages $result.Packages -Running 'Unknown').Count | Should -Be 132
             $result.Errors.Count | Should -Be 0
             $result.Warnings.Count | Should -Be 1
-            $result.Warnings[0].Message | Should -Be "Running services on 'host01.example.test' are unknown, because the host does not run systemd. Every package gets Running Unknown."
+            $result.Warnings[0].Message | Should -Be "Running services on 'host01.example.test' (port 2224) are unknown, because the host does not run systemd. Every package gets Running Unknown."
         }
     }
 
@@ -178,7 +178,7 @@ Describe 'Get-HeadStartDebianPackage' {
             $warnings = (Invoke-Collector).Warnings
 
             $warnings.Count | Should -Be 1
-            $warnings[0].Message | Should -BeLike "Running services on 'host01.example.test' are unknown, so every package gets Running Unknown: $Fragment*"
+            $warnings[0].Message | Should -BeLike "Running services on 'host01.example.test' (port 2224) are unknown, so every package gets Running Unknown: $Fragment*"
         }
     }
 

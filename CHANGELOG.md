@@ -21,6 +21,7 @@ Work log: what was added, changed or improved each day.
 - Added `Receive-HeadStartOutput`: writes the warnings and errors of a step to the log and passes everything on, with Pester tests.
 - Added `Invoke-HeadStart`, the first public function: a complete run, from the host list to the reports, with Pester tests.
 - Added the usage of `Invoke-HeadStart` to the README, and replaced its list of internal functions by a short status.
+- Changed the warnings of `Get-HeadStartDebianPackage` about running services: they name the port too, because hosts can share an address.
 
 ## 2026-12-14
 

@@ -95,14 +95,14 @@ function Get-HeadStartDebianPackage {
         if ($services.SystemdFound) {
             $runningPackages = [System.Collections.Generic.HashSet[string]]::new([string[]]$services.RunningPackages, [System.StringComparer]::Ordinal)
         } else {
-            Write-Warning -Message "Running services on '$address' are unknown, because the host does not run systemd. Every package gets Running Unknown."
+            Write-Warning -Message "Running services on '$address' (port $($TargetHost.Port)) are unknown, because the host does not run systemd. Every package gets Running Unknown."
         }
     } catch {
         $errorId = ($_.FullyQualifiedErrorId -split ',')[0]
         if ($errorId -notlike 'HeadStartSsh*' -and $errorId -notlike 'HeadStartService*') {
             throw
         }
-        Write-Warning -Message "Running services on '$address' are unknown, so every package gets Running Unknown: $($_.Exception.Message)"
+        Write-Warning -Message "Running services on '$address' (port $($TargetHost.Port)) are unknown, so every package gets Running Unknown: $($_.Exception.Message)"
     }
 
     foreach ($fields in $packageFields) {
