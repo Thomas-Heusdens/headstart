@@ -74,7 +74,7 @@ Report: .../reports/HeadStart-20261221-101530.csv
 Log:    .../logs/HeadStart-20261221-101530.log
 ```
 
-The HTML report has a summary, the list of updates to install and all findings. The CSV report has all findings, to filter in a spreadsheet. A host that could not be scanned is in the HTML report with the reason: nothing is known about it.
+The HTML report has a summary, the action list (the updates to install, and what has no patch yet) and a table with the findings, the most urgent first: at most 10,000, a limit you can change with the setting `HtmlMaxFindings`. The CSV report always has all findings, to filter in a spreadsheet. A host that could not be scanned is in the HTML report with the reason: nothing is known about it.
 
 | Parameter | Use |
 | --- | --- |
