@@ -146,6 +146,16 @@ Describe 'Test-HeadStartHost' {
             }
         }
 
+        It 'passes the ssh configuration file to ssh' {
+            InModuleScope HeadStart -Parameters @{ ConfigPath = "$TestDrive/ssh_config" } {
+                param($ConfigPath)
+                New-HeadStartHost -Address 'host01.example.test' -Port 22 -User 'scanuser' |
+                    Test-HeadStartHost -TimeoutSeconds 5 -CommandTimeoutSeconds 60 -SshConfigPath $ConfigPath | Out-Null
+            }
+
+            Should -Invoke Invoke-HeadStartSsh -ModuleName HeadStart -Times 1 -Exactly -ParameterFilter { $SshConfigPath -eq "$TestDrive/ssh_config" }
+        }
+
         It 'checks every host that comes through the pipeline' {
             $result = @(Invoke-HostCheck -Address 'host01.example.test', '192.0.2.20')
 

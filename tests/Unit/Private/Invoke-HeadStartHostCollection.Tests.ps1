@@ -89,6 +89,16 @@ Describe 'Invoke-HeadStartHostCollection' {
             }
         }
 
+        It 'passes the ssh configuration file to the collector' {
+            InModuleScope HeadStart -Parameters @{ ConfigPath = "$TestDrive/ssh_config" } {
+                param($ConfigPath)
+                $targetHost = New-HeadStartHost -Address 'host01.example.test' -Port 2224 -User 'scanuser' -Status 'Ready' -Os 'debian' -OsVersion '12' -Ecosystem 'Debian:12'
+                Invoke-HeadStartHostCollection -TargetHost $targetHost -ConnectTimeoutSeconds 5 -CommandTimeoutSeconds 60 -SshConfigPath $ConfigPath | Out-Null
+            }
+
+            Should -Invoke Get-HeadStartDebianPackage -ModuleName HeadStart -Times 1 -Exactly -ParameterFilter { $SshConfigPath -eq "$TestDrive/ssh_config" }
+        }
+
         It 'passes the warnings of the collector on' {
             Mock Get-HeadStartDebianPackage -ModuleName HeadStart {
                 Write-Warning -Message "Running services on 'host01.example.test' are unknown."

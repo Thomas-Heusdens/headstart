@@ -609,6 +609,7 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | Field | Type | Content |
 | --- | --- | --- |
 | `DefaultPort` | int | SSH port for a host without its own port, 1 to 65535; default 22 |
+| `SshConfigPath` | string | full path of the ssh configuration file that ssh uses instead of the user's own; must exist; default empty: the user's own ssh configuration |
 | `LogPath` | string | folder for the log files, absolute or relative to the current location; default `logs` |
 | `LogLevel` | string | lowest level written to the log: `Error`, `Warning`, `Info` (default) or `Verbose` |
 | `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup, for the SSH port check and for an SSH connection, 1 to 60; default 5 |

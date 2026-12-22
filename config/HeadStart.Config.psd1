@@ -4,6 +4,12 @@
     # SSH port for a host that has no port of its own. A whole number from 1 to 65535.
     DefaultPort                   = 22
 
+    # An ssh configuration file for the scan, for example with a separate key and known_hosts
+    # file. ssh then uses this file instead of your own ~/.ssh/config. Absolute or relative to the
+    # current location; empty uses your own ssh configuration. HeadStart always sets the port, the
+    # user, BatchMode and ConnectTimeout itself.
+    SshConfigPath                 = ''
+
     # Folder for the log files, absolute or relative to the current location. One file per run.
     LogPath                       = 'logs'
 

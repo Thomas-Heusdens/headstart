@@ -53,7 +53,7 @@ Describe 'Import-HeadStartConfig' {
         }
 
         $script:shippedPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../config/HeadStart.Config.psd1'
-        $script:fieldNames = 'DefaultPort,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests,KevCatalogUrl,AssumedCvss,ScoreWeightSeverity,ScoreWeightKev,ScoreWeightUsage,ReportPath,CsvDelimiter,HtmlMaxFindings'
+        $script:fieldNames = 'DefaultPort,SshConfigPath,LogPath,LogLevel,ConnectTimeoutSeconds,CommandTimeoutSeconds,MaxParallelHosts,HttpTimeoutSeconds,HttpMaxAttempts,HttpRetryDelaySeconds,HttpMaxRetryWaitSeconds,CachePath,CacheMaxAgeHours,NvdApiKeySecretName,NvdIntervalMilliseconds,NvdApiKeyIntervalMilliseconds,NvdApiUrl,NvdBatchSize,OsvApiUrl,OsvBatchSize,OsvMaxParallelRequests,KevCatalogUrl,AssumedCvss,ScoreWeightSeverity,ScoreWeightKev,ScoreWeightUsage,ReportPath,CsvDelimiter,HtmlMaxFindings'
     }
 
     Context 'without a configuration file' {
@@ -73,6 +73,7 @@ Describe 'Import-HeadStartConfig' {
             $result = Invoke-ImportConfig
 
             $result.DefaultPort | Should -Be 22
+            $result.SshConfigPath | Should -BeExactly ''
             $result.LogPath | Should -Be 'logs'
             $result.LogLevel | Should -Be 'Info'
             $result.ConnectTimeoutSeconds | Should -Be 5
@@ -221,7 +222,7 @@ Describe 'Import-HeadStartConfig' {
             $path = New-ConfigFile -Content "@{ MaxParalel = 5 }"
 
             { Invoke-ImportConfig -Parameters @{ Path = $path } } |
-                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests, KevCatalogUrl, AssumedCvss, ScoreWeightSeverity, ScoreWeightKev, ScoreWeightUsage, ReportPath, CsvDelimiter, HtmlMaxFindings.*"
+                Should -Throw -ExpectedMessage "*'MaxParalel' in the configuration file*is not a known setting. Known settings: DefaultPort, SshConfigPath, LogPath, LogLevel, ConnectTimeoutSeconds, CommandTimeoutSeconds, MaxParallelHosts, HttpTimeoutSeconds, HttpMaxAttempts, HttpRetryDelaySeconds, HttpMaxRetryWaitSeconds, CachePath, CacheMaxAgeHours, NvdApiKeySecretName, NvdIntervalMilliseconds, NvdApiKeyIntervalMilliseconds, NvdApiUrl, NvdBatchSize, OsvApiUrl, OsvBatchSize, OsvMaxParallelRequests, KevCatalogUrl, AssumedCvss, ScoreWeightSeverity, ScoreWeightKev, ScoreWeightUsage, ReportPath, CsvDelimiter, HtmlMaxFindings.*"
         }
 
         It 'never repeats the value of an unknown setting, so a secret is not shown' {
@@ -640,6 +641,51 @@ Describe 'Import-HeadStartConfig' {
 
             $message | Should -BeLike "*'DefaultPort'*"
             $message | Should -BeLike "*'LogLevel'*"
+        }
+    }
+
+    Context 'the ssh configuration file (SshConfigPath)' {
+        BeforeAll {
+            $script:sshConfigFile = Join-Path -Path $TestDrive -ChildPath 'ssh config'
+            Set-Content -LiteralPath $script:sshConfigFile -Value 'IdentitiesOnly yes'
+        }
+
+        It 'returns the full path of an existing file' {
+            $result = Invoke-ImportConfig -Parameters @{ Override = @{ SshConfigPath = $script:sshConfigFile } }
+
+            $result.SshConfigPath | Should -BeExactly $script:sshConfigFile
+        }
+
+        It 'turns a relative path into a full path, read from the current location' {
+            Push-Location -LiteralPath $TestDrive
+            try {
+                $result = Invoke-ImportConfig -Parameters @{ Override = @{ SshConfigPath = './ssh config' } }
+            } finally {
+                Pop-Location
+            }
+
+            $result.SshConfigPath | Should -BeExactly $script:sshConfigFile
+        }
+
+        It 'accepts an empty text, so an override can go back to the ssh configuration of the user' {
+            $path = New-ConfigFile -Content "@{ SshConfigPath = '$($script:sshConfigFile)' }"
+
+            $result = Invoke-ImportConfig -Parameters @{ Path = $path; Override = @{ SshConfigPath = '' } }
+
+            $result.SshConfigPath | Should -BeExactly ''
+        }
+
+        It 'rejects <Name>' -ForEach @(
+            @{ Name = 'a file that does not exist'; Text = "'no-such-file'" }
+            @{ Name = 'a folder'; Text = "'.'" }
+            @{ Name = 'only spaces'; Text = "'  '" }
+            @{ Name = 'a number'; Text = '1' }
+            @{ Name = '$null'; Text = '$null' }
+        ) {
+            $path = New-ConfigFile -Content "@{ SshConfigPath = $Text }"
+
+            { Invoke-ImportConfig -Parameters @{ Path = $path } } |
+                Should -Throw -ExpectedMessage "*'SshConfigPath'*must be the path of an existing file, or empty to use your own ssh configuration*"
         }
     }
 

@@ -10,7 +10,8 @@
     Every value is checked for its type and limits. CommandTimeoutSeconds must be at least
     ConnectTimeoutSeconds, and at least one of the three score weights must be more than 0. A
     setting that takes a number with decimals, such as AssumedCvss, accepts 7 as well as 7.0 and
-    is always returned as a double. An unknown setting is refused, so a typo in a setting name,
+    is always returned as a double. SshConfigPath must be an existing file, or empty, and is
+    returned as a full path. An unknown setting is refused, so a typo in a setting name,
     or a password or key put in the file, stops the run instead of being ignored. The problems
     found are reported together in one error, without repeating the value of a refused setting.
 
@@ -47,6 +48,7 @@ function Import-HeadStartConfig {
     # defaults are defined; config/HeadStart.Config.psd1 lists the same values for the user.
     $settings = [ordered]@{
         DefaultPort                   = @{ Default = 22; Type = [int]; Minimum = 1; Maximum = 65535 }
+        SshConfigPath                 = @{ Default = ''; Type = [string]; ExistingFile = $true; Rule = 'the path of an existing file, or empty to use your own ssh configuration' }
         LogPath                       = @{ Default = 'logs'; Type = [string] }
         LogLevel                      = @{ Default = 'Info'; Type = [string]; Allowed = @('Error', 'Warning', 'Info', 'Verbose') }
         ConnectTimeoutSeconds         = @{ Default = 5; Type = [int]; Minimum = 1; Maximum = 60 }
@@ -127,7 +129,16 @@ function Import-HeadStartConfig {
             } else {
                 $isValid = $value -is $setting.Type
             }
-            if ($isValid -and $value -is [string]) {
+            if ($isValid -and $setting.ContainsKey('ExistingFile')) {
+                # Empty means the setting is not used. The path is made absolute here, because a
+                # program that HeadStart starts can have another current folder.
+                if ($value -ne '') {
+                    $isValid = Test-Path -LiteralPath $value -PathType Leaf
+                    if ($isValid) {
+                        $value = $PSCmdlet.GetUnresolvedProviderPathFromPSPath($value)
+                    }
+                }
+            } elseif ($isValid -and $value -is [string]) {
                 $isValid = -not [string]::IsNullOrWhiteSpace($value)
             }
             if ($isValid -and $setting.ContainsKey('Minimum')) {

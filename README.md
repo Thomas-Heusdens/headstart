@@ -48,6 +48,8 @@ Set-Secret -Name 'HeadStart-NvdApiKey'
 ssh scanuser@host01.example.test
 ```
 
+ssh uses your own `~/.ssh/config`. For a separate key and `known_hosts` file, put them in another ssh configuration file and give its path in the setting `SshConfigPath`.
+
 **2. Make the host list.** A CSV file with the columns `Address` and `User`, and optionally `Port` (22 when left out). A name that ends in `.local.csv` stays out of Git. Never put a password in it.
 
 ```csv

@@ -124,6 +124,16 @@ Describe 'Invoke-HeadStartCollection' {
             Should -Invoke Invoke-HeadStartHostCollection -ModuleName HeadStart -Times 3 -Exactly -ParameterFilter { $ConnectTimeoutSeconds -eq 5 -and $CommandTimeoutSeconds -eq 60 }
         }
 
+        It 'passes the ssh configuration file to the collection of a host' {
+            InModuleScope HeadStart -Parameters @{ ConfigPath = "$TestDrive/ssh_config" } {
+                param($ConfigPath)
+                $targetHost = New-HeadStartHost -Address 'host01.example.test' -Port 22 -User 'scanuser' -Status 'Ready' -Os 'debian' -OsVersion '12' -Ecosystem 'Debian:12'
+                Invoke-HeadStartCollection -InputObject $targetHost -MaxParallelHosts 1 -ConnectTimeoutSeconds 5 -CommandTimeoutSeconds 60 -SshConfigPath $ConfigPath | Out-Null
+            }
+
+            Should -Invoke Invoke-HeadStartHostCollection -ModuleName HeadStart -Times 1 -Exactly -ParameterFilter { $SshConfigPath -eq "$TestDrive/ssh_config" }
+        }
+
         It 'returns every host in the order of the input' {
             $hosts = (Invoke-Collection -HostFields $script:mixedHosts).Output[0].Hosts
 

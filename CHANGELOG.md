@@ -6,6 +6,7 @@ Work log: what was added, changed or improved each day.
 
 - Changed `ConvertTo-HeadStartHtmlSummary`: the summary names every actively exploited vulnerability without a known fix, with its package and the number of hosts.
 - Corrected the README: the HTML report shows at most `HtmlMaxFindings` findings.
+- Added the setting `SshConfigPath` (default empty): an ssh configuration file for the scan, used instead of the user's own.
 
 ## 2026-12-21
 

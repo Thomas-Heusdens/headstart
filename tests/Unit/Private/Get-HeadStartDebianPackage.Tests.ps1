@@ -135,6 +135,20 @@ Describe 'Get-HeadStartDebianPackage' {
         }
     }
 
+    Context 'with an ssh configuration file' {
+        It 'passes the file to both ssh calls' {
+            InModuleScope HeadStart -Parameters @{ ConfigPath = "$TestDrive/ssh_config" } {
+                param($ConfigPath)
+                $targetHost = New-HeadStartHost -Address 'host01.example.test' -Port 2224 -User 'scanuser' -Status 'Ready' -Os 'debian' -OsVersion '12' -Ecosystem 'Debian:12'
+                Get-HeadStartDebianPackage -TargetHost $targetHost -ConnectTimeoutSeconds 5 -CommandTimeoutSeconds 60 -SshConfigPath $ConfigPath | Out-Null
+            }
+
+            foreach ($name in 'DpkgPackages', 'RunningServices') {
+                Should -Invoke Invoke-HeadStartSsh -ModuleName HeadStart -Times 1 -Exactly -ParameterFilter { $Command -eq $name -and $SshConfigPath -eq "$TestDrive/ssh_config" }
+            }
+        }
+    }
+
     Context 'a host without systemd' {
         It 'sets Running Unknown for every package and warns once, without an error' {
             $script:serviceLines = Get-Fixture -Path 'services/no-systemd.txt'

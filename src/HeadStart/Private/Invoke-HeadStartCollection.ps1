@@ -29,6 +29,9 @@
 .PARAMETER CommandTimeoutSeconds
     Seconds each ssh call may take, the connection included, 5 to 600: the
     CommandTimeoutSeconds setting.
+.PARAMETER SshConfigPath
+    Full path of an ssh configuration file for every host: the SshConfigPath setting. Empty
+    (default) uses the ssh configuration of the user.
 .EXAMPLE
     Invoke-HeadStartCollection -InputObject $checkedHosts -MaxParallelHosts 10 -ConnectTimeoutSeconds 5 -CommandTimeoutSeconds 60
 
@@ -53,7 +56,10 @@ function Invoke-HeadStartCollection {
 
         [Parameter(Mandatory)]
         [ValidateRange(5, 600)]
-        [int]$CommandTimeoutSeconds
+        [int]$CommandTimeoutSeconds,
+
+        [ValidateScript({ $_ -eq '' -or [System.IO.Path]::IsPathFullyQualified($_) }, ErrorMessage = "'{0}' is not a full path.")]
+        [string]$SshConfigPath = ''
     )
 
     $progressActivity = 'Collecting packages'
@@ -83,14 +89,15 @@ function Invoke-HeadStartCollection {
 
     if ($work.Count -gt 0) {
         Write-Progress -Activity $progressActivity -Status "0 of $($work.Count) host(s) collected" -PercentComplete 0
-        $limits = @{
+        $sshSettings = @{
             ConnectTimeoutSeconds = $ConnectTimeoutSeconds
             CommandTimeoutSeconds = $CommandTimeoutSeconds
+            SshConfigPath         = $SshConfigPath
         }
 
         if ($MaxParallelHosts -eq 1) {
             foreach ($item in $work) {
-                $result = Invoke-HeadStartHostCollection -TargetHost $item.Host @limits
+                $result = Invoke-HeadStartHostCollection -TargetHost $item.Host @sshSettings
                 & $addResult $item.Index $result
             }
         } else {
@@ -115,9 +122,9 @@ function Invoke-HeadStartCollection {
                         }
                     }
                     $result = & $module {
-                        param($TargetHost, $Limits)
-                        Invoke-HeadStartHostCollection -TargetHost $TargetHost @Limits
-                    } $item.Host $using:limits
+                        param($TargetHost, $SshSettings)
+                        Invoke-HeadStartHostCollection -TargetHost $TargetHost @SshSettings
+                    } $item.Host $using:sshSettings
                     [PSCustomObject]@{ Index = $item.Index; Result = $result; Failure = $null }
                 } catch {
                     # -Parallel does not support -ErrorAction, so the error comes back as data.

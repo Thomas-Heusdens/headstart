@@ -97,6 +97,11 @@ function Invoke-HeadStart {
                 Receive-HeadStartOutput @log)
 
         # Step 2: check the hosts, one by one.
+        $checkSettings = @{
+            TimeoutSeconds        = $config.ConnectTimeoutSeconds
+            CommandTimeoutSeconds = $config.CommandTimeoutSeconds
+            SshConfigPath         = $config.SshConfigPath
+        }
         $progressActivity = 'Checking hosts'
         $checkedHosts = [System.Collections.Generic.List[psobject]]::new($listedHosts.Count)
         try {
@@ -108,7 +113,7 @@ function Invoke-HeadStart {
                     CurrentOperation = "Now: $($listedHost.Address)"
                 }
                 Write-Progress @progress
-                $checkedHosts.Add((Test-HeadStartHost -InputObject $listedHost -TimeoutSeconds $config.ConnectTimeoutSeconds -CommandTimeoutSeconds $config.CommandTimeoutSeconds 2>&1 3>&1 |
+                $checkedHosts.Add((Test-HeadStartHost -InputObject $listedHost @checkSettings 2>&1 3>&1 |
                             Receive-HeadStartOutput @log))
             }
         } finally {
@@ -116,12 +121,13 @@ function Invoke-HeadStart {
         }
 
         # Step 3: collect the packages of the hosts that are ready.
-        $limits = @{
+        $collectSettings = @{
             MaxParallelHosts      = $config.MaxParallelHosts
             ConnectTimeoutSeconds = $config.ConnectTimeoutSeconds
             CommandTimeoutSeconds = $config.CommandTimeoutSeconds
+            SshConfigPath         = $config.SshConfigPath
         }
-        $collection = Invoke-HeadStartCollection -InputObject $checkedHosts @limits 2>&1 3>&1 | Receive-HeadStartOutput @log
+        $collection = Invoke-HeadStartCollection -InputObject $checkedHosts @collectSettings 2>&1 3>&1 | Receive-HeadStartOutput @log
 
         # The status of a host is final now: a collection that fails changes it.
         $readyCount = @($collection.Hosts | Where-Object { $_.Status -eq 'Ready' }).Count
