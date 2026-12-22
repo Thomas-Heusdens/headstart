@@ -15,6 +15,16 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Choice:** the last one. `./build.ps1` runs static analysis and unit tests; `-Task` selects `Analyze`, `Test`, `Test-Integration` or `All`. Every selected task runs, also after a failure, and the exit code is 0 only when all passed.
 - **Why:** one command to remember, and the default stays fast because unit tests need no network or test servers. Running every task gives the full picture in one go, and the exit code lets a pipeline use the same script.
 
+## One command for a run
+
+- **Alternatives:** several public commands that the user connects; one public command that does everything.
+- **Choice:** the second. `Invoke-HeadStart` is the only exported function.
+- **Why:** the user cannot skip a step or connect the steps in a wrong order. `-PassThru` returns the run result for whoever wants to do more with it. `-Setting` can change any setting for one run, so a new setting needs no new parameter.
+- **Stop early or not at all:** the settings, the log and report folders and the host list are checked before the first host. A run can take many minutes, and finding out at the end that the report cannot be written would waste it. Writing a small file is the only certain check. After that, a failing host or data source never stops the run.
+- **Lines for the user:** they go to the information stream with `Write-Information`. `Write-Host` was the alternative, but PSScriptAnalyzer warns about it. The result of `-PassThru` stays separate from these lines, and `-InformationAction Ignore` hides them.
+- **Warnings in the log:** the steps write normal warnings and errors and do not know the log. `Receive-HeadStartOutput` stands behind each step and logs them. The alternative, passing the log settings to every function, would give each of them three extra parameters.
+- **Hosts are checked one by one:** checking them at the same time would need a second parallel function, next to the one for the collection. Known limit: a host that does not answer can take `ConnectTimeoutSeconds` (default 5) for the name and again for the port, so 100 such hosts take more than 8 minutes. A host that does answer is quick: 0.2 to 0.3 seconds on the local test containers. A progress bar shows how far it is.
+
 ## Standard objects
 
 - **Alternatives:** PowerShell classes; hashtables; `[PSCustomObject]` with a `PSTypeName`, built by one factory function per object type.
@@ -29,7 +39,9 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Not assessed is a finding:** a package that could not be looked up gets a `NotAssessed` finding with an explanation, so it shows up in the results instead of disappearing as if it were safe.
 - **No score is `$null`:** `Cvss` and `Score` are nullable numbers that reject an explicit `$null`, so a missing score can never become 0. `OnKev` is `Yes`, `No` or `Unknown` for the same reason as `Running`. `Score` needs an `Explanation`, so every score can be traced back to why it was given.
 - **One action per ecosystem and source package:** alternatives were one action per package and fixed version (two CVEs fixed in different versions of one package would give two actions, although only the newest is installed), per binary package (`libssl3` and `openssl` would be two actions for one update) and per host (no list across hosts). The target version is a fixed version of one of the findings. The ecosystem is part of the group because a CVE has a different fixed version on Debian 12 and Ubuntu 22.04. CVEs without a fix go into a separate `NoPatch` action, so an `Update` only lists CVEs it really closes.
-- **Action fields derived from findings:** the alternative was a caller that passes every field, as for the other objects. Then the hosts, CVEs or score of an action could contradict its findings, and each exporter would count them again. `New-HeadStartAction` takes the findings and the target version and computes the rest. `KevCves` is `$null` when the KEV status of a finding is `Unknown`, so an empty list always means "checked, none exploited".
+- **Action fields derived from findings:** the alternative was a caller that passes every field, as for the other objects. Then the hosts, CVEs or score of an action could contradict its findings, and each exporter would count them again. `New-HeadStartAction` takes the findings and the target version and computes the rest. `KevCves` is `$null` when the KEV status of a CVE is `Unknown`, so an empty list always means "checked, none exploited".
+- **Findings without a CVE in an action:** the KEV catalog lists CVEs, so such a finding always has `OnKev` `Unknown`. Counting it would set `KevCves` to `$null` for the whole action and hide an exploited CVE next to it, so it is left out of `KevCves`; an action with only such findings has `$null`. Their OSV IDs are in `OtherIds`. Rejected: putting them in `Cves` (they are not CVEs, so the number of CVEs an update closes would be wrong) and leaving them out (a vulnerability would disappear from the action).
+- **Sorted lists in an action:** package names, CVEs and OSV IDs are kept in a `SortedSet` with ordinal order, so the same findings give the same action on every computer (R67). `Sort-Object -Unique` follows the language settings and ignores letter case, while OSV IDs are case-sensitive (R17).
 - **Data source state as an object:** alternatives were fixed fields per source (`OsvStatus`, `NvdAge`; adding a source would change the object that holds them) and hashtables (no type name). A `HeadStart.Source` holds one source: `Fresh`, `Stale` or `Unavailable`, the retrieval time of the oldest data used, and a reason when live data was not used (same rule as `Reason` on a host). The time is a `DateTimeOffset`, so it keeps its time zone, and the age of the data is computed from it and the start of the run, not from the current time.
 - **A complete run result:** `New-HeadStartRunResult` checks that every package's host, every finding's package and every finding of an action is part of the result, so a report never meets an object it does not know. The alternative, no checks, is simpler, but a grouping mistake would only show up as a strange report. Coverage (`HostsTotal`, `HostsScanned`) is counted in the factory, for the same reason as the action fields. A run in which every host failed is valid: it still reports the coverage and the reasons.
 - **Lists instead of arrays:** every array has its own `Address()` method, so `$hosts.Address` on an array returns that method instead of the address of each host. The collections in `HeadStart.Action` and `HeadStart.RunResult` that hold hosts are therefore Lists; in `HeadStart.RunResult` all collections are, for consistency.
@@ -325,6 +337,73 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Not assessed is not hidden:** these findings come after the scored ones instead of being left out.
 - **A Vulnerable finding without a score is refused:** at the end of the list it would look like the least urgent one.
 - **Speed:** ranking 100,000 findings takes about 4 seconds.
+
+## The action list
+
+- **Alternatives for the target version:** the lowest fixed version (closes only some of the CVEs); the highest as text (`deb12u9` would come after `deb12u10`); the highest by the version rules of Debian.
+- **Choice:** the last one. `Get-HeadStartActionList` compares the different fixed versions of a group with `Compare-HeadStartDebianVersion` and takes the highest.
+- **Why:** a later version of a package also holds the earlier fixes, so one update closes every CVE in the action.
+- **One list, ranked by the same score:** an action has the highest score of its findings, so the most urgent finding decides where the update comes. Rejected: the sum of the scores, where many small problems would come before one that is actively exploited.
+- **Same score:** the action for the most hosts comes first, because one decision then solves the problem in more places. After that the source package, ecosystem and type decide, so the order is always the same. The actions are sorted in the same way as the findings, with one text per action in ordinal order.
+- **Not assessed is no action:** without a known vulnerability there is nothing to update. These findings stay in the list of findings.
+- **Speed:** 100,000 findings on 50 hosts give 400 actions in about 6 seconds. Each different fixed version is compared once per group, not once per finding.
+
+## Finding rows
+
+- **Alternatives:** every output format picks its own fields from the finding; one function that turns a finding into a flat row.
+- **Choice:** the second, `ConvertTo-HeadStartFindingRow`.
+- **Why:** the choice of fields, their order and the notation of numbers exist only once, so two formats cannot show the same finding differently.
+- **Only text:** a number would be written with a comma or a point depending on the computer. The function writes numbers itself, always with a point.
+- **Unknown is empty:** a missing CVSS score is an empty field, while a real score of 0 is `0.0`.
+- **Not escaped:** how text is made safe depends on the format (HTML and CSV have different rules), so the row keeps the original text.
+- **No user name:** the SSH user is not needed to fix a vulnerability, so it is not shown.
+
+## Report files
+
+- **Alternatives:** every exporter writes its own file; one shared function that writes the text.
+- **Choice:** the second. An `Export-` function makes the text of its format and `Save-HeadStartReport` writes it.
+- **Why:** the file name, the folder and the errors are the same for every format, so a new format only has to make its text.
+- **Never a half report:** the text goes to a temporary file that gets its final name when it is complete. A file that stops halfway would look like a shorter list of vulnerabilities.
+
+## CSV report
+
+- **Alternatives:** build the lines by hand; `Export-Csv`, which writes the file itself (R73); `ConvertTo-Csv`, which returns the lines as text (R78).
+- **Choice:** `ConvertTo-Csv` with every field between double quotes, so `Save-HeadStartReport` can write the file.
+- **Why:** it applies the CSV rules for quotes, delimiters and line breaks inside a field.
+- **Formulas:** a spreadsheet runs a field that starts with a character such as `=`, `+`, `-` or `@` as a formula. Such a field gets a single quote in front of it (R72). It is checked on every field, so a new field is protected too. Rejected: a tab in front of it, which is invisible to the reader. Limit: Excel may drop the protection when the file is saved and opened again (R72).
+- **Delimiter:** `,` by default; the setting `CsvDelimiter` can be `;`, for Excel with Belgian or Dutch regional settings.
+- **Speed:** 100,000 findings take about 7 seconds and give a file of about 21 MB.
+
+## HTML summary
+
+- **Alternatives for the tables:** build every row by hand; a template with placeholders; `ConvertTo-Html -Fragment`.
+- **Choice:** `ConvertTo-Html -Fragment` for tables (R74) and `HtmlEncode` for text outside a table (R75).
+- **Why:** `ConvertTo-Html` encodes the value of every cell itself, so escaping cannot be forgotten for one field. Its documentation does not mention this, so a test checks it. It does not encode column names, so those are always fixed text.
+- **Nothing found is not safe:** when no package could be checked, the summary says that nothing is known. Otherwise it says how many packages were checked. Hosts that were not scanned are named in the first sentence.
+- **Unique vulnerabilities:** one CVE on 500 hosts counts as one, because it is one problem to solve. The number of hosts is shown next to it.
+- **Age from the start of the run:** counting from the current time would change the text each time it is made from the same run.
+- **Actively exploited and no patch yet:** the summary names these vulnerabilities, because the first update to install does not solve them and they can be the most urgent problem. The hosts are counted from the findings: an action counts every host with any vulnerability without a fix in that package, which can be more. All of them are named, so the sentence is long when there are many.
+
+## HTML action list
+
+- **Alternatives:** a table with one row per action; a numbered list with one item per action.
+- **Choice:** the numbered list, with the hosts and the vulnerabilities in `<details>` elements that open with a click (R76).
+- **Why:** one action can hold hundreds of hosts and CVEs. In a table cell they push all other actions off the screen. `<details>` works without a script, so the page needs none.
+- **One place for encoding:** every text goes through one script block that encodes it and puts the tags around it.
+- **"No patch yet" only for a CVE:** a vulnerability without a CVE may have a record that could not be fetched, so the text is "No fix known".
+- **Always the port:** two hosts can have the same address with another port.
+- **Size:** 1,000 actions with 200 hosts and 20 CVEs each take about 1 second and 5 MB.
+
+## HTML report
+
+- **Alternatives:** a page that loads its style and scripts from the internet; a folder with several files; one file with everything in it.
+- **Choice:** one file with its own style and no script.
+- **Why:** it opens offline and can be sent as one attachment. A report about vulnerable servers should not contact other servers.
+- **Two protections against text from a host:** all text is encoded, and a Content-Security-Policy in the page tells the browser to load and run nothing except the style of the page (R77). If encoding were ever forgotten somewhere, a script would still not run.
+- **Same input, same report:** nothing in the page depends on the current time or the language settings. A test compares the report of a fixed run result with a saved file.
+- **Same fields as the CSV report:** the table uses the same finding rows.
+- **Size:** measured with a table of 1,000, 10,000 and 100,000 findings: 0.4, 3.6 and 36 MB. Chrome opens the first two in under 3 seconds and the last in about 44 seconds.
+- **At most 10,000 rows (`HtmlMaxFindings`):** the table shows the most urgent findings, and the page says how many there are and that the CSV report has all of them. Rejected: every finding, which makes the page of a large run too slow to use; a table with pages, which needs a script. Limit: packages that could not be checked are ranked last, so they are left out first; the summary still counts them.
 
 ## HTTP requests
 

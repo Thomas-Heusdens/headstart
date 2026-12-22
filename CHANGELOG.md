@@ -2,6 +2,32 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-22
+
+- Changed `ConvertTo-HeadStartHtmlSummary`: the summary names every actively exploited vulnerability without a known fix, with its package and the number of hosts.
+- Corrected the README: the HTML report shows at most `HtmlMaxFindings` findings.
+
+## 2026-12-21
+
+- Added the field `OtherIds` to `HeadStart.Action`: the OSV IDs of the findings without a CVE.
+- Changed `New-HeadStartAction`: a finding without a CVE no longer sets `KevCves` to not checked, an error names its OSV ID, and the lists are sorted the same way on every computer.
+- Added `Get-HeadStartActionList`: groups the findings of all hosts into one ranked list of actions, with the highest fixed version as target, with Pester tests.
+- Added `ConvertTo-HeadStartFindingRow`: turns a finding into one row of text fields, with Pester tests.
+- Added the settings `ReportPath` (default `reports`) and `CsvDelimiter` (default `,`).
+- Added `Export-HeadStartCsvReport`: writes the findings of a run to a CSV file, with Pester tests.
+- Added `ConvertTo-HeadStartHtmlSummary`: writes the summary of a run as a piece of HTML, in plain language, with Pester tests.
+- Added `ConvertTo-HeadStartHtmlActionList`: writes the updates to install and the packages without a patch as a piece of HTML, with Pester tests.
+- Added `Save-HeadStartReport`: writes the text of one report to its file, with Pester tests. `Export-HeadStartCsvReport` uses it.
+- Added `ConvertTo-HeadStartHtmlFindingList`: writes every finding of a run as one HTML table, with Pester tests.
+- Added `Export-HeadStartHtmlReport`: writes the HTML report of a run as one page that opens offline, with Pester tests and a saved expected report.
+- Added the setting `HtmlMaxFindings`: the most rows in the table with all findings of the HTML report. The report says so when there are more.
+- Added a progress bar to `Get-HeadStartNvdCvss`: how many CVEs are looked up in the NVD.
+- Added `Initialize-HeadStartFolder`: creates a folder and checks that files can be written in it, with Pester tests.
+- Added `Receive-HeadStartOutput`: writes the warnings and errors of a step to the log and passes everything on, with Pester tests.
+- Added `Invoke-HeadStart`, the first public function: a complete run, from the host list to the reports, with Pester tests.
+- Added the usage of `Invoke-HeadStart` to the README, and replaced its list of internal functions by a short status.
+- Changed the warnings of `Get-HeadStartDebianPackage` about running services: they name the port too, because hosts can share an address.
+
 ## 2026-12-14
 
 - Added `Invoke-HeadStartEnrichment`: adds the CVSS score, the KEV status, the score and the explanation to the findings, and gives the state of the NVD and KEV, with Pester tests.

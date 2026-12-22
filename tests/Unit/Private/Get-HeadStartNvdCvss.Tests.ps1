@@ -102,6 +102,58 @@ Describe 'Get-HeadStartNvdCvss' {
             $script:requests.Add(@{ Uri = [string]$Uri; Headers = $PesterBoundParameters['Headers'] })
             @{ Content = $script:nvdAnswer; Status = 'Fresh'; RetrievedAt = $script:now; FromCache = $false }
         }
+        # Every state of the progress bar as text, with the number of requests sent before it.
+        $script:progress = [System.Collections.Generic.List[string]]::new()
+        Mock Write-Progress -ModuleName HeadStart {
+            $state = if ($PesterBoundParameters.ContainsKey('Completed')) { 'closed' } else { "$Status, $PercentComplete%" }
+            $script:progress.Add("$Activity | $state | requests: $($script:requests.Count)")
+        }
+    }
+
+    Context 'the progress bar' {
+        It 'shows how many CVEs are looked up, before the first request and after each one, and closes' {
+            $ids = foreach ($number in 1..5) {
+                'CVE-2024-{0:d5}' -f $number
+            }
+
+            $null = Invoke-NvdCvss -CveId $ids -BatchSize 2
+
+            $script:progress | Should -Be @(
+                'Looking up CVSS scores in the NVD | 0 of 5 CVE(s) looked up, 0% | requests: 0'
+                'Looking up CVSS scores in the NVD | 2 of 5 CVE(s) looked up, 40% | requests: 1'
+                'Looking up CVSS scores in the NVD | 4 of 5 CVE(s) looked up, 80% | requests: 2'
+                'Looking up CVSS scores in the NVD | 5 of 5 CVE(s) looked up, 100% | requests: 3'
+                'Looking up CVSS scores in the NVD | closed | requests: 3'
+            )
+        }
+
+        It 'counts a CVE that is given twice once' {
+            $null = Invoke-NvdCvss -CveId 'CVE-2023-4911', 'CVE-2023-4911'
+
+            $script:progress[0] | Should -BeLike '*0 of 1 CVE(s) looked up*'
+        }
+
+        It 'moves on after a request that fails, and closes' {
+            Mock Invoke-HeadStartApiRequest -ModuleName HeadStart {
+                $script:requests.Add(@{ Uri = [string]$Uri })
+                Write-Error -Message 'The request to https://nvd.example.test/rest/json/cves/2.0 failed with HTTP 404.' -ErrorId 'HeadStartHttpRequestFailed'
+            }
+
+            $null = Invoke-NvdCvss -CveId 'CVE-2023-4911', 'CVE-2016-2781' -BatchSize 1
+
+            $script:progress | Should -Be @(
+                'Looking up CVSS scores in the NVD | 0 of 2 CVE(s) looked up, 0% | requests: 0'
+                'Looking up CVSS scores in the NVD | 1 of 2 CVE(s) looked up, 50% | requests: 1'
+                'Looking up CVSS scores in the NVD | 2 of 2 CVE(s) looked up, 100% | requests: 2'
+                'Looking up CVSS scores in the NVD | closed | requests: 2'
+            )
+        }
+
+        It 'shows no progress bar without CVE IDs' {
+            $null = Invoke-NvdCvss -CveId @()
+
+            $script:progress | Should -HaveCount 0
+        }
     }
 
     Context 'the request' {

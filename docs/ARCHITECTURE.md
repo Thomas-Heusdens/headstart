@@ -7,6 +7,8 @@ HeadStart/
 ├─ src/HeadStart/
 │  ├─ HeadStart.psd1               module manifest: version, requirements, exported functions
 │  ├─ HeadStart.psm1               loads the files in Private/ and Public/, exports only Public/
+│  ├─ Public/
+│  │  └─ Invoke-HeadStart.ps1     the one command for users: a complete run, from the host list to the reports
 │  └─ Private/
 │     ├─ Compare-HeadStartDebianVersion.ps1  compares two Debian version numbers by the rules of Debian Policy: -1, 0 or 1
 │     ├─ ConvertFrom-HeadStartDpkgOutput.ps1  reads the dpkg-query package list into one hashtable per installed package
@@ -14,6 +16,13 @@ HeadStart/
 │     ├─ ConvertFrom-HeadStartOsRelease.ps1  reads the lines of an os-release file into a hashtable
 │     ├─ ConvertFrom-HeadStartOsvRecord.ps1  reads the CVEs and the fixed version for one installed package version from an OSV record
 │     ├─ ConvertFrom-HeadStartServiceOutput.ps1  reads the list of running services into the names of the packages that run them
+│     ├─ ConvertTo-HeadStartFindingRow.ps1  turns a finding into one row of text fields
+│     ├─ ConvertTo-HeadStartHtmlActionList.ps1  writes the action list of a run as a piece of HTML
+│     ├─ ConvertTo-HeadStartHtmlFindingList.ps1  writes the findings of a run as one HTML table
+│     ├─ ConvertTo-HeadStartHtmlSummary.ps1  writes the summary of a run as a piece of HTML, in plain language
+│     ├─ Export-HeadStartCsvReport.ps1  writes the findings of a run to a CSV file
+│     ├─ Export-HeadStartHtmlReport.ps1  writes the HTML report of a run: summary, action list and all findings
+│     ├─ Get-HeadStartActionList.ps1  groups the findings of all hosts into one ranked list of actions
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
 │     ├─ Get-HeadStartCacheFile.ps1  returns the path of the cache file for one request to a data source
@@ -23,7 +32,7 @@ HeadStart/
 │     ├─ Get-HeadStartOsvRecord.ps1  fetches the full OSV record of one vulnerability ID
 │     ├─ Get-HeadStartOsvRecordSet.ps1  fetches the OSV record of many IDs, each once, several at the same time, with a progress bar
 │     ├─ Get-HeadStartNvdAccess.ps1  reads the NVD API key from the secret vault and returns it with the gap between NVD requests
-│     ├─ Get-HeadStartNvdCvss.ps1  asks the NVD for the CVSS score of each CVE, in batches, and gives the state of the NVD
+│     ├─ Get-HeadStartNvdCvss.ps1  asks the NVD for the CVSS score of each CVE, in batches, with a progress bar, and gives the state of the NVD
 │     ├─ Get-HeadStartRanking.ps1  puts the scored findings in order of priority, the highest score first
 │     ├─ Get-HeadStartScore.ps1  the score of a finding, 0 to 100: the weighted average of its factors
 │     ├─ Get-HeadStartScoreExplanation.ps1  the plain-language text that says why a finding has its score
@@ -33,6 +42,7 @@ HeadStart/
 │     ├─ Group-HeadStartPackageVersion.ps1  groups packages into unique, sorted lookup keys: ecosystem, source package and source version
 │     ├─ Import-HeadStartConfig.ps1  reads and checks the settings into a HeadStart.Config object
 │     ├─ Import-HeadStartHostList.ps1  reads and checks the CSV host list into HeadStart.Host objects
+│     ├─ Initialize-HeadStartFolder.ps1  creates a folder and checks that files can be written in it
 │     ├─ Invoke-HeadStartApiRequest.ps1  sends one request to a data source through the cache, with a stale answer as fallback
 │     ├─ Invoke-HeadStartCollection.ps1  collects every Ready host, several at the same time, with a progress bar
 │     ├─ Invoke-HeadStartEnrichment.ps1  adds the CVSS score, the KEV status, the score and the explanation to the findings
@@ -49,7 +59,9 @@ HeadStart/
 │     ├─ New-HeadStartPackage.ps1  creates a HeadStart.Package object
 │     ├─ New-HeadStartRunResult.ps1  creates a HeadStart.RunResult object
 │     ├─ New-HeadStartSource.ps1   creates a HeadStart.Source object
+│     ├─ Receive-HeadStartOutput.ps1  writes the warnings and errors of a step to the log and passes everything on
 │     ├─ Save-HeadStartCacheEntry.ps1  saves one answer of a data source in its cache file
+│     ├─ Save-HeadStartReport.ps1  writes the text of one report to its file
 │     ├─ Resolve-HeadStartHostName.ps1  looks up the IP addresses of a host, with a time limit
 │     ├─ Test-HeadStartAddress.ps1 checks that an address is an IPv4 address, IPv6 address or host name
 │     ├─ Test-HeadStartHost.ps1    checks a host step by step and returns it with a status, a reason and its ecosystem
@@ -58,6 +70,8 @@ HeadStart/
 ├─ tests/
 │  ├─ Unit/
 │  │  ├─ HeadStart.Module.Tests.ps1   Pester tests for the manifest, import and exports
+│  │  ├─ Public/
+│  │  │  └─ Invoke-HeadStart.Tests.ps1  Pester tests for Invoke-HeadStart, with the steps that use the network mocked
 │  │  └─ Private/
 │  │     ├─ Compare-HeadStartDebianVersion.Tests.ps1  Pester tests for Compare-HeadStartDebianVersion, with results checked with dpkg
 │  │     ├─ ConvertFrom-HeadStartDpkgOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartDpkgOutput
@@ -65,6 +79,13 @@ HeadStart/
 │  │     ├─ ConvertFrom-HeadStartOsRelease.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsRelease
 │  │     ├─ ConvertFrom-HeadStartOsvRecord.Tests.ps1  Pester tests for ConvertFrom-HeadStartOsvRecord
 │  │     ├─ ConvertFrom-HeadStartServiceOutput.Tests.ps1  Pester tests for ConvertFrom-HeadStartServiceOutput
+│  │     ├─ ConvertTo-HeadStartFindingRow.Tests.ps1  Pester tests for ConvertTo-HeadStartFindingRow
+│  │     ├─ ConvertTo-HeadStartHtmlActionList.Tests.ps1  Pester tests for ConvertTo-HeadStartHtmlActionList
+│  │     ├─ ConvertTo-HeadStartHtmlFindingList.Tests.ps1  Pester tests for ConvertTo-HeadStartHtmlFindingList
+│  │     ├─ ConvertTo-HeadStartHtmlSummary.Tests.ps1  Pester tests for ConvertTo-HeadStartHtmlSummary
+│  │     ├─ Export-HeadStartCsvReport.Tests.ps1  Pester tests for Export-HeadStartCsvReport
+│  │     ├─ Export-HeadStartHtmlReport.Tests.ps1  Pester tests for Export-HeadStartHtmlReport
+│  │     ├─ Get-HeadStartActionList.Tests.ps1  Pester tests for Get-HeadStartActionList
 │  │     ├─ Get-HeadStartDebianPackage.Tests.ps1  Pester tests for Get-HeadStartDebianPackage
 │  │     ├─ Get-HeadStartCacheEntry.Tests.ps1  Pester tests for Get-HeadStartCacheEntry
 │  │     ├─ Get-HeadStartCacheFile.Tests.ps1  Pester tests for Get-HeadStartCacheFile
@@ -84,6 +105,7 @@ HeadStart/
 │  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
 │  │     ├─ Import-HeadStartConfig.Tests.ps1 Pester tests for Import-HeadStartConfig
 │  │     ├─ Import-HeadStartHostList.Tests.ps1  Pester tests for Import-HeadStartHostList
+│  │     ├─ Initialize-HeadStartFolder.Tests.ps1  Pester tests for Initialize-HeadStartFolder
 │  │     ├─ Invoke-HeadStartApiRequest.Tests.ps1  Pester tests for Invoke-HeadStartApiRequest
 │  │     ├─ Invoke-HeadStartCollection.Tests.ps1  Pester tests for Invoke-HeadStartCollection
 │  │     ├─ Invoke-HeadStartEnrichment.Tests.ps1  Pester tests for Invoke-HeadStartEnrichment
@@ -100,8 +122,10 @@ HeadStart/
 │  │     ├─ New-HeadStartPackage.Tests.ps1   Pester tests for New-HeadStartPackage
 │  │     ├─ New-HeadStartRunResult.Tests.ps1 Pester tests for New-HeadStartRunResult
 │  │     ├─ New-HeadStartSource.Tests.ps1    Pester tests for New-HeadStartSource
+│  │     ├─ Receive-HeadStartOutput.Tests.ps1  Pester tests for Receive-HeadStartOutput
 │  │     ├─ Resolve-HeadStartHostName.Tests.ps1  Pester tests for Resolve-HeadStartHostName
 │  │     ├─ Save-HeadStartCacheEntry.Tests.ps1  Pester tests for Save-HeadStartCacheEntry
+│  │     ├─ Save-HeadStartReport.Tests.ps1  Pester tests for Save-HeadStartReport
 │  │     ├─ Test-HeadStartAddress.Tests.ps1  Pester tests for Test-HeadStartAddress
 │  │     ├─ Test-HeadStartHost.Tests.ps1     Pester tests for Test-HeadStartHost
 │  │     ├─ Wait-HeadStartRateLimit.Tests.ps1  Pester tests for Wait-HeadStartRateLimit
@@ -111,6 +135,8 @@ HeadStart/
 │     │  ├─ debian-12.txt          saved dpkg-query package list of Debian 12
 │     │  ├─ debian-12-multiarch-removed.txt  Debian 12 with a package for a second architecture and a removed package
 │     │  └─ ubuntu-24.04.txt       saved dpkg-query package list of Ubuntu 24.04
+│     ├─ html/
+│     │  └─ example-report.html    the expected HTML report of the fixed run result in Export-HeadStartHtmlReport.Tests.ps1
 │     ├─ osv/
 │     │  ├─ querybatch.json        saved OSV querybatch answer for three package versions: one with vulnerabilities, two without
 │     │  ├─ querybatch-page-1.json  saved first page of a large OSV result, with a next_page_token
@@ -150,6 +176,22 @@ HeadStart/
 ├─ CODE_OF_CONDUCT.md              Contributor Covenant 2.1
 └─ SECURITY.md                     reporting a vulnerability, security rules
 ```
+
+## A run
+
+`Invoke-HeadStart` is the only exported function. It connects the parts below; each step gets the output of the step before it.
+
+| Step | Function | Gives |
+| --- | --- | --- |
+| 1. Settings, folders and host list | `Import-HeadStartConfig`, `Initialize-HeadStartFolder` (log and report folder), `Import-HeadStartHostList` | `HeadStart.Config` and the hosts |
+| 2. Check the hosts, one by one, with a progress bar | `Test-HeadStartHost` | the hosts with a status |
+| 3. Collect the packages of the `Ready` hosts | `Invoke-HeadStartCollection` | the hosts and their `HeadStart.Package` objects |
+| 4. Find the known vulnerabilities | `Invoke-HeadStartOsvMatching` | `HeadStart.Finding` objects and the state of OSV |
+| 5. Add the CVSS score, the KEV status and the score | `Invoke-HeadStartEnrichment` | scored findings and the state of the NVD and KEV |
+| 6. Rank and group | `Get-HeadStartRanking`, `Get-HeadStartActionList` | the findings in order and the `HeadStart.Action` objects |
+| 7. Write the reports | `New-HeadStartRunResult`, `Export-HeadStartHtmlReport`, `Export-HeadStartCsvReport` | the `HeadStart.RunResult` and two files |
+
+A problem in step 1 stops the run before the first host is contacted. After that, only an error that is not about one host or one data source, such as a missing ssh program, stops it. The warnings and errors of steps 1 to 5 and 7 go through `Receive-HeadStartOutput`, which writes them to the log and still shows them. The status of each host and the paths of the reports and the log go to the information stream. With `-PassThru` the run result is returned too.
 
 ## Host check
 
@@ -282,7 +324,7 @@ Parts of the record that are not in the OSV format, and fixed versions that are 
 
 The version decides first (3.1, then 3.0, then 4.0, then 2.0); within a version a `Primary` score comes before a `Secondary` one, and of several scores of the same type the highest is taken. Entries that are not in the documented form are skipped; the function writes no error or warning.
 
-`Get-HeadStartNvdCvss` takes CVE IDs and asks `<NvdApiUrl>/rest/json/cves/2.0?cveIds=…` about each ID once, sorted in ordinal order, at most `NvdBatchSize` IDs per request, through `Invoke-HeadStartApiRequest` (source `NVD`, with the gap from `Get-HeadStartNvdAccess` and the API key in the `apiKey` header when there is one). It reads each answer with `ConvertFrom-HeadStartNvdCve` and returns one hashtable with `Scores` and `Source`.
+`Get-HeadStartNvdCvss` takes CVE IDs and asks `<NvdApiUrl>/rest/json/cves/2.0?cveIds=…` about each ID once, sorted in ordinal order, at most `NvdBatchSize` IDs per request, through `Invoke-HeadStartApiRequest` (source `NVD`, with the gap from `Get-HeadStartNvdAccess` and the API key in the `apiKey` header when there is one). It reads each answer with `ConvertFrom-HeadStartNvdCve` and returns one hashtable with `Scores` and `Source`. A progress bar shows how many CVEs are looked up.
 
 `Scores` is a `Dictionary` from each CVE ID (compared exactly) to a hashtable with `Id`, `Status`, `RetrievedAt`, `Reason` and the score fields above:
 
@@ -356,6 +398,82 @@ When no finding has a CVE, the vault is not read, no source is asked and `Source
 2. the `NotAssessed` findings, in the order they were given.
 
 A `Vulnerable` finding without a score is refused.
+
+## The action list
+
+`Get-HeadStartActionList` takes the scored findings and returns a `List` of `HeadStart.Action`. It puts the `Vulnerable` findings of all hosts in one group per ecosystem, source package and type:
+
+| Findings of one source package in one ecosystem | Result |
+| --- | --- |
+| with a fixed version | one `Update` action; `TargetVersion` is the highest fixed version, compared with `Compare-HeadStartDebianVersion` |
+| without a fixed version | one `NoPatch` action |
+| `NotAssessed` | no action |
+
+The highest `Score` comes first; with the same score, the action for the most hosts, then by source package, ecosystem and type (`Update` before `NoPatch`). A `Vulnerable` finding without a score, or on a host without an ecosystem, is refused.
+
+## Finding rows
+
+`ConvertTo-HeadStartFindingRow` turns a finding, its package and its host into one flat object. Every field is text, in this order:
+
+| Fields | Content |
+| --- | --- |
+| `Score` | score of the finding with one decimal; empty when not ranked |
+| `Status` | `Vulnerable` or `NotAssessed` |
+| `Host`, `Port`, `Ecosystem` | address, SSH port and OSV ecosystem of the host |
+| `Package`, `Version` | installed binary package and its version |
+| `SourcePackage`, `SourceVersion` | source package it was built from and its version |
+| `Cve`, `OsvIds` | CVE ID, and the OSV IDs separated by spaces |
+| `FixedVersion` | fixed version of the source package; empty when no fix is known |
+| `Cvss`, `CvssVersion` | CVSS score with one decimal and its version; empty when not scored |
+| `OnKev`, `Running` | `Yes`, `No` or `Unknown`; `OnKev` is empty for `NotAssessed` |
+| `Explanation` | why the finding has its score, or why the package was not assessed, on one line |
+
+## Report files
+
+`Save-HeadStartReport` writes the text of one report to `<ReportPath>/HeadStart-<run start as yyyyMMdd-HHmmss>.<csv or html>`, as UTF-8 without a byte order mark, and returns the file. When the file cannot be written, it writes an error (`HeadStartReportWriteFailed`) and returns nothing. Each format has its own `Export-` function that makes the text and calls it.
+
+## CSV report
+
+`Export-HeadStartCsvReport` makes the text of the CSV file from a `HeadStart.RunResult`: a header and one line per finding row, in the order of the run result. The delimiter is the setting `CsvDelimiter`, and every field is between double quotes. Without findings, the file holds only the header.
+
+The file lists findings only: a host that could not be scanned is not in it.
+
+## HTML summary
+
+`ConvertTo-HeadStartHtmlSummary` turns a `HeadStart.RunResult` into one `<section id="summary">`, as text:
+
+| Part | Content |
+| --- | --- |
+| two sentences | how many hosts were scanned; what was found and the first update to install |
+| actively exploited and no patch yet | each such vulnerability with its source package and number of hosts, in the order of the findings; left out when there is none |
+| key numbers | hosts scanned, hosts with a known vulnerability, known vulnerabilities, actively exploited, updates to install, without a known fix, without a severity score, packages that could not be checked |
+| hosts not scanned | address, port, problem and reason of each host that is not `Ready` |
+| age of the data | state, time, age and reason of each data source; the age is counted from the start of the run |
+
+A vulnerability counts once, however many hosts have it: by its CVE, or by its OSV IDs when it has no CVE.
+
+## HTML action list
+
+`ConvertTo-HeadStartHtmlActionList` turns the `HeadStart.Action` objects into one `<section id="actions">`, as text, with two numbered lists in the order of the actions: the updates to install, and the source packages without a patch. Each action shows its source package and ecosystem (and the version to install), its most urgent vulnerability with the explanation of the score, the CVEs on the CISA KEV catalog and the installed packages. The hosts (`address:port`) and the vulnerabilities are folded away in `<details>` elements.
+
+| Vulnerability without a fix | Text |
+| --- | --- |
+| with a CVE | "No patch yet for CVE-2010-4756, reduce the risk another way." |
+| without a CVE | "No fix known for DLA-4213-1, reduce the risk another way." |
+
+## HTML report
+
+`Export-HeadStartHtmlReport` puts three sections in one page, each made by its own function from the `HeadStart.RunResult`:
+
+```text
+RunResult ──────────► ConvertTo-HeadStartHtmlSummary      <section id="summary">
+RunResult.Actions ──► ConvertTo-HeadStartHtmlActionList   <section id="actions">
+RunResult.Findings ─► ConvertTo-HeadStartHtmlFindingList  <section id="findings">
+```
+
+`ConvertTo-HeadStartHtmlFindingList` gives one table with a row per finding and the same fields as the CSV report. With more findings than the setting `HtmlMaxFindings`, the table holds only the most urgent ones and a sentence above it says so; the summary, the action list and the CSV report always cover every finding.
+
+The page holds its own style and uses no script, font or image, so it opens offline. The same run result always gives exactly the same file.
 
 ## HTTP requests
 
@@ -444,14 +562,15 @@ Created by `New-HeadStartAction` from a list of findings. One object per update 
 | Field | Type | Content |
 | --- | --- | --- |
 | `Score` | double | the highest score of the findings |
-| `Type` | string | `Update` (install `TargetVersion`) or `NoPatch` (no fixed version yet) |
+| `Type` | string | `Update` (install `TargetVersion`) or `NoPatch` (no fixed version known) |
 | `Ecosystem` | string | OSV ecosystem of the hosts (`Debian:12`) |
 | `SourceName` | string | source package to update (`glibc`) |
 | `TargetVersion` | string | version to install, one of the findings' fixed versions; `$null` for `NoPatch` |
 | `PackageNames` | string[] | installed binary packages from the source package (`libc6`, `libc-bin`), sorted |
 | `Hosts` | List of HeadStart.Host | each affected host once, in order of first appearance (references) |
 | `Cves` | string[] | each CVE once, sorted: closed by the update, or still open for `NoPatch` |
-| `KevCves` | string[] | the CVEs in the CISA KEV catalog; empty when none is, `$null` when KEV was not checked |
+| `KevCves` | string[] | the CVEs in the CISA KEV catalog, sorted; empty when none is, `$null` when KEV was not checked for every CVE or no finding has a CVE |
+| `OtherIds` | string[] | the OSV IDs of the findings without a CVE (`DLA-4213-1`), each once, sorted; empty when every finding has a CVE |
 | `Findings` | HeadStart.Finding[] | the findings the action covers (references) |
 
 ### HeadStart.Source
@@ -514,3 +633,6 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | `ScoreWeightSeverity` | double | weight of the severity factor in the score, 0 to 100; default 0.5 |
 | `ScoreWeightKev` | double | weight of the KEV factor in the score, 0 to 100; default 0.3 |
 | `ScoreWeightUsage` | double | weight of the usage factor in the score, 0 to 100; default 0.2. At least one of the three weights must be more than 0 |
+| `ReportPath` | string | folder for the reports, absolute or relative to the current location; default `reports` |
+| `CsvDelimiter` | string | character between the fields of the CSV report: `,` (default) or `;` |
+| `HtmlMaxFindings` | int | most rows in the table with all findings of the HTML report, 1 to 100000; default 10000 |

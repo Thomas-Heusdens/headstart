@@ -12,8 +12,12 @@
     fixed version yet, and the risk has to be reduced another way.
 
     The score is the highest score of the findings. KevCves lists the CVEs on the CISA KEV
-    catalog; it is $null when any finding has OnKev Unknown, so "not checked" never reads as
-    "none exploited".
+    catalog; it is $null when any CVE has OnKev Unknown, or when no finding has a CVE, so
+    "not checked" never reads as "none exploited".
+
+    A finding without a CVE cannot be on the catalog, so it does not change KevCves. Its OSV
+    IDs are listed in OtherIds, so the vulnerability stays visible. In a NoPatch action, such
+    a finding means that no fix is known: its OSV record names none or could not be fetched.
 .PARAMETER Findings
     The HeadStart.Finding objects the action covers. Every finding must be Vulnerable, have a
     score, and have the same ecosystem and source package.
@@ -53,7 +57,8 @@ function New-HeadStartAction {
 
     foreach ($finding in $Findings) {
         $package = $finding.Package
-        $label = "$($finding.Cve) in '$($package.Name)' on '$($package.Host.Address)'"
+        $id = if ($null -ne $finding.Cve) { $finding.Cve } else { $finding.OsvIds -join ', ' }
+        $label = "$id in '$($package.Name)' on '$($package.Host.Address)'"
 
         if ($finding.Status -ne 'Vulnerable') {
             throw "$prefix every finding must be Vulnerable; '$($package.Name)' on '$($package.Host.Address)' is $($finding.Status)."
@@ -85,17 +90,39 @@ function New-HeadStartAction {
     # $action.Hosts.Address on an array would return that method instead of the addresses.
     $seenHosts = [System.Collections.Generic.HashSet[object]]::new([System.Collections.Generic.ReferenceEqualityComparer]::Instance)
     $hostList = [System.Collections.Generic.List[object]]::new()
+
+    # A SortedSet keeps each text once and in order. Ordinal: the same order on every computer,
+    # and OSV IDs that differ only in letter case stay apart.
+    $ordinal = [System.StringComparer]::Ordinal
+    $packageNames = [System.Collections.Generic.SortedSet[string]]::new($ordinal)
+    $cves = [System.Collections.Generic.SortedSet[string]]::new($ordinal)
+    $kevCves = [System.Collections.Generic.SortedSet[string]]::new($ordinal)
+    $otherIds = [System.Collections.Generic.SortedSet[string]]::new($ordinal)
+    $kevChecked = $true
+
+    # Add returns whether the value was new; $null = keeps that out of the function's output.
     foreach ($finding in $Findings) {
         if ($seenHosts.Add($finding.Package.Host)) {
             $hostList.Add($finding.Package.Host)
         }
+        $null = $packageNames.Add($finding.Package.Name)
+
+        if ($null -eq $finding.Cve) {
+            $otherIds.UnionWith([string[]]$finding.OsvIds)
+            continue
+        }
+        $null = $cves.Add($finding.Cve)
+        if ($finding.OnKev -eq 'Yes') {
+            $null = $kevCves.Add($finding.Cve)
+        } elseif ($finding.OnKev -ne 'No') {
+            $kevChecked = $false
+        }
     }
 
-    # KEV is either checked for the whole run or not at all: one Unknown means "not checked".
-    if ($Findings.OnKev -contains 'Unknown') {
-        $kevCves = $null
-    } else {
-        $kevCves = [string[]]@($Findings | Where-Object { $_.OnKev -eq 'Yes' } | ForEach-Object { $_.Cve } | Sort-Object -Unique)
+    # An empty list means "checked, none exploited", so without a checked CVE there is no list.
+    $kevResult = $null
+    if ($kevChecked -and $cves.Count -gt 0) {
+        $kevResult = [string[]]@($kevCves)
     }
 
     if ($isUpdate) {
@@ -113,10 +140,11 @@ function New-HeadStartAction {
         Ecosystem     = $ecosystem
         SourceName    = $sourceName
         TargetVersion = $target
-        PackageNames  = [string[]]@($Findings.Package.Name | Sort-Object -Unique)
+        PackageNames  = [string[]]@($packageNames)
         Hosts         = $hostList
-        Cves          = [string[]]@($Findings.Cve | Sort-Object -Unique)
-        KevCves       = $kevCves
+        Cves          = [string[]]@($cves)
+        KevCves       = $kevResult
+        OtherIds      = [string[]]@($otherIds)
         Findings      = $Findings
     }
 }

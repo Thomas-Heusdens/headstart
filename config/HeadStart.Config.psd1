@@ -97,4 +97,17 @@
     ScoreWeightSeverity           = 0.5
     ScoreWeightKev                = 0.3
     ScoreWeightUsage              = 0.2
+
+    # Folder for the reports, absolute or relative to the current location. One file per format
+    # and per run.
+    ReportPath                    = 'reports'
+
+    # Character between the fields of the CSV report: ',' or ';'. Excel with Belgian or Dutch
+    # regional settings expects ';'. Numbers always have a point.
+    CsvDelimiter                  = ','
+
+    # Most rows in the table with all findings of the HTML report, the most urgent first. The
+    # report says so when there are more; the CSV report always has every finding. A whole number
+    # from 1 to 100000. A browser opens 10000 rows in seconds, 100000 rows in most of a minute.
+    HtmlMaxFindings               = 10000
 }
