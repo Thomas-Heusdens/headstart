@@ -4,6 +4,7 @@
 .DESCRIPTION
     Returns one <section> for a reader without security knowledge:
     - two sentences: how many hosts were scanned, and what was found and what to do first;
+    - every actively exploited vulnerability without a known fix, by name, if there is one;
     - the key numbers. A vulnerability on several hosts counts once;
     - the hosts that were not scanned, with the reason;
     - the state and the age of the data of each data source.
@@ -57,6 +58,10 @@ function ConvertTo-HeadStartHtmlSummary {
     $vulnerableHosts = [System.Collections.Generic.HashSet[object]]::new($byIdentity)
     $notAssessed = [System.Collections.Generic.HashSet[object]]::new($byIdentity)
 
+    # Actively exploited and no fix known: 'CVE (source package)' -> its hosts. [ordered] keeps
+    # the order of the findings, so the most urgent one comes first.
+    $urgentHosts = [ordered]@{}
+
     # Add returns whether the value was new; $null = keeps that out of the function's output.
     foreach ($finding in $RunResult.Findings) {
         if ($finding.Status -ne 'Vulnerable') {
@@ -75,6 +80,13 @@ function ConvertTo-HeadStartHtmlSummary {
         }
         if ($finding.OnKev -eq 'Yes') {
             $null = $exploited.Add($id)
+            if ($null -eq $finding.FixedVersion) {
+                $name = "$id ($($finding.Package.SourceName))"
+                if (-not $urgentHosts.Contains($name)) {
+                    $urgentHosts[$name] = [System.Collections.Generic.HashSet[object]]::new($byIdentity)
+                }
+                $null = $urgentHosts[$name].Add($finding.Package.Host)
+            }
         } elseif ($finding.OnKev -ne 'No') {
             $null = $kevUnknown.Add($id)
         }
@@ -109,6 +121,19 @@ function ConvertTo-HeadStartHtmlSummary {
         $result = 'No package could be checked, so nothing is known about vulnerabilities.'
     }
 
+    # What an update cannot solve yet, but is attacked now.
+    $urgent = ''
+    if ($urgentHosts.Count -gt 0) {
+        $items = foreach ($name in $urgentHosts.Keys) {
+            "$name on $(& $count $urgentHosts[$name].Count 'host' 'hosts')"
+        }
+        $urgent = "Actively exploited and no patch yet: $($items -join '; ')."
+        # Without any update, the second sentence already gives this advice.
+        if ($updates.Count -gt 0) {
+            $urgent += ' Reduce the risk another way.'
+        }
+    }
+
     $kevText = "$($exploited.Count)"
     if ($kevUnknown.Count -gt 0) {
         $kevText += " ($($kevUnknown.Count) not checked)"
@@ -129,6 +154,9 @@ function ConvertTo-HeadStartHtmlSummary {
     $lines.Add('<h2>Summary</h2>')
     $lines.Add("<p>$([System.Net.WebUtility]::HtmlEncode($coverage))</p>")
     $lines.Add("<p>$([System.Net.WebUtility]::HtmlEncode($result))</p>")
+    if ($urgent) {
+        $lines.Add("<p>$([System.Net.WebUtility]::HtmlEncode($urgent))</p>")
+    }
     $lines.Add('<dl>')
     foreach ($label in $numbers.Keys) {
         $lines.Add("<div><dt>$label</dt><dd>$($numbers[$label])</dd></div>")

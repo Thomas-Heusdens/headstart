@@ -445,6 +445,7 @@ The file lists findings only: a host that could not be scanned is not in it.
 | Part | Content |
 | --- | --- |
 | two sentences | how many hosts were scanned; what was found and the first update to install |
+| actively exploited and no patch yet | each such vulnerability with its source package and number of hosts, in the order of the findings; left out when there is none |
 | key numbers | hosts scanned, hosts with a known vulnerability, known vulnerabilities, actively exploited, updates to install, without a known fix, without a severity score, packages that could not be checked |
 | hosts not scanned | address, port, problem and reason of each host that is not `Ready` |
 | age of the data | state, time, age and reason of each data source; the age is counted from the start of the run |

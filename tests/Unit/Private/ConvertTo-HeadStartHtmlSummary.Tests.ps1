@@ -247,6 +247,70 @@ Describe 'ConvertTo-HeadStartHtmlSummary' {
         }
     }
 
+    Context 'actively exploited and no patch yet' {
+        BeforeAll {
+            $script:threeHosts = @(
+                @{ Address = 'host01.example.test' }
+                @{ Address = 'host02.example.test' }
+                @{ Address = 'host03.example.test' }
+            )
+            $script:update = @{ Address = 'host01.example.test'; Name = 'glibc'; Cve = 'CVE-2023-4911'; FixedVersion = '2.36-9+deb12u3'; Score = 10.0 }
+        }
+
+        It 'names the vulnerability and the package, and counts only the hosts that have it' {
+            # host03 has another vulnerability in the same package, that is not actively exploited.
+            $run = Get-TestRun -HostSpec $script:threeHosts -FindingSpec @(
+                @{ Address = 'host01.example.test'; Name = 'openssh'; Cve = 'CVE-2024-0001'; OnKev = 'Yes'; Score = 90.0 }
+                @{ Address = 'host02.example.test'; Name = 'openssh'; Cve = 'CVE-2024-0001'; OnKev = 'Yes'; Score = 80.0 }
+                @{ Address = 'host03.example.test'; Name = 'openssh'; Cve = 'CVE-2024-0002'; Score = 40.0 }
+                $script:update
+            )
+
+            (Get-Summary -RunResult $run).Text[2] | Should -BeExactly 'Actively exploited and no patch yet: CVE-2024-0001 (openssh) on 2 hosts. Reduce the risk another way.'
+        }
+
+        It 'names every one of them, in the order of the findings' {
+            $run = Get-TestRun -HostSpec $script:threeHosts -FindingSpec @(
+                @{ Address = 'host01.example.test'; Name = 'openssh'; Cve = 'CVE-2024-0009'; OnKev = 'Yes'; Score = 90.0 }
+                @{ Address = 'host02.example.test'; Name = 'zlib'; Cve = 'CVE-2024-0001'; OnKev = 'Yes'; Score = 80.0 }
+                $script:update
+            )
+
+            (Get-Summary -RunResult $run).Text[2] | Should -BeExactly 'Actively exploited and no patch yet: CVE-2024-0009 (openssh) on 1 host; CVE-2024-0001 (zlib) on 1 host. Reduce the risk another way.'
+        }
+
+        It 'leaves out the hosts for which a fix is known' {
+            $run = Get-TestRun -HostSpec $script:threeHosts -FindingSpec @(
+                @{ Address = 'host01.example.test'; Name = 'openssh'; Cve = 'CVE-2024-0001'; OnKev = 'Yes'; Score = 90.0; FixedVersion = '1.0-2' }
+                @{ Address = 'host02.example.test'; Name = 'openssh'; Cve = 'CVE-2024-0001'; OnKev = 'Yes'; Score = 90.0 }
+            )
+
+            (Get-Summary -RunResult $run).Text[2] | Should -BeExactly 'Actively exploited and no patch yet: CVE-2024-0001 (openssh) on 1 host. Reduce the risk another way.'
+        }
+
+        It 'does not repeat the advice when no fix is known for any vulnerability' {
+            $run = Get-TestRun -HostSpec $script:threeHosts -FindingSpec @{ Address = 'host01.example.test'; Name = 'openssh'; Cve = 'CVE-2024-0001'; OnKev = 'Yes'; Score = 90.0 }
+
+            $text = (Get-Summary -RunResult $run).Text
+
+            $text[1] | Should -BeExactly '1 known vulnerability was found on 1 host. 1 of these is known to be actively exploited. No fix is known yet, so reduce the risk another way.'
+            $text[2] | Should -BeExactly 'Actively exploited and no patch yet: CVE-2024-0001 (openssh) on 1 host.'
+        }
+
+        It 'says nothing about it when every actively exploited vulnerability has a fix' {
+            (Get-Summary -RunResult (Get-ExampleRun)).Html | Should -Not -Match 'no patch yet'
+        }
+
+        It 'escapes the name of the package' {
+            $run = Get-TestRun -HostSpec $script:threeHosts -FindingSpec @{ Address = 'host01.example.test'; Name = '<b>openssh</b>'; Cve = 'CVE-2024-0001'; OnKev = 'Yes' }
+
+            $summary = Get-Summary -RunResult $run
+
+            $summary.Html | Should -Not -Match '<b>'
+            $summary.Text[2] | Should -BeLike '*CVE-2024-0001 (<b>openssh</b>) on 1 host.'
+        }
+    }
+
     Context 'nothing found is never the same as safe' {
         It 'says that nothing is known when every host failed' {
             $run = Get-TestRun -HostSpec @(

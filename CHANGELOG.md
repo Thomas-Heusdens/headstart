@@ -2,6 +2,10 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-22
+
+- Changed `ConvertTo-HeadStartHtmlSummary`: the summary names every actively exploited vulnerability without a known fix, with its package and the number of hosts.
+
 ## 2026-12-21
 
 - Added the field `OtherIds` to `HeadStart.Action`: the OSV IDs of the findings without a CVE.

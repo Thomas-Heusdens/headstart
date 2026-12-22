@@ -382,6 +382,7 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Nothing found is not safe:** when no package could be checked, the summary says that nothing is known. Otherwise it says how many packages were checked. Hosts that were not scanned are named in the first sentence.
 - **Unique vulnerabilities:** one CVE on 500 hosts counts as one, because it is one problem to solve. The number of hosts is shown next to it.
 - **Age from the start of the run:** counting from the current time would change the text each time it is made from the same run.
+- **Actively exploited and no patch yet:** the summary names these vulnerabilities, because the first update to install does not solve them and they can be the most urgent problem. The hosts are counted from the findings: an action counts every host with any vulnerability without a fix in that package, which can be more. All of them are named, so the sentence is long when there are many.
 
 ## HTML action list
 
