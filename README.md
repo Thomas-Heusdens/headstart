@@ -111,6 +111,7 @@ src/HeadStart/                 the module
 config/                        settings (HeadStart.Config.psd1), never secrets
 docker/                        test hosts to scan, as Docker containers
 tests/Unit/                    unit tests
+tests/Integration/             the vulnerabilities a scan of the old test host must find
 tests/Fixtures/                saved real output used as test data
 docs/                          analysis, architecture, design choices, references
 build.ps1                      quality checks

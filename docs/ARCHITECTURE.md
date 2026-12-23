@@ -130,6 +130,8 @@ HeadStart/
 │  │     ├─ Test-HeadStartHost.Tests.ps1     Pester tests for Test-HeadStartHost
 │  │     ├─ Wait-HeadStartRateLimit.Tests.ps1  Pester tests for Wait-HeadStartRateLimit
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
+│  ├─ Integration/
+│  │  └─ ExpectedVulnerabilities.psd1  the CVEs a scan of docker/debian12-old must find, and one it must not find
 │  └─ Fixtures/
 │     ├─ dpkg/
 │     │  ├─ debian-12.txt          saved dpkg-query package list of Debian 12
