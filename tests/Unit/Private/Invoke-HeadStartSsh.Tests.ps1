@@ -135,6 +135,28 @@ Describe 'Invoke-HeadStartSsh' {
             )
         }
 
+        It 'passes SshConfigPath with -F as one argument, and keeps the fixed options' {
+            $configPath = Join-Path -Path $TestDrive -ChildPath 'ssh config'
+
+            Invoke-Ssh -Parameters @{ SshConfigPath = $configPath } | Out-Null
+
+            $script:processArguments | Should -Be @(
+                '-F', $configPath
+                '-o', 'BatchMode=yes'
+                '-o', 'ConnectTimeout=5'
+                '-p', '2222'
+                '-l', 'scanuser'
+                '--', 'host01.example.test'
+                'cat /etc/os-release 2>/dev/null || cat /usr/lib/os-release'
+            )
+        }
+
+        It 'does not pass -F when SshConfigPath is empty' {
+            Invoke-Ssh -Parameters @{ SshConfigPath = '' } | Out-Null
+
+            $script:processArguments | Should -Not -Contain '-F'
+        }
+
         It 'sends the fixed dpkg-query command for DpkgPackages' {
             Invoke-Ssh -Parameters @{ Command = 'DpkgPackages' } | Out-Null
 
@@ -330,6 +352,8 @@ done
             @{ Name = 'CommandTimeoutSeconds'; Value = 4 }
             @{ Name = 'CommandTimeoutSeconds'; Value = 601 }
             @{ Name = 'Command'; Value = 'rm -rf /' }
+            @{ Name = 'SshConfigPath'; Value = 'ssh_config' }
+            @{ Name = 'SshConfigPath'; Value = 'none' }
         ) {
             { Invoke-Ssh -Parameters @{ $Name = $Value } } |
                 Should -Throw -ErrorId 'ParameterArgumentValidationError*'

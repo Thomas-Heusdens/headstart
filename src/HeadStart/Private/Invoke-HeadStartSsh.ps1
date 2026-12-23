@@ -41,6 +41,10 @@
 .PARAMETER CommandTimeoutSeconds
     Seconds the whole ssh call may take, the connection included, 5 to 600: the
     CommandTimeoutSeconds setting.
+.PARAMETER SshConfigPath
+    Full path of an ssh configuration file that ssh uses instead of the one of the user: the
+    SshConfigPath setting. Empty (default) uses the configuration of the user. The fixed options
+    above win over the file.
 .EXAMPLE
     Invoke-HeadStartSsh -Address 'host01.example.test' -Port 22 -User 'scanuser' -Command 'OsRelease' -ConnectTimeoutSeconds 5 -CommandTimeoutSeconds 60
 
@@ -74,7 +78,10 @@ function Invoke-HeadStartSsh {
 
         [Parameter(Mandatory)]
         [ValidateRange(5, 600)]
-        [int]$CommandTimeoutSeconds
+        [int]$CommandTimeoutSeconds,
+
+        [ValidateScript({ $_ -eq '' -or [System.IO.Path]::IsPathFullyQualified($_) }, ErrorMessage = "'{0}' is not a full path.")]
+        [string]$SshConfigPath = ''
     )
 
     # The only commands HeadStart runs on a host. They only read. RunningServices: on a host
@@ -112,6 +119,9 @@ done
     }
 
     $arguments = @(
+        if ($SshConfigPath -ne '') {
+            '-F', $SshConfigPath
+        }
         '-o', 'BatchMode=yes'
         '-o', "ConnectTimeout=$ConnectTimeoutSeconds"
         '-p', "$Port"

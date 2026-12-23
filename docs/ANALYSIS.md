@@ -174,7 +174,7 @@ The ecosystem follows from `ID` and `VERSION_ID`; for Ubuntu, `LTS` in `VERSION`
 | Vuls | Agentless; remote scan mode over SSH with a public key (R24, R25). Its report needs local vulnerability databases (`go-cve-dictionary`, `goval-dictionary`, `gost`, …); fetching all of them took "over an hour" in the tutorial (R25). | Fast-root mode (root needed on the target) shows processes affected by updates and whether a process listens on a port (R24, R25). CVSS filter. | GPL-3.0 |
 | Trivy | One target per command: container image, filesystem, Git repository, virtual machine image or Kubernetes (R26). Scanning servers over SSH is not described. | — | Apache-2.0 |
 | Nessus (Tenable) | — | Remediation report: "the actions to take to remediate the largest quantity of vulnerabilities on the network" (R27, 2013). | Commercial |
-| Mondoo | — | Ranks remediation by "highest impact and lowest effort" (R28). Risk-based vulnerability management is part of the managed service; the free open-source tools offer base vulnerability management (R29). | Open source and paid service |
+| Mondoo | — | Ranks remediation by "the biggest security improvement for the lowest effort" (R28). Risk-based vulnerability management is part of the managed service; the free open-source tools offer base vulnerability management (R29). | Open source and paid service |
 
 A ranked list of remediation actions is described for Nessus and Mondoo. Vuls shows running processes, but needs root on the target for it.
 

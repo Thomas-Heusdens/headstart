@@ -24,6 +24,9 @@
 .PARAMETER CommandTimeoutSeconds
     Seconds each ssh call may take, the connection included, 5 to 600: the
     CommandTimeoutSeconds setting.
+.PARAMETER SshConfigPath
+    Full path of an ssh configuration file for both ssh calls: the SshConfigPath setting. Empty
+    (default) uses the ssh configuration of the user.
 .EXAMPLE
     Get-HeadStartDebianPackage -TargetHost $readyHost -ConnectTimeoutSeconds 5 -CommandTimeoutSeconds 60
 
@@ -45,7 +48,10 @@ function Get-HeadStartDebianPackage {
 
         [Parameter(Mandatory)]
         [ValidateRange(5, 600)]
-        [int]$CommandTimeoutSeconds
+        [int]$CommandTimeoutSeconds,
+
+        [ValidateScript({ $_ -eq '' -or [System.IO.Path]::IsPathFullyQualified($_) }, ErrorMessage = "'{0}' is not a full path.")]
+        [string]$SshConfigPath = ''
     )
 
     $address = $TargetHost.Address
@@ -55,6 +61,7 @@ function Get-HeadStartDebianPackage {
         User                  = $TargetHost.User
         ConnectTimeoutSeconds = $ConnectTimeoutSeconds
         CommandTimeoutSeconds = $CommandTimeoutSeconds
+        SshConfigPath         = $SshConfigPath
     }
 
     # Step 1: the package list. Any problem means the host cannot be assessed.

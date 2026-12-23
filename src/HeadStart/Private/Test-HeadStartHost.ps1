@@ -27,6 +27,9 @@
 .PARAMETER CommandTimeoutSeconds
     Seconds the ssh step may take in total, the connection included. 5 to 600; the run passes
     CommandTimeoutSeconds from the configuration.
+.PARAMETER SshConfigPath
+    Full path of an ssh configuration file for the ssh step; empty (default) uses the ssh
+    configuration of the user. The run passes SshConfigPath from the configuration.
 .EXAMPLE
     New-HeadStartHost -Address 'host01.example.test' -Port 22 -User 'scanuser' | Test-HeadStartHost -TimeoutSeconds 5 -CommandTimeoutSeconds 60
 
@@ -48,7 +51,10 @@ function Test-HeadStartHost {
 
         [Parameter(Mandatory)]
         [ValidateRange(5, 600)]
-        [int]$CommandTimeoutSeconds
+        [int]$CommandTimeoutSeconds,
+
+        [ValidateScript({ $_ -eq '' -or [System.IO.Path]::IsPathFullyQualified($_) }, ErrorMessage = "'{0}' is not a full path.")]
+        [string]$SshConfigPath = ''
     )
 
     begin {
@@ -100,11 +106,12 @@ function Test-HeadStartHost {
         # Step 3: log in and read os-release.
         Write-Verbose -Message "Reading os-release on '$address' over ssh."
         try {
-            $sshLimits = @{
+            $sshSettings = @{
                 ConnectTimeoutSeconds = $TimeoutSeconds
                 CommandTimeoutSeconds = $CommandTimeoutSeconds
+                SshConfigPath         = $SshConfigPath
             }
-            [string[]]$osReleaseLines = @(Invoke-HeadStartSsh @hostFields -Command 'OsRelease' @sshLimits -ErrorAction Stop)
+            [string[]]$osReleaseLines = @(Invoke-HeadStartSsh @hostFields -Command 'OsRelease' @sshSettings -ErrorAction Stop)
         } catch {
             # FullyQualifiedErrorId is '<ErrorId>,<function name>'; only the ErrorId is needed.
             $errorId = ($_.FullyQualifiedErrorId -split ',')[0]

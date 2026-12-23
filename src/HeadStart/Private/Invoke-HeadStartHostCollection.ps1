@@ -22,6 +22,9 @@
 .PARAMETER CommandTimeoutSeconds
     Seconds each ssh call may take, the connection included, 5 to 600: the
     CommandTimeoutSeconds setting.
+.PARAMETER SshConfigPath
+    Full path of an ssh configuration file, passed to the collector: the SshConfigPath setting.
+    Empty (default) uses the ssh configuration of the user.
 .EXAMPLE
     Invoke-HeadStartHostCollection -TargetHost $readyHost -ConnectTimeoutSeconds 5 -CommandTimeoutSeconds 60
 
@@ -44,7 +47,10 @@ function Invoke-HeadStartHostCollection {
 
         [Parameter(Mandatory)]
         [ValidateRange(5, 600)]
-        [int]$CommandTimeoutSeconds
+        [int]$CommandTimeoutSeconds,
+
+        [ValidateScript({ $_ -eq '' -or [System.IO.Path]::IsPathFullyQualified($_) }, ErrorMessage = "'{0}' is not a full path.")]
+        [string]$SshConfigPath = ''
     )
 
     # The collector for each operating system (the ID from os-release).
@@ -69,6 +75,7 @@ function Invoke-HeadStartHostCollection {
                 TargetHost            = $TargetHost
                 ConnectTimeoutSeconds = $ConnectTimeoutSeconds
                 CommandTimeoutSeconds = $CommandTimeoutSeconds
+                SshConfigPath         = $SshConfigPath
             }
             foreach ($package in @(& $collector @collectParameters -ErrorAction Stop)) {
                 $packages.Add($package)

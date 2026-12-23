@@ -2,10 +2,23 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-23
+
+- Added `docker/`: three test hosts to scan (Debian 13 with systemd, Ubuntu 24.04 and an old Debian 12.0), started with Docker Compose.
+- Added `tests/Integration/ExpectedVulnerabilities.psd1`: the CVEs a scan of the old test host must find, and one it must not find.
+- Added the integration test: `./build.ps1 -Task Test-Integration` starts the test hosts, scans them with real data sources, checks the result and removes the hosts.
+- Improved the README: installation for users, what each requirement is for, a sample report, the limits of the result, and the main sources.
+- Corrected the README: the tested version of the OpenSSH client is 9.5p2.
+- Checked all documentation against the code and every link. In `docs/REFERENCES.md`, merged R64 into R19 (the same page) and completed the lists of files.
+- Corrected a quote in `docs/ANALYSIS.md`.
+- Added a statement about the use of AI to the README.
+- Fixed a run that waited forever when the vault with the NVD API key was locked: added `Get-HeadStartSecret`, which reads a secret without ever asking a question, with Pester tests.
+
 ## 2026-12-22
 
 - Changed `ConvertTo-HeadStartHtmlSummary`: the summary names every actively exploited vulnerability without a known fix, with its package and the number of hosts.
 - Corrected the README: the HTML report shows at most `HtmlMaxFindings` findings.
+- Added the setting `SshConfigPath` (default empty): an ssh configuration file for the scan, used instead of the user's own.
 
 ## 2026-12-21
 

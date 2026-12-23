@@ -21,7 +21,7 @@ HeadStart/
 │     ├─ ConvertTo-HeadStartHtmlFindingList.ps1  writes the findings of a run as one HTML table
 │     ├─ ConvertTo-HeadStartHtmlSummary.ps1  writes the summary of a run as a piece of HTML, in plain language
 │     ├─ Export-HeadStartCsvReport.ps1  writes the findings of a run to a CSV file
-│     ├─ Export-HeadStartHtmlReport.ps1  writes the HTML report of a run: summary, action list and all findings
+│     ├─ Export-HeadStartHtmlReport.ps1  writes the HTML report of a run: summary, action list and findings
 │     ├─ Get-HeadStartActionList.ps1  groups the findings of all hosts into one ranked list of actions
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
@@ -36,6 +36,7 @@ HeadStart/
 │     ├─ Get-HeadStartRanking.ps1  puts the scored findings in order of priority, the highest score first
 │     ├─ Get-HeadStartScore.ps1  the score of a finding, 0 to 100: the weighted average of its factors
 │     ├─ Get-HeadStartScoreExplanation.ps1  the plain-language text that says why a finding has its score
+│     ├─ Get-HeadStartSecret.ps1  reads one secret from a vault, without ever asking a question
 │     ├─ Get-HeadStartSeverityFactor.ps1  the severity factor of a finding: its CVSS score / 10, or the assumed CVSS / 10 without a score
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
 │     ├─ Get-HeadStartUsageFactor.ps1  the usage factor of a finding: 1 when its package runs a service, 0 when not, 0.5 unknown
@@ -100,6 +101,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartRanking.Tests.ps1  Pester tests for Get-HeadStartRanking
 │  │     ├─ Get-HeadStartScore.Tests.ps1  Pester tests for Get-HeadStartScore
 │  │     ├─ Get-HeadStartScoreExplanation.Tests.ps1  Pester tests for Get-HeadStartScoreExplanation
+│  │     ├─ Get-HeadStartSecret.Tests.ps1  Pester tests for Get-HeadStartSecret, with a stand-in vault module
 │  │     ├─ Get-HeadStartSeverityFactor.Tests.ps1  Pester tests for Get-HeadStartSeverityFactor
 │  │     ├─ Get-HeadStartUsageFactor.Tests.ps1  Pester tests for Get-HeadStartUsageFactor
 │  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
@@ -130,6 +132,9 @@ HeadStart/
 │  │     ├─ Test-HeadStartHost.Tests.ps1     Pester tests for Test-HeadStartHost
 │  │     ├─ Wait-HeadStartRateLimit.Tests.ps1  Pester tests for Wait-HeadStartRateLimit
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
+│  ├─ Integration/
+│  │  ├─ Invoke-HeadStart.Integration.Tests.ps1  one complete run against the hosts in docker/, with nothing mocked
+│  │  └─ ExpectedVulnerabilities.psd1  the CVEs a scan of docker/debian12-old must find, and one it must not find
 │  └─ Fixtures/
 │     ├─ dpkg/
 │     │  ├─ debian-12.txt          saved dpkg-query package list of Debian 12
@@ -161,11 +166,17 @@ HeadStart/
 │        └─ SshResults.psd1        saved ssh results (output, error lines, exit code) for success and each failure
 ├─ config/
 │  └─ HeadStart.Config.psd1        the settings with their default values; never secrets
+├─ docker/
+│  ├─ compose.yaml                 starts the three test hosts, on 127.0.0.1 only, with the public key that may log in
+│  ├─ debian13/Dockerfile          Debian 13 with systemd, for the running services
+│  ├─ ubuntu2404/Dockerfile        Ubuntu 24.04 without systemd
+│  └─ debian12-old/Dockerfile      Debian 12.0 from 2023, with known vulnerabilities
 ├─ docs/
 │  ├─ ANALYSIS.md                  measurements on real package data
 │  ├─ ARCHITECTURE.md              this document
 │  ├─ DESIGN.md                    design choices: alternatives, choice, why
-│  └─ REFERENCES.md                every source used, and where
+│  ├─ REFERENCES.md                every source used, and where
+│  └─ images/sample-report.png     picture of the HTML report for the README, from a scan of the test hosts
 ├─ build.ps1                       quality checks: Analyze, Test, Test-Integration, All
 ├─ PSScriptAnalyzerSettings.psd1   static-analysis rules for all PowerShell files
 ├─ .gitattributes                  LF line endings for every text file
@@ -210,7 +221,7 @@ When every step succeeds, the host is returned with status `Ready` and `Os`, `Os
 
 `Invoke-HeadStartCollection` takes every host of the run and collects the `Ready` ones: one after the other when `MaxParallelHosts` is 1, otherwise up to `MaxParallelHosts` at the same time with `ForEach-Object -Parallel`, each in its own runspace. A progress bar shows how many `Ready` hosts are collected. It returns `@{ Hosts = ...; Packages = ... }`: every host in the order of the input (a host whose collection failed replaced by its `CollectFailed` host) and the packages of all hosts in host order.
 
-For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, picks the collector for its `Os` from a table (`debian` and `ubuntu`: `Get-HeadStartDebianPackage`) and returns `@{ Host = ...; Packages = ... }`:
+For each `Ready` host, `Invoke-HeadStartHostCollection` picks the collector for its `Os` from a table (`debian` and `ubuntu`: `Get-HeadStartDebianPackage`) and returns `@{ Host = ...; Packages = ... }`:
 
 | Outcome | `Host` | `Packages` |
 | --- | --- | --- |
@@ -500,7 +511,7 @@ The result is a hashtable with `Content`, `Status`, `RetrievedAt` (UTC) and `Fro
 | The source asks to wait longer than `HttpMaxRetryWaitSeconds` | no | the error of that answer at once |
 | Any other status, or a redirect | no | error `HeadStartHttpRequestFailed` at once |
 
-`Get-HeadStartNvdAccess` gives the NVD API key (a `SecureString` from `Get-Secret`, or `$null`) and the gap between NVD requests that goes with it: `NvdApiKeyIntervalMilliseconds` with a key, `NvdIntervalMilliseconds` without one, with a warning.
+`Get-HeadStartNvdAccess` gives the NVD API key (a `SecureString` from `Get-HeadStartSecret`, or `$null`) and the gap between NVD requests that goes with it: `NvdApiKeyIntervalMilliseconds` with a key, `NvdIntervalMilliseconds` without one, with a warning. `Get-HeadStartSecret` runs `Get-Secret` in its own runspace without a host, so a locked vault gives an error instead of a question for its password.
 
 `Wait-HeadStartRateLimit` keeps a minimum gap between two requests to the same data source. It remembers per source, in the module, the moment its last request could go, and waits for the rest of the gap when the next one comes too early.
 
@@ -609,6 +620,7 @@ Created by `Import-HeadStartConfig`. The settings for one run: the default of ea
 | Field | Type | Content |
 | --- | --- | --- |
 | `DefaultPort` | int | SSH port for a host without its own port, 1 to 65535; default 22 |
+| `SshConfigPath` | string | full path of the ssh configuration file that ssh uses instead of the user's own; must exist; default empty: the user's own ssh configuration |
 | `LogPath` | string | folder for the log files, absolute or relative to the current location; default `logs` |
 | `LogLevel` | string | lowest level written to the log: `Error`, `Warning`, `Info` (default) or `Verbose` |
 | `ConnectTimeoutSeconds` | int | seconds to wait for a host name lookup, for the SSH port check and for an SSH connection, 1 to 60; default 5 |

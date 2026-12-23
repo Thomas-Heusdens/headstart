@@ -188,6 +188,23 @@ Describe 'Invoke-HeadStart' {
             Should -Invoke Invoke-HeadStartEnrichment -ModuleName HeadStart -Times 1 -Exactly -ParameterFilter { $Config.AssumedCvss -eq 5.0 }
         }
 
+        It 'passes the ssh configuration file to the host check and the collection' {
+            $sshConfig = Join-Path -Path $TestDrive -ChildPath 'ssh_config'
+            Set-Content -LiteralPath $sshConfig -Value 'IdentitiesOnly yes'
+
+            $null = Invoke-Run -Setting @{ SshConfigPath = $sshConfig }
+
+            Should -Invoke Test-HeadStartHost -ModuleName HeadStart -Times 3 -Exactly -ParameterFilter { $SshConfigPath -eq $sshConfig }
+            Should -Invoke Invoke-HeadStartCollection -ModuleName HeadStart -Times 1 -Exactly -ParameterFilter { $SshConfigPath -eq $sshConfig }
+        }
+
+        It 'stops before the first host when the ssh configuration file does not exist' {
+            { Invoke-Run -Setting @{ SshConfigPath = (Join-Path -Path $TestDrive -ChildPath 'missing') } } |
+                Should -Throw -ExpectedMessage "*'SshConfigPath'*must be the path of an existing file*"
+
+            Should -Invoke Test-HeadStartHost -ModuleName HeadStart -Times 0 -Exactly
+        }
+
         It 'reads the configuration file, and -Setting wins over it' {
             $path = Join-Path -Path $TestDrive -ChildPath 'Run.psd1'
             Set-Content -LiteralPath $path -Value '@{ MaxParallelHosts = 7; ConnectTimeoutSeconds = 9 }'
