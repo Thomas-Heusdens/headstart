@@ -159,3 +159,7 @@ Every file is described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - [CodeFormattingOTBS preset](https://raw.githubusercontent.com/PowerShell/PSScriptAnalyzer/main/Engine/Settings/CodeFormattingOTBS.psd1) (R2)
 
 All sources: [docs/REFERENCES.md](docs/REFERENCES.md).
+
+## Use of AI
+
+Claude Code was used to help me write code, tests and documentation, in small steps.
