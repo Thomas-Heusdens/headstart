@@ -173,7 +173,8 @@ HeadStart/
 │  ├─ ANALYSIS.md                  measurements on real package data
 │  ├─ ARCHITECTURE.md              this document
 │  ├─ DESIGN.md                    design choices: alternatives, choice, why
-│  └─ REFERENCES.md                every source used, and where
+│  ├─ REFERENCES.md                every source used, and where
+│  └─ images/sample-report.png     picture of the HTML report for the README, from a scan of the test hosts
 ├─ build.ps1                       quality checks: Analyze, Test, Test-Integration, All
 ├─ PSScriptAnalyzerSettings.psd1   static-analysis rules for all PowerShell files
 ├─ .gitattributes                  LF line endings for every text file

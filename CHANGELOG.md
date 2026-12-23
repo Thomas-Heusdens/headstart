@@ -7,6 +7,8 @@ Work log: what was added, changed or improved each day.
 - Added `docker/`: three test hosts to scan (Debian 13 with systemd, Ubuntu 24.04 and an old Debian 12.0), started with Docker Compose.
 - Added `tests/Integration/ExpectedVulnerabilities.psd1`: the CVEs a scan of the old test host must find, and one it must not find.
 - Added the integration test: `./build.ps1 -Task Test-Integration` starts the test hosts, scans them with real data sources, checks the result and removes the hosts.
+- Improved the README: installation for users, what each requirement is for, a sample report, the limits of the result, and the main sources.
+- Corrected the README: the tested version of the OpenSSH client is 9.5p2.
 
 ## 2026-12-22
 
