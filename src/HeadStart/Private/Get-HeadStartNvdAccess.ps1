@@ -2,9 +2,9 @@
 .SYNOPSIS
     Returns the NVD API key from the secret vault and the gap to keep between NVD requests.
 .DESCRIPTION
-    Reads the NVD API key with Get-Secret from Microsoft.PowerShell.SecretManagement, by secret
-    name only, so any registered vault can hold it. The key stays a SecureString: it is turned
-    into text only where the request header is built.
+    Reads the NVD API key with Get-HeadStartSecret, by secret name only, so any vault registered
+    with Microsoft.PowerShell.SecretManagement can hold it. The key stays a SecureString: it is
+    turned into text only where the request header is built.
 
     With a key, NVD allows more requests, so the gap is ApiKeyIntervalMilliseconds. Without a
     usable key the run goes on at IntervalMilliseconds, with one warning that says why and what
@@ -53,9 +53,8 @@ function Get-HeadStartNvdAccess {
         $reason = "the module Microsoft.PowerShell.SecretManagement is not installed. To use a key, install Microsoft.PowerShell.SecretManagement and a vault such as Microsoft.PowerShell.SecretStore, then store the key with: $storeKey."
     } else {
         try {
-            # By name only, so any registered vault can hold it. Its own warnings (such as "no
-            # vault registered") are silenced: the one warning below says what to do.
-            $secret = Get-Secret -Name $SecretName -ErrorAction Stop -WarningAction SilentlyContinue
+            # A locked vault gives an error here, never a question for its password.
+            $secret = Get-HeadStartSecret -Name $SecretName
         } catch {
             if ($_.Exception -is [System.Management.Automation.ItemNotFoundException]) {
                 $reason = "there is no secret '$SecretName' in a registered vault. Store the key with: $storeKey."

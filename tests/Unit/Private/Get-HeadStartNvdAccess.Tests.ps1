@@ -1,6 +1,6 @@
 # Tests for Get-HeadStartNvdAccess: the NVD API key from the secret vault and the gap between NVD requests.
-# Get-Secret is always mocked: the tests never read a real vault. Where SecretManagement is not
-# installed, an empty stand-in for Get-Secret is defined so it can be mocked.
+# Get-HeadStartSecret is always mocked: the tests never read a real vault. The function checks that
+# Get-Secret exists, so a stand-in is defined where SecretManagement is not installed.
 
 BeforeAll {
     $manifestPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../src/HeadStart/HeadStart.psd1'
@@ -10,7 +10,7 @@ BeforeAll {
     if (-not (Get-Command -Name 'Get-Secret' -ErrorAction SilentlyContinue)) {
         <#
         .SYNOPSIS
-            Test stand-in for Get-Secret where SecretManagement is not installed; always mocked.
+            Test stand-in for Get-Secret where SecretManagement is not installed; never called.
         .PARAMETER Name
             The secret name.
         .PARAMETER Vault
@@ -23,7 +23,7 @@ BeforeAll {
         function global:Get-Secret {
             [CmdletBinding()]
             param([string]$Name, [string]$Vault, [switch]$AsPlainText)
-            throw "The Get-Secret stand-in was called for '$Name' (vault '$Vault', AsPlainText $AsPlainText): every test must mock it."
+            throw "The Get-Secret stand-in was called for '$Name' (vault '$Vault', AsPlainText $AsPlainText): every test must mock Get-HeadStartSecret."
         }
         $script:definedStandIn = $true
     }
@@ -72,7 +72,7 @@ Describe 'Get-HeadStartNvdAccess' {
     }
 
     BeforeEach {
-        Mock -ModuleName HeadStart Get-Secret { [System.Net.NetworkCredential]::new('', 'test-nvd-key-value').SecurePassword }
+        Mock -ModuleName HeadStart Get-HeadStartSecret { [System.Net.NetworkCredential]::new('', 'test-nvd-key-value').SecurePassword }
     }
 
     Context 'with a key in the vault' {
@@ -90,13 +90,10 @@ Describe 'Get-HeadStartNvdAccess' {
             $access.MinimumIntervalMilliseconds | Should -Be 600
         }
 
-        It 'asks for the secret by name only, in any vault, never as plain text, and silences the warnings of Get-Secret' {
+        It 'reads the secret once, by its name, through Get-HeadStartSecret, which never asks a question' {
             $null = Invoke-Access
 
-            Should -Invoke -ModuleName HeadStart Get-Secret -Times 1 -Exactly -ParameterFilter {
-                $Name -eq 'HeadStart-NvdApiKey' -and [string]::IsNullOrEmpty($Vault) -and -not $AsPlainText -and
-                $ErrorAction -eq 'Stop' -and $WarningAction -eq 'SilentlyContinue'
-            }
+            Should -Invoke -ModuleName HeadStart Get-HeadStartSecret -Times 1 -Exactly -ParameterFilter { $Name -eq 'HeadStart-NvdApiKey' }
         }
 
         It 'says in a verbose message which secret it used' {
@@ -122,27 +119,27 @@ Describe 'Get-HeadStartNvdAccess' {
             }
             @{
                 Name    = 'the secret does not exist'
-                Setup   = { Mock -ModuleName HeadStart Get-Secret { throw [System.Management.Automation.ItemNotFoundException]::new('The secret HeadStart-NvdApiKey was not found.') } }
+                Setup   = { Mock -ModuleName HeadStart Get-HeadStartSecret { throw [System.Management.Automation.ItemNotFoundException]::new('The secret HeadStart-NvdApiKey was not found.') } }
                 Warning = "No NVD API key: there is no secret 'HeadStart-NvdApiKey' in a registered vault. Store the key with: Set-Secret -Name 'HeadStart-NvdApiKey'."
             }
             @{
                 Name    = 'the vault is locked'
-                Setup   = { Mock -ModuleName HeadStart Get-Secret { throw [System.InvalidOperationException]::new('A valid password is required to access the Microsoft.PowerShell.SecretStore vault.') } }
+                Setup   = { Mock -ModuleName HeadStart Get-HeadStartSecret { throw [System.InvalidOperationException]::new('A valid password is required to access the Microsoft.PowerShell.SecretStore vault.') } }
                 Warning = "No NVD API key: secret 'HeadStart-NvdApiKey' could not be read: A valid password is required to access the Microsoft.PowerShell.SecretStore vault. Unlock the vault before the run, for example with Unlock-SecretStore."
             }
             @{
                 Name    = 'the secret is not text'
-                Setup   = { Mock -ModuleName HeadStart Get-Secret { [pscredential]::new('user', ([System.Net.NetworkCredential]::new('', 'test-nvd-key-value').SecurePassword)) } }
+                Setup   = { Mock -ModuleName HeadStart Get-HeadStartSecret { [pscredential]::new('user', ([System.Net.NetworkCredential]::new('', 'test-nvd-key-value').SecurePassword)) } }
                 Warning = "No NVD API key: secret 'HeadStart-NvdApiKey' is not text. Store the key as text with: Set-Secret -Name 'HeadStart-NvdApiKey'."
             }
             @{
                 Name    = 'the secret is empty'
-                Setup   = { Mock -ModuleName HeadStart Get-Secret { [securestring]::new() } }
+                Setup   = { Mock -ModuleName HeadStart Get-HeadStartSecret { [securestring]::new() } }
                 Warning = "No NVD API key: secret 'HeadStart-NvdApiKey' is empty. Store the key with: Set-Secret -Name 'HeadStart-NvdApiKey'."
             }
             @{
                 Name    = 'Get-Secret returns nothing'
-                Setup   = { Mock -ModuleName HeadStart Get-Secret { } }
+                Setup   = { Mock -ModuleName HeadStart Get-HeadStartSecret { } }
                 Warning = "No NVD API key: secret 'HeadStart-NvdApiKey' is empty. Store the key with: Set-Secret -Name 'HeadStart-NvdApiKey'."
             }
         ) {
@@ -158,16 +155,16 @@ Describe 'Get-HeadStartNvdAccess' {
             $split.Result[0].MinimumIntervalMilliseconds | Should -Be 6000
         }
 
-        It 'does not call Get-Secret when SecretManagement is not installed' {
+        It 'does not read a secret when SecretManagement is not installed' {
             Mock -ModuleName HeadStart Get-Command { $null } -ParameterFilter { $Name -eq 'Get-Secret' }
 
             $null = Invoke-Access
 
-            Should -Invoke -ModuleName HeadStart Get-Secret -Times 0 -Exactly
+            Should -Invoke -ModuleName HeadStart Get-HeadStartSecret -Times 0 -Exactly
         }
 
         It 'never puts the value of a secret of the wrong type in the warning' {
-            Mock -ModuleName HeadStart Get-Secret { 'test-nvd-key-value' }
+            Mock -ModuleName HeadStart Get-HeadStartSecret { 'test-nvd-key-value' }
 
             $split = Split-Output (Invoke-Access)
 

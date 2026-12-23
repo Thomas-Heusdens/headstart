@@ -12,6 +12,7 @@ Work log: what was added, changed or improved each day.
 - Checked all documentation against the code and every link. In `docs/REFERENCES.md`, merged R64 into R19 (the same page) and completed the lists of files.
 - Corrected a quote in `docs/ANALYSIS.md`.
 - Added a statement about the use of AI to the README.
+- Fixed a run that waited forever when the vault with the NVD API key was locked: added `Get-HeadStartSecret`, which reads a secret without ever asking a question, with Pester tests.
 
 ## 2026-12-22
 

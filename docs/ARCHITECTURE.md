@@ -36,6 +36,7 @@ HeadStart/
 │     ├─ Get-HeadStartRanking.ps1  puts the scored findings in order of priority, the highest score first
 │     ├─ Get-HeadStartScore.ps1  the score of a finding, 0 to 100: the weighted average of its factors
 │     ├─ Get-HeadStartScoreExplanation.ps1  the plain-language text that says why a finding has its score
+│     ├─ Get-HeadStartSecret.ps1  reads one secret from a vault, without ever asking a question
 │     ├─ Get-HeadStartSeverityFactor.ps1  the severity factor of a finding: its CVSS score / 10, or the assumed CVSS / 10 without a score
 │     ├─ Get-HeadStartRetryDelay.ps1  the seconds to wait before the next attempt of an HTTP request, from Retry-After or a doubling delay
 │     ├─ Get-HeadStartUsageFactor.ps1  the usage factor of a finding: 1 when its package runs a service, 0 when not, 0.5 unknown
@@ -100,6 +101,7 @@ HeadStart/
 │  │     ├─ Get-HeadStartRanking.Tests.ps1  Pester tests for Get-HeadStartRanking
 │  │     ├─ Get-HeadStartScore.Tests.ps1  Pester tests for Get-HeadStartScore
 │  │     ├─ Get-HeadStartScoreExplanation.Tests.ps1  Pester tests for Get-HeadStartScoreExplanation
+│  │     ├─ Get-HeadStartSecret.Tests.ps1  Pester tests for Get-HeadStartSecret, with a stand-in vault module
 │  │     ├─ Get-HeadStartSeverityFactor.Tests.ps1  Pester tests for Get-HeadStartSeverityFactor
 │  │     ├─ Get-HeadStartUsageFactor.Tests.ps1  Pester tests for Get-HeadStartUsageFactor
 │  │     ├─ Group-HeadStartPackageVersion.Tests.ps1  Pester tests for Group-HeadStartPackageVersion
@@ -509,7 +511,7 @@ The result is a hashtable with `Content`, `Status`, `RetrievedAt` (UTC) and `Fro
 | The source asks to wait longer than `HttpMaxRetryWaitSeconds` | no | the error of that answer at once |
 | Any other status, or a redirect | no | error `HeadStartHttpRequestFailed` at once |
 
-`Get-HeadStartNvdAccess` gives the NVD API key (a `SecureString` from `Get-Secret`, or `$null`) and the gap between NVD requests that goes with it: `NvdApiKeyIntervalMilliseconds` with a key, `NvdIntervalMilliseconds` without one, with a warning.
+`Get-HeadStartNvdAccess` gives the NVD API key (a `SecureString` from `Get-HeadStartSecret`, or `$null`) and the gap between NVD requests that goes with it: `NvdApiKeyIntervalMilliseconds` with a key, `NvdIntervalMilliseconds` without one, with a warning. `Get-HeadStartSecret` runs `Get-Secret` in its own runspace without a host, so a locked vault gives an error instead of a question for its password.
 
 `Wait-HeadStartRateLimit` keeps a minimum gap between two requests to the same data source. It remembers per source, in the module, the moment its last request could go, and waits for the rest of the gap when the next one comes too early.
 

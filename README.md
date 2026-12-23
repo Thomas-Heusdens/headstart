@@ -49,7 +49,7 @@ Register-SecretVault -Name LocalStore -ModuleName Microsoft.PowerShell.SecretSto
 Set-Secret -Name 'HeadStart-NvdApiKey'
 ```
 
-`Register-SecretVault` is only needed when no vault is registered yet (R66). `Set-Secret` without a value asks for the key and hides it while it is typed, so it never lands in the command history (R65). The first time, SecretStore also asks you to choose a password for the vault. Unlock the vault in the same PowerShell window before a run, with `Unlock-SecretStore`.
+`Register-SecretVault` is only needed when no vault is registered yet (R66). `Set-Secret` without a value asks for the key and hides it while it is typed, so it never lands in the command history (R65). The first time, SecretStore also asks you to choose a password for the vault. Unlock the vault in the same PowerShell window before a run, with `Unlock-SecretStore`. HeadStart never asks for the password: with a locked vault it goes on without the key, with a warning.
 
 ## Usage
 
