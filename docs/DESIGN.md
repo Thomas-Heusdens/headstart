@@ -24,6 +24,15 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Expected vulnerabilities:** `tests/Integration/ExpectedVulnerabilities.psd1` lists eight CVEs in six source packages of `debian12-old`, with the first fixed version from the Debian security tracker (R82), and one CVE that is already fixed in the installed `openssl`. Rejected: saving what a scan finds as the expected result (a mistake in HeadStart would become the expectation) and comparing the complete list of findings (it changes every time a new CVE is published).
 - **Limited access:** the ports are published on `127.0.0.1` only, login works with a key only, `scanuser` has no password and no sudo, and the two hosts without systemd run with `no-new-privileges` (R81).
 
+## Integration test
+
+- **Alternatives for the data sources:** saved answers of OSV, NVD and KEV, or the real ones.
+- **Choice:** the real ones, with an empty cache for every run. The unit tests already use saved answers; this test is the one place that notices when a source changes. The price is that it needs internet access, so a source that does not answer has its own test, which fails with its name and reason.
+- **One scan, many checks:** the hosts are started and scanned once, and each test checks one part of the result. A scan per test would take more than a minute each.
+- **Own key and `known_hosts`:** every run makes a new key and reads the host keys inside the containers with `docker compose exec`, in a temporary folder that Pester removes. Rejected: `ssh-keyscan` (it trusts whatever answers, so the host key check would prove nothing) and the user's own ssh files (a test must not change them).
+- **Clean up:** the hosts are removed in `AfterAll`, which Pester also runs when the start or the scan failed. The images stay, so the next run starts faster.
+- **Without Docker the test fails:** a skipped test would look like a passed one in the summary.
+
 ## One command for a run
 
 - **Alternatives:** several public commands that the user connects; one public command that does everything.

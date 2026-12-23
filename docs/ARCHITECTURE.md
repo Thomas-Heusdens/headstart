@@ -131,6 +131,7 @@ HeadStart/
 │  │     ├─ Wait-HeadStartRateLimit.Tests.ps1  Pester tests for Wait-HeadStartRateLimit
 │  │     └─ Write-HeadStartLog.Tests.ps1     Pester tests for Write-HeadStartLog
 │  ├─ Integration/
+│  │  ├─ Invoke-HeadStart.Integration.Tests.ps1  one complete run against the hosts in docker/, with nothing mocked
 │  │  └─ ExpectedVulnerabilities.psd1  the CVEs a scan of docker/debian12-old must find, and one it must not find
 │  └─ Fixtures/
 │     ├─ dpkg/

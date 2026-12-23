@@ -99,7 +99,7 @@ From the repository root:
 | `./build.ps1` | Static analysis and unit tests |
 | `./build.ps1 -Task Analyze` | Static analysis only (0 findings required) |
 | `./build.ps1 -Task Test` | Unit tests only |
-| `./build.ps1 -Task Test-Integration` | Integration tests in `tests/Integration` |
+| `./build.ps1 -Task Test-Integration` | Integration test: starts the test hosts in `docker/`, scans them for real and removes them again. Needs Docker and internet access; takes one to two minutes, longer the first time |
 | `./build.ps1 -Task All` | Everything |
 
 The script ends with a summary per task and exits with code 0 when everything passed, 1 when something failed. `Get-Help ./build.ps1` shows the details.
@@ -111,7 +111,7 @@ src/HeadStart/                 the module
 config/                        settings (HeadStart.Config.psd1), never secrets
 docker/                        test hosts to scan, as Docker containers
 tests/Unit/                    unit tests
-tests/Integration/             the vulnerabilities a scan of the old test host must find
+tests/Integration/             integration test against the test hosts in docker/
 tests/Fixtures/                saved real output used as test data
 docs/                          analysis, architecture, design choices, references
 build.ps1                      quality checks

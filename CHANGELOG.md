@@ -6,6 +6,7 @@ Work log: what was added, changed or improved each day.
 
 - Added `docker/`: three test hosts to scan (Debian 13 with systemd, Ubuntu 24.04 and an old Debian 12.0), started with Docker Compose.
 - Added `tests/Integration/ExpectedVulnerabilities.psd1`: the CVEs a scan of the old test host must find, and one it must not find.
+- Added the integration test: `./build.ps1 -Task Test-Integration` starts the test hosts, scans them with real data sources, checks the result and removes the hosts.
 
 ## 2026-12-22
 
