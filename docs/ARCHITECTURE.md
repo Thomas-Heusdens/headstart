@@ -161,6 +161,11 @@ HeadStart/
 │        └─ SshResults.psd1        saved ssh results (output, error lines, exit code) for success and each failure
 ├─ config/
 │  └─ HeadStart.Config.psd1        the settings with their default values; never secrets
+├─ docker/
+│  ├─ compose.yaml                 starts the three test hosts, on 127.0.0.1 only, with the public key that may log in
+│  ├─ debian13/Dockerfile          Debian 13 with systemd, for the running services
+│  ├─ ubuntu2404/Dockerfile        Ubuntu 24.04 without systemd
+│  └─ debian12-old/Dockerfile      Debian 12.0 from 2023, with known vulnerabilities
 ├─ docs/
 │  ├─ ANALYSIS.md                  measurements on real package data
 │  ├─ ARCHITECTURE.md              this document

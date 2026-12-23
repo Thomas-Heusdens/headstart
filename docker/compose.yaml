@@ -1,0 +1,43 @@
+# The hosts for the integration test. Every port is open on this computer only (127.0.0.1).
+name: headstart-test
+
+# What every host has in common.
+x-host: &host
+  configs:
+    - source: scan_key
+      target: /home/scanuser/.ssh/authorized_keys
+      uid: "2000"
+      gid: "2000"
+      mode: "0600"
+  # Healthy once something listens on port 22: 0016 is 22 in hexadecimal, 0A means listening.
+  healthcheck:
+    test: [ "CMD", "grep", "-q", ":0016 .* 0A ", "/proc/net/tcp" ]
+    interval: 2s
+    timeout: 5s
+    retries: 30
+
+services:
+  debian13:
+    <<: *host
+    build: ./debian13
+    ports: [ "127.0.0.1:2231:22" ]
+    # systemd manages its services with cgroups, so it must be able to write to its own.
+    security_opt: [ "writable-cgroups=true" ]
+    tmpfs: [ "/run", "/run/lock", "/tmp" ]
+
+  ubuntu2404:
+    <<: *host
+    build: ./ubuntu2404
+    ports: [ "127.0.0.1:2232:22" ]
+    security_opt: [ "no-new-privileges:true" ]
+
+  debian12-old:
+    <<: *host
+    build: ./debian12-old
+    ports: [ "127.0.0.1:2233:22" ]
+    security_opt: [ "no-new-privileges:true" ]
+
+# The public key that may log in as scanuser. Without the variable, no host starts.
+configs:
+  scan_key:
+    environment: HEADSTART_TEST_PUBLIC_KEY

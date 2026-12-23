@@ -15,6 +15,14 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Choice:** the last one. `./build.ps1` runs static analysis and unit tests; `-Task` selects `Analyze`, `Test`, `Test-Integration` or `All`. Every selected task runs, also after a failure, and the exit code is 0 only when all passed.
 - **Why:** one command to remember, and the default stays fast because unit tests need no network or test servers. Running every task gives the full picture in one go, and the exit code lets a pipeline use the same script.
 
+## Docker test hosts
+
+- **Choice:** three containers with Docker Compose, each for something else: `debian13` runs systemd, so running services can be read; `ubuntu2404` is the other supported system and has no systemd; `debian12-old` has old packages with known vulnerabilities. Its image is pinned by digest, so its base packages stay the same.
+- **systemd without `--privileged`:** systemd must write to its cgroups, which Docker makes read-only. `writable-cgroups=true` (Docker Engine 28 or newer, R79) opens only that. Rejected: `--privileged` (gives the container nearly all rights on the Docker host) and mounting `/sys/fs/cgroup` of the host (the container could then write to the cgroups of the host and of other containers).
+- **Key:** Compose writes the public key from the variable `HEADSTART_TEST_PUBLIC_KEY` into each container when it is created (R80), so no key is in an image or in Git. Without the variable no host starts. Rejected: a build argument (the image has to be built again for every key) and a file mounted from Windows (its permissions are too open for sshd).
+- **Fixed user ID 2000 for `scanuser`:** the key file must belong to that user, and `ubuntu:24.04` already has a user with ID 1000.
+- **Limited access:** the ports are published on `127.0.0.1` only, login works with a key only, `scanuser` has no password and no sudo, and the two hosts without systemd run with `no-new-privileges` (R81).
+
 ## One command for a run
 
 - **Alternatives:** several public commands that the user connects; one public command that does everything.

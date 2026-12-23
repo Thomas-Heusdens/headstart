@@ -2,6 +2,10 @@
 
 Work log: what was added, changed or improved each day.
 
+## 2026-12-23
+
+- Added `docker/`: three test hosts to scan (Debian 13 with systemd, Ubuntu 24.04 and an old Debian 12.0), started with Docker Compose.
+
 ## 2026-12-22
 
 - Changed `ConvertTo-HeadStartHtmlSummary`: the summary names every actively exploited vulnerability without a known fix, with its package and the number of hosts.

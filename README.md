@@ -19,6 +19,7 @@ An attacker who sees `Server: Apache/2.2.8` looks the version up and finds known
 | PSScriptAnalyzer | 1.25.0 |
 | Pester | 5.9.1 (5.x required: the tests use Pester 5 syntax) |
 | Microsoft.PowerShell.SecretManagement | 1.1.2 (optional: only for the NVD API key) |
+| Docker Engine with Compose | 29.10.2 with 5.8.1 (optional: only for the test hosts in `docker/`, Engine 28 or newer) |
 
 ## Installation (development)
 
@@ -108,6 +109,7 @@ The script ends with a summary per task and exits with code 0 when everything pa
 ```
 src/HeadStart/                 the module
 config/                        settings (HeadStart.Config.psd1), never secrets
+docker/                        test hosts to scan, as Docker containers
 tests/Unit/                    unit tests
 tests/Fixtures/                saved real output used as test data
 docs/                          analysis, architecture, design choices, references
