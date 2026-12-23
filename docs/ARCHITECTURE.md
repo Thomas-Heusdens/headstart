@@ -21,7 +21,7 @@ HeadStart/
 │     ├─ ConvertTo-HeadStartHtmlFindingList.ps1  writes the findings of a run as one HTML table
 │     ├─ ConvertTo-HeadStartHtmlSummary.ps1  writes the summary of a run as a piece of HTML, in plain language
 │     ├─ Export-HeadStartCsvReport.ps1  writes the findings of a run to a CSV file
-│     ├─ Export-HeadStartHtmlReport.ps1  writes the HTML report of a run: summary, action list and all findings
+│     ├─ Export-HeadStartHtmlReport.ps1  writes the HTML report of a run: summary, action list and findings
 │     ├─ Get-HeadStartActionList.ps1  groups the findings of all hosts into one ranked list of actions
 │     ├─ Get-HeadStartDebianPackage.ps1  collects the packages of a Debian or Ubuntu host as HeadStart.Package objects, with Running
 │     ├─ Get-HeadStartCacheEntry.ps1  reads one saved answer back and says whether it is still fresh
@@ -219,7 +219,7 @@ When every step succeeds, the host is returned with status `Ready` and `Os`, `Os
 
 `Invoke-HeadStartCollection` takes every host of the run and collects the `Ready` ones: one after the other when `MaxParallelHosts` is 1, otherwise up to `MaxParallelHosts` at the same time with `ForEach-Object -Parallel`, each in its own runspace. A progress bar shows how many `Ready` hosts are collected. It returns `@{ Hosts = ...; Packages = ... }`: every host in the order of the input (a host whose collection failed replaced by its `CollectFailed` host) and the packages of all hosts in host order.
 
-For each `Ready` host, `Invoke-HeadStartHostCollection` takes a `Ready` host, picks the collector for its `Os` from a table (`debian` and `ubuntu`: `Get-HeadStartDebianPackage`) and returns `@{ Host = ...; Packages = ... }`:
+For each `Ready` host, `Invoke-HeadStartHostCollection` picks the collector for its `Os` from a table (`debian` and `ubuntu`: `Get-HeadStartDebianPackage`) and returns `@{ Host = ...; Packages = ... }`:
 
 | Outcome | `Host` | `Packages` |
 | --- | --- | --- |

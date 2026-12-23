@@ -9,6 +9,7 @@ Work log: what was added, changed or improved each day.
 - Added the integration test: `./build.ps1 -Task Test-Integration` starts the test hosts, scans them with real data sources, checks the result and removes the hosts.
 - Improved the README: installation for users, what each requirement is for, a sample report, the limits of the result, and the main sources.
 - Corrected the README: the tested version of the OpenSSH client is 9.5p2.
+- Checked all documentation against the code and every link. In `docs/REFERENCES.md`, merged R64 into R19 (the same page) and completed the lists of files.
 
 ## 2026-12-22
 

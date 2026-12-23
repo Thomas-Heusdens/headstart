@@ -288,11 +288,11 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 
 - **Alternatives:** one request per CVE (`cveIds` with one ID); requests of up to 100 CVE IDs.
 - **Choice:** `Get-HeadStartNvdCvss` sends up to `NvdBatchSize` IDs per request (default and maximum 100, the limit of `cveIds`, R18), through `Invoke-HeadStartApiRequest` with source `NVD`.
-- **Why:** without an API key the NVD allows one request every 6 seconds (R64). 1,761 CVEs one by one take about three hours; in requests of 100 they take 18 requests. Measured: 253 real CVEs in 3 requests, 13 seconds without a key, and no time at all the second run, from the cache. One page holds up to 2,000 CVEs (R18), so 100 IDs always fit in one answer.
+- **Why:** without an API key the NVD allows one request every 6 seconds (R19). 1,761 CVEs one by one take about three hours; in requests of 100 they take 18 requests. Measured: 253 real CVEs in 3 requests, 13 seconds without a key, and no time at all the second run, from the cache. One page holds up to 2,000 CVEs (R18), so 100 IDs always fit in one answer.
 - **Sorted, each once:** the IDs are sorted in ordinal order, so the same CVEs always give the same requests and the cache can answer them. Known limit: one new CVE moves the IDs after it to another request, so those requests are asked again once.
 - **No score is not a failure:** a CVE the NVD does not know is simply missing from the answer (HTTP 200, seen in a probe), and a CVE without a score has no metrics. Both get no score with the status of the answer. Only a request without an answer, or an answer that cannot be read, gives `Failed` with the reason, so a lost answer never looks like "no score".
 - **The whole answer or nothing:** when any part of an answer is not in the documented form, the whole answer is not used. A CVE whose entry cannot be read would otherwise look like a CVE the NVD does not know. An answer whose `totalResults` is larger than its list holds only part of the result and is refused for the same reason.
-- **The API key:** it stays a `SecureString` until the `apiKey` header is built (R64), and a test checks that it appears in no warning, error or verbose message. The cache key and the cache file never hold headers, so a run with a key and one without share the same saved answers.
+- **The API key:** it stays a `SecureString` until the `apiKey` header is built (R19), and a test checks that it appears in no warning, error or verbose message. The cache key and the cache file never hold headers, so a run with a key and one without share the same saved answers.
 
 ## The CISA KEV catalog
 
@@ -496,7 +496,7 @@ The design choices in HeadStart: the alternatives considered, the choice, and wh
 - **Alternatives:** the key in the configuration file; the key in an environment variable; the key from a SecretManagement vault with `Get-Secret`.
 - **Choice:** `Get-Secret` by secret name only (`NvdApiKeySecretName`), in whichever vault the user registered. The key is optional: without it HeadStart goes on at the lower NVD rate, with one warning.
 - **Why:** a key in a file ends up in Git or a backup sooner or later; an environment variable is visible to every process of the user and easily lands in a log. A vault keeps the key encrypted, and `Get-Secret` returns it as a `SecureString`. By name only, the user picks the vault (SecretStore, Windows Credential Manager, a key vault) without a HeadStart setting for it.
-- **Two gaps from NVD's own limits:** 5 requests per 30 seconds without a key, 50 with one (R64), so 6000 and 600 milliseconds. They are settings, so a change of NVD's limits needs no code change.
+- **Two gaps from NVD's own limits:** 5 requests per 30 seconds without a key, 50 with one (R19), so 6000 and 600 milliseconds. They are settings, so a change of NVD's limits needs no code change.
 - **No password handling:** HeadStart never asks for the vault password. A locked vault makes `Get-Secret` fail, and the warning says to unlock it before the run.
 - **One warning, own text:** with no vault registered, `Get-Secret` writes a long warning of its own (seen in a test). It is silenced, and HeadStart writes one warning with the reason and the command to fix it: `Set-Secret -Name <name>`, which asks for the key without showing it (R65).
 - **SecretManagement is not required:** it is not in the module manifest, because HeadStart works without a key. A missing module is one of the reasons in the warning.

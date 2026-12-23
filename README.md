@@ -4,7 +4,7 @@ Know which vulnerable software to patch first.
 
 HeadStart is a PowerShell 7 module that determines, for a list of Linux servers, which installed software has a known vulnerability and which update to apply first. It works agentless over SSH: nothing is installed or changed on the servers.
 
-**Status:** in development. One command, `Invoke-HeadStart`, runs a complete scan of Debian and Ubuntu servers and writes an HTML and a CSV report. Project for the course System Automation & Scripting, by Thomas Heusdens.
+**Status:** version 0.1.0. One command, `Invoke-HeadStart`, runs a complete scan of Debian and Ubuntu servers and writes an HTML and a CSV report. Project for the course System Automation & Scripting, by Thomas Heusdens.
 
 ## Why
 
@@ -14,7 +14,7 @@ An attacker who sees `Server: Apache/2.2.8` looks the version up and finds known
 
 | Tool | Tested version | Needed for |
 | --- | --- | --- |
-| PowerShell | 7.6.11 (Windows 11) | everything |
+| PowerShell | 7.6.11 on Windows 11 (7.6 or newer) | everything |
 | OpenSSH client (`ssh` on the PATH) | 9.5p2 | everything |
 | Microsoft.PowerShell.SecretManagement and SecretStore | 1.1.2 and 1.0.6 | only the NVD API key (optional) |
 | Pester | 5.9.1 (5.x required: the tests use Pester 5 syntax) | only the tests |
